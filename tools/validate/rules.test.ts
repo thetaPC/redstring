@@ -1,3 +1,11 @@
+/**
+ * Tests for the validation rules in rules.ts. Each test starts from a small valid episode
+ * (see `baseEpisode`, `baseEvidence`, `baseCues`), breaks one thing with `run`, and checks
+ * that the right error or warning comes out. The last block also validates every real
+ * episode in episodes/, so a broken episode fails `npm test` as well as `npm run validate`.
+ *
+ * When you add a rule to rules.ts, add a test here that breaks it.
+ */
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Cue, Episode, Evidence } from '../../app/src/data/types.generated.ts';
@@ -7,7 +15,9 @@ import { checkEpisode, type EpisodeInput, type ImageFileInfo } from './rules.ts'
 import { loadSchemaValidators } from './schemas.ts';
 import { listEpisodeDirs, validateEpisodeDir } from './validate.ts';
 
+/** Compiled schemas, shared by every test. */
 const validators = loadSchemaValidators();
+/** The real redstring.config.json, so tests follow the configured limits. */
 const config = loadConfig();
 
 /** A WebP image info that passes every image check. */

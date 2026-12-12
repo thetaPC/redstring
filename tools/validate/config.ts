@@ -1,3 +1,8 @@
+/**
+ * Types and loader for redstring.config.json, the one file that holds every hard-coded
+ * limit. When you add a setting there, add it to {@link RedstringConfig} too, with a doc
+ * comment that says what it does and its unit.
+ */
 import { readFileSync } from 'node:fs';
 import { CONFIG_PATH } from './paths.ts';
 

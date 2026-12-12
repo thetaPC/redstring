@@ -1,6 +1,13 @@
 /**
  * Episode validation rules. Pure functions: no file system access, so they are easy to test.
  * The file-system layer (validate.ts) reads the files and image headers and passes them in.
+ *
+ * Adding a rule:
+ * 1. Add the check in the matching numbered section of {@link checkEpisode}.
+ * 2. Use `error(...)` if it must fail CI, or `warn(...)` if it's only worth pointing out.
+ * 3. Start the message with `at` (the JSON path and ID) so contributors can find the line.
+ * 4. Put any limit in redstring.config.json, not in this file.
+ * 5. Add a test to rules.test.ts that breaks the rule.
  */
 import type { Cue, Episode, Evidence } from '../../app/src/data/types.generated.ts';
 import type { RedstringConfig } from './config.ts';
@@ -61,12 +68,20 @@ export function checkEpisode(
   validators: SchemaValidators,
   config: RedstringConfig,
 ): Issue[] {
+  /** Everything found so far, in the order it was found. */
   const issues: Issue[] = [];
+  /** Records a problem that fails CI. */
   const error = (file: FileName, message: string) => issues.push({ level: 'error', file, message });
+  /** Records a problem that is printed but doesn't fail CI. */
   const warn = (file: FileName, message: string) =>
     issues.push({ level: 'warning', file, message });
 
   /* 1. Schemas. Cross-file rules only run on files that pass their schema. */
+  /**
+   * Checks one file against its schema and reports every schema error.
+   * @returns The data, typed, if it passed; otherwise `undefined`, which tells the later
+   * sections to skip rules that need this file.
+   */
   const parse = <T>(file: FileName, data: unknown, validate: SchemaValidators['episode']) => {
     if (data === undefined) {
       error(file, 'missing or not valid JSON');
@@ -82,6 +97,10 @@ export function checkEpisode(
   const evidence = parse<Evidence[]>('evidence.json', input.evidence, validators.evidence);
   const cues = parse<Cue[]>('cues.json', input.cues, validators.cues);
 
+  /**
+   * Drafted episodes are machine-made and not reviewed yet, so a few rules relax for them:
+   * `license: "TODO"` is allowed, and a missing image is a warning instead of an error.
+   */
   const drafted = episode?.status === 'drafted';
 
   /* 2. episode.json */
@@ -89,11 +108,14 @@ export function checkEpisode(
     error('episode.json', `slug "${episode.slug}" must match the folder name "${input.dirName}"`);
   }
 
-  /* 3. evidence.json */
+  /* 3. evidence.json, including each item's image. */
+  /** IDs seen so far, to catch duplicates. Section 4 uses it to check cue references. */
   const evidenceIds = new Set<string>();
+  /** Every `src` used, so leftover files in img/ can be flagged. */
   const referencedImages = new Set<string>();
   if (evidence) {
     for (const [i, item] of evidence.entries()) {
+      /* Where the problem is, e.g. "/2 (logbook-page)": index in the array, then the ID. */
       const at = `/${i} (${item.id})`;
       if (evidenceIds.has(item.id)) error('evidence.json', `${at}: duplicate id "${item.id}"`);
       evidenceIds.add(item.id);
@@ -106,6 +128,7 @@ export function checkEpisode(
         if (drafted) warn('evidence.json', `${msg}; allowed for now because status is "drafted"`);
         else error('evidence.json', msg);
       }
+      /* Cards must sit on the board. Needs the board size, so only when episode.json is valid. */
       if (episode) {
         const { x, y } = item.board;
         const { width, height } = episode.board;
@@ -128,13 +151,27 @@ export function checkEpisode(
     }
   }
 
-  /* 4. cues.json */
+  /*
+   * 4. cues.json. Walks the cues in order, tracking what is pinned so far, the same way the
+   * player builds the board. That is how "connect only pinned items" is checked.
+   */
   if (cues) {
+    /** Cue IDs seen so far, to catch duplicates. */
     const cueIds = new Set<string>();
+    /** Evidence ID → index of the cue that pinned it. Present means "pinned by now". */
     const pinnedAtIndex = new Map<string, number>();
+    /** Strings drawn so far, as an order-independent key for the pair of IDs. */
     const connections = new Set<string>();
+    /** The latest `t` seen so far, to check the cues are sorted. */
     let prevT = -Infinity;
 
+    /**
+     * Reports a cue field that names evidence missing from evidence.json. Skipped when
+     * evidence.json failed its schema, since its IDs can't be trusted then.
+     * @param at Where the cue is, for the message.
+     * @param field The cue field being checked: `evidence`, `from` or `to`.
+     * @param id The evidence ID it names.
+     */
     const ref = (at: string, field: string, id: string) => {
       if (evidence && !evidenceIds.has(id)) {
         error('cues.json', `${at}: ${field} "${id}" is not in evidence.json`);
@@ -142,6 +179,7 @@ export function checkEpisode(
     };
 
     for (const [i, cue] of cues.entries()) {
+      /* Where the problem is, e.g. "/4 (c05 @ 300s)": index, cue ID and time. */
       const at = `/${i} (${cue.id} @ ${cue.t}s)`;
       if (cueIds.has(cue.id)) error('cues.json', `${at}: duplicate id "${cue.id}"`);
       cueIds.add(cue.id);
@@ -153,6 +191,7 @@ export function checkEpisode(
       if (episode && cue.t > episode.durationSec) {
         error('cues.json', `${at}: t is after the end of the episode (${episode.durationSec}s)`);
       }
+      /* A "reviewed" or "polished" episode promises every cue was checked by a person. */
       if (
         !cue.reviewed &&
         episode &&
@@ -170,6 +209,7 @@ export function checkEpisode(
             pinnedAtIndex.set(cue.evidence, i);
           }
           break;
+        /* Highlighting or panning to an item that isn't on the board yet is probably a typo. */
         case 'highlight':
         case 'focus':
           ref(at, 'evidence', cue.evidence);
@@ -181,11 +221,16 @@ export function checkEpisode(
           ref(at, 'from', cue.from);
           ref(at, 'to', cue.to);
           if (cue.from === cue.to) error('cues.json', `${at}: connects "${cue.from}" to itself`);
+          /*
+           * Both ends must already be on the board. A pin earlier in the list counts even at
+           * the same `t`, because the player applies cues in list order.
+           */
           for (const end of [cue.from, cue.to]) {
             if (!pinnedAtIndex.has(end)) {
               error('cues.json', `${at}: "${end}" must be pinned at or before this connect cue`);
             }
           }
+          /* Sorted so A→B and B→A count as the same string; \u0000 can't appear in an ID. */
           const pair = [cue.from, cue.to].sort().join('\u0000');
           if (connections.has(pair)) {
             warn('cues.json', `${at}: "${cue.from}" and "${cue.to}" are already connected`);
@@ -219,7 +264,9 @@ export function checkImage(
   config: RedstringConfig,
 ): string[] {
   const { allowedExtensions, maxBytes, maxLongEdgePx } = config.images;
+  /** Everything wrong with this image. */
   const problems: string[] = [];
+  /** The extension including the dot, lowercased, e.g. `.webp`. */
   const ext = src.slice(src.lastIndexOf('.')).toLowerCase();
   if (!allowedExtensions.includes(ext)) {
     problems.push(`must be one of ${allowedExtensions.join(', ')}`);

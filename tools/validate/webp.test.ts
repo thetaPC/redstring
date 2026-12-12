@@ -1,3 +1,7 @@
+/**
+ * Tests for the WebP header reader in webp.ts: one real image from the sample episode, plus
+ * hand-built headers for the lossless and extended formats.
+ */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';

@@ -1,3 +1,4 @@
+/** Tests for formatDate: the configured mm-dd-yyyy format and its edge cases. */
 import { describe, expect, it } from 'vitest';
 import config from '../../../redstring.config.json' with { type: 'json' };
 import { formatDate } from './formatDate.ts';

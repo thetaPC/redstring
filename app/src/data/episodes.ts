@@ -1,3 +1,8 @@
+/**
+ * Loads every episode in episodes/ into the app at build time. Vite's `import.meta.glob`
+ * bundles the JSON files directly, so the site stays fully static with no data fetching.
+ * To add an episode, add its folder under episodes/; it is picked up automatically.
+ */
 import type { CueList, Episode, EvidenceList } from './types.generated.ts';
 
 /** Everything needed to show one episode's board. */

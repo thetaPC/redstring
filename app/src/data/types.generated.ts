@@ -4,7 +4,7 @@
  * Source: schema/*.schema.json. Regenerate with `npm run gen:types`.
  */
 
-// ---- schema/episode.schema.json ----
+/* ---- schema/episode.schema.json ---- */
 
 /**
  * untagged: nothing yet. drafted: machine-drafted, TODO licenses allowed. reviewed: every cue checked by a person. polished: final.
@@ -70,7 +70,7 @@ export interface BoardSize {
   height: number;
 }
 
-// ---- schema/evidence.schema.json ----
+/* ---- schema/evidence.schema.json ---- */
 
 /**
  * What kind of item this is. note and person are typed cards; the others show an image.
@@ -149,7 +149,7 @@ export interface BoardPlacement {
   rotate?: number;
 }
 
-// ---- schema/cues.schema.json ----
+/* ---- schema/cues.schema.json ---- */
 
 /**
  * One timed board action. The action field says which kind.
