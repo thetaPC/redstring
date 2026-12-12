@@ -38,6 +38,9 @@ export interface Episode {
    * Length of the video in seconds. No cue may be timed after it.
    */
   durationSec: number;
+  /**
+   * How far tagging has got for this episode. Decides what the validator allows, e.g. "TODO" licenses only while drafted.
+   */
   status: EpisodeStatus;
   /**
    * GitHub handles of the people who tagged this episode.
@@ -45,10 +48,16 @@ export interface Episode {
    * @minItems 1
    */
   contributors: [string, ...string[]];
+  /**
+   * Size of this episode's board. Every card must sit inside it.
+   */
   board: BoardSize;
 }
 /**
  * Size of the board in board units (pixels at zoom 1).
+ *
+ * This interface was referenced by `Episode`'s JSON-Schema
+ * via the `definition` "BoardSize".
  */
 export interface BoardSize {
   /**
@@ -81,6 +90,9 @@ export interface Evidence {
    * Unique ID within the episode, in kebab-case. Cues refer to the item by this ID.
    */
   id: string;
+  /**
+   * What kind of item this is. note and person are typed cards; the others need an image.
+   */
   type: EvidenceType;
   /**
    * Short title written by us, shown on the card.
@@ -110,6 +122,9 @@ export interface Evidence {
    * Where the image came from. Required whenever src is present.
    */
   sourceUrl?: string;
+  /**
+   * Where the card sits on the board, and how much it is tilted.
+   */
   board: BoardPlacement;
   /**
    * Optional kebab-case tags for grouping items, e.g. "scene".

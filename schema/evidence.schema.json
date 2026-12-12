@@ -19,7 +19,12 @@
           "description": "Unique ID within the episode, in kebab-case. Cues refer to the item by this ID."
         },
         "type": {
-          "$ref": "#/$defs/EvidenceType"
+          "description": "What kind of item this is. note and person are typed cards; the others need an image.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/EvidenceType"
+            }
+          ]
         },
         "title": {
           "type": "string",
@@ -59,7 +64,12 @@
           "description": "Where the image came from. Required whenever src is present."
         },
         "board": {
-          "$ref": "#/$defs/BoardPlacement"
+          "description": "Where the card sits on the board, and how much it is tilted.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/BoardPlacement"
+            }
+          ]
         },
         "tags": {
           "type": "array",

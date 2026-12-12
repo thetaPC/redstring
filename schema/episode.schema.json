@@ -43,7 +43,12 @@
       "description": "Length of the video in seconds. No cue may be timed after it."
     },
     "status": {
-      "$ref": "#/$defs/EpisodeStatus"
+      "description": "How far tagging has got for this episode. Decides what the validator allows, e.g. \"TODO\" licenses only while drafted.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/EpisodeStatus"
+        }
+      ]
     },
     "contributors": {
       "description": "GitHub handles of the people who tagged this episode.",
@@ -56,6 +61,22 @@
       }
     },
     "board": {
+      "description": "Size of this episode's board. Every card must sit inside it.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/BoardSize"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "EpisodeStatus": {
+      "title": "EpisodeStatus",
+      "description": "untagged: nothing yet. drafted: machine-drafted, TODO licenses allowed. reviewed: every cue checked by a person. polished: final.",
+      "type": "string",
+      "enum": ["untagged", "drafted", "reviewed", "polished"]
+    },
+    "BoardSize": {
       "title": "BoardSize",
       "description": "Size of the board in board units (pixels at zoom 1).",
       "type": "object",
@@ -73,14 +94,6 @@
           "description": "Board height in board units."
         }
       }
-    }
-  },
-  "$defs": {
-    "EpisodeStatus": {
-      "title": "EpisodeStatus",
-      "description": "untagged: nothing yet. drafted: machine-drafted, TODO licenses allowed. reviewed: every cue checked by a person. polished: final.",
-      "type": "string",
-      "enum": ["untagged", "drafted", "reviewed", "polished"]
     }
   }
 }
