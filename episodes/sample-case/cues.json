@@ -1,0 +1,21 @@
+[
+  { "id": "c01", "t": 45.0, "action": "pin", "evidence": "lighthouse-photo", "reviewed": true },
+  { "id": "c02", "t": 46.5, "action": "highlight", "evidence": "lighthouse-photo", "duration": 8, "reviewed": true },
+  { "id": "c03", "t": 120.0, "action": "pin", "evidence": "keeper", "reviewed": true },
+  { "id": "c04", "t": 180.0, "action": "connect", "from": "keeper", "to": "lighthouse-photo", "label": "kept the light 11 years", "reviewed": true },
+  { "id": "c05", "t": 300.0, "action": "pin", "evidence": "coast-map", "reviewed": true },
+  { "id": "c06", "t": 302.0, "action": "highlight", "evidence": "coast-map", "reviewed": true },
+  { "id": "c07", "t": 305.0, "action": "focus", "evidence": "coast-map", "reviewed": true },
+  { "id": "c08", "t": 540.0, "action": "pin", "evidence": "logbook-page", "reviewed": true },
+  { "id": "c09", "t": 541.0, "action": "highlight", "evidence": "logbook-page", "duration": 12, "reviewed": true },
+  { "id": "c10", "t": 600.0, "action": "connect", "from": "logbook-page", "to": "keeper", "label": "his handwriting", "reviewed": true },
+  { "id": "c11", "t": 840.0, "action": "pin", "evidence": "boathouse", "reviewed": true },
+  { "id": "c12", "t": 842.0, "action": "highlight", "evidence": "boathouse", "reviewed": true },
+  { "id": "c13", "t": 900.0, "action": "connect", "from": "boathouse", "to": "coast-map", "reviewed": true },
+  { "id": "c14", "t": 1150.0, "action": "pin", "evidence": "newspaper-clipping", "reviewed": true },
+  { "id": "c15", "t": 1152.0, "action": "highlight", "evidence": "newspaper-clipping", "reviewed": true },
+  { "id": "c16", "t": 1400.0, "action": "pin", "evidence": "boat-theory", "reviewed": true },
+  { "id": "c17", "t": 1410.0, "action": "connect", "from": "boat-theory", "to": "logbook-page", "label": "Oct 5 entry", "reviewed": true },
+  { "id": "c18", "t": 1425.0, "action": "connect", "from": "boat-theory", "to": "boathouse", "label": "whose boat?", "reviewed": true },
+  { "id": "c19", "t": 1430.0, "action": "focus", "evidence": "boat-theory", "reviewed": true }
+]
