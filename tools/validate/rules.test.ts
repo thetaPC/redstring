@@ -1,0 +1,317 @@
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { Cue, Episode, Evidence } from '../../app/src/data/types.generated.ts';
+import { loadConfig } from './config.ts';
+import { EPISODES_DIR } from './paths.ts';
+import { checkEpisode, type EpisodeInput, type ImageFileInfo } from './rules.ts';
+import { loadSchemaValidators } from './schemas.ts';
+import { listEpisodeDirs, validateEpisodeDir } from './validate.ts';
+
+const validators = loadSchemaValidators();
+const config = loadConfig();
+
+const okImage: ImageFileInfo = { bytes: 20_000, webp: { kind: 'VP8', width: 800, height: 600 } };
+
+function baseEpisode(): Episode {
+  return {
+    slug: 'test-case',
+    title: 'Test case',
+    youtubeId: 'abcdefghijk',
+    publishedAt: '2024-05-01',
+    durationSec: 1000,
+    status: 'reviewed',
+    contributors: ['someone'],
+    board: { width: 3000, height: 2000 },
+  };
+}
+
+function baseEvidence(): Evidence[] {
+  return [
+    {
+      id: 'photo-a',
+      type: 'photo',
+      title: 'Photo A',
+      alt: 'A photo',
+      src: 'img/a.webp',
+      credit: 'Someone',
+      license: 'CC BY 4.0',
+      sourceUrl: 'https://example.com/a',
+      board: { x: 100, y: 100 },
+    },
+    { id: 'note-b', type: 'note', title: 'Note B', board: { x: 500, y: 100 } },
+  ];
+}
+
+function baseCues(): Cue[] {
+  return [
+    { id: 'c1', t: 10, action: 'pin', evidence: 'photo-a', reviewed: true },
+    { id: 'c2', t: 11, action: 'highlight', evidence: 'photo-a', reviewed: true },
+    { id: 'c3', t: 20, action: 'pin', evidence: 'note-b', reviewed: true },
+    { id: 'c4', t: 30, action: 'connect', from: 'photo-a', to: 'note-b', reviewed: true },
+  ];
+}
+
+function run(
+  patch: {
+    episode?: (e: Episode) => unknown;
+    evidence?: (e: Evidence[]) => unknown;
+    cues?: (c: Cue[]) => unknown;
+    images?: Map<string, ImageFileInfo>;
+  } = {},
+) {
+  const input: EpisodeInput = {
+    dirName: 'test-case',
+    episode: (patch.episode ?? ((x) => x))(baseEpisode()),
+    evidence: (patch.evidence ?? ((x) => x))(baseEvidence()),
+    cues: (patch.cues ?? ((x) => x))(baseCues()),
+    images: patch.images ?? new Map([['img/a.webp', okImage]]),
+  };
+  const issues = checkEpisode(input, validators, config);
+  return {
+    errors: issues.filter((i) => i.level === 'error').map((i) => `${i.file}: ${i.message}`),
+    warnings: issues.filter((i) => i.level === 'warning').map((i) => `${i.file}: ${i.message}`),
+  };
+}
+
+const anyMatch = (list: string[], re: RegExp) => list.some((s) => re.test(s));
+
+describe('checkEpisode', () => {
+  it('accepts a valid episode', () => {
+    expect(run()).toEqual({ errors: [], warnings: [] });
+  });
+
+  describe('schemas', () => {
+    it.each(['credit', 'license', 'sourceUrl', 'alt'] as const)(
+      'rejects an image without %s',
+      (field) => {
+        const { errors } = run({
+          evidence: (ev) => {
+            delete ev[0]![field];
+            return ev;
+          },
+        });
+        expect(errors).toContain(`evidence.json: /0: "${field}" is required when "src" is set`);
+      },
+    );
+
+    it('rejects an unknown cue action with a clear message', () => {
+      const { errors } = run({
+        cues: (c) => [...c, { id: 'c9', t: 40, action: 'explode', reviewed: true }],
+      });
+      expect(errors).toContain('cues.json: /4: unknown action "explode"');
+    });
+
+    it('rejects unknown properties', () => {
+      const { errors } = run({ episode: (e) => ({ ...e, extra: 1 }) });
+      expect(anyMatch(errors, /unknown property "extra"/)).toBe(true);
+    });
+
+    it('rejects a non-http sourceUrl', () => {
+      const { errors } = run({
+        evidence: (ev) => {
+          ev[0]!.sourceUrl = 'ftp://example.com/a';
+          return ev;
+        },
+      });
+      expect(anyMatch(errors, /sourceUrl/)).toBe(true);
+    });
+
+    it('reports a missing file', () => {
+      const { errors } = run({ cues: () => undefined });
+      expect(errors).toContain('cues.json: missing or not valid JSON');
+    });
+  });
+
+  describe('episode rules', () => {
+    it('requires the slug to match the folder name', () => {
+      const { errors } = run({ episode: (e) => ({ ...e, slug: 'other-case' }) });
+      expect(anyMatch(errors, /must match the folder name/)).toBe(true);
+    });
+  });
+
+  describe('evidence rules', () => {
+    it('rejects duplicate evidence ids', () => {
+      const { errors } = run({ evidence: (ev) => [...ev, { ...ev[1]!, title: 'again' }] });
+      expect(anyMatch(errors, /duplicate id "note-b"/)).toBe(true);
+    });
+
+    it('rejects a TODO license unless the episode is drafted', () => {
+      const todo = (ev: Evidence[]) => {
+        ev[0]!.license = 'TODO';
+        return ev;
+      };
+      expect(anyMatch(run({ evidence: todo }).errors, /license is "TODO"/)).toBe(true);
+      const drafted = run({
+        evidence: todo,
+        episode: (e) => ({ ...e, status: 'drafted' }),
+        cues: (c) => c.map((cue) => ({ ...cue, reviewed: false })),
+      });
+      expect(drafted.errors).toEqual([]);
+    });
+
+    it('requires an image for image types, but only warns while drafted', () => {
+      const noSrc = (ev: Evidence[]) => {
+        const { src: _src, alt: _alt, credit: _c, license: _l, sourceUrl: _s, ...rest } = ev[0]!;
+        return [rest, ev[1]];
+      };
+      const images = new Map<string, ImageFileInfo>();
+      expect(anyMatch(run({ evidence: noSrc, images }).errors, /needs an image/)).toBe(true);
+      const drafted = run({
+        evidence: noSrc,
+        images,
+        episode: (e) => ({ ...e, status: 'drafted' }),
+      });
+      expect(drafted.errors).toEqual([]);
+      expect(anyMatch(drafted.warnings, /needs an image/)).toBe(true);
+    });
+
+    it('rejects a card placed outside the board', () => {
+      const { errors } = run({
+        evidence: (ev) => {
+          ev[1]!.board = { x: 3000, y: 10 };
+          return ev;
+        },
+      });
+      expect(anyMatch(errors, /outside the 3000x2000 board/)).toBe(true);
+    });
+  });
+
+  describe('image rules', () => {
+    it('rejects a missing image file', () => {
+      const { errors } = run({ images: new Map() });
+      expect(anyMatch(errors, /img\/a\.webp .*file not found/)).toBe(true);
+    });
+
+    it('rejects a non-webp extension', () => {
+      const { errors } = run({
+        evidence: (ev) => {
+          ev[0]!.src = 'img/a.jpg';
+          return ev;
+        },
+        images: new Map([['img/a.jpg', { bytes: 100, webp: null }]]),
+      });
+      expect(anyMatch(errors, /must be one of \.webp/)).toBe(true);
+    });
+
+    it('rejects a file that is not really WebP', () => {
+      const { errors } = run({ images: new Map([['img/a.webp', { bytes: 100, webp: null }]]) });
+      expect(anyMatch(errors, /not a valid WebP/)).toBe(true);
+    });
+
+    it('rejects images over the byte limit', () => {
+      const big = { ...okImage, bytes: config.images.maxBytes + 1 };
+      const { errors } = run({ images: new Map([['img/a.webp', big]]) });
+      expect(anyMatch(errors, /over the 400 KB limit/)).toBe(true);
+    });
+
+    it('rejects images over the long-edge limit', () => {
+      const tall: ImageFileInfo = {
+        bytes: 1000,
+        webp: { kind: 'VP8', width: 900, height: config.images.maxLongEdgePx + 1 },
+      };
+      const { errors } = run({ images: new Map([['img/a.webp', tall]]) });
+      expect(anyMatch(errors, /larger than 1600px on the long edge/)).toBe(true);
+    });
+
+    it('warns about unused images', () => {
+      const images = new Map([
+        ['img/a.webp', okImage],
+        ['img/stray.webp', okImage],
+      ]);
+      expect(anyMatch(run({ images }).warnings, /img\/stray\.webp is not used/)).toBe(true);
+    });
+  });
+
+  describe('cue rules', () => {
+    it('rejects references to unknown evidence', () => {
+      const { errors } = run({
+        cues: (c) => [
+          ...c,
+          { id: 'c5', t: 40, action: 'focus', evidence: 'ghost', reviewed: true },
+        ],
+      });
+      expect(anyMatch(errors, /evidence "ghost" is not in evidence\.json/)).toBe(true);
+    });
+
+    it('rejects a connect cue before both items are pinned', () => {
+      const { errors } = run({
+        cues: (c) => [
+          c[0]!,
+          { id: 'c4', t: 15, action: 'connect', from: 'photo-a', to: 'note-b', reviewed: true },
+          c[2]!,
+        ],
+      });
+      expect(anyMatch(errors, /"note-b" must be pinned at or before this connect cue/)).toBe(true);
+    });
+
+    it('accepts a connect at the same t as the pin when the pin comes first', () => {
+      const { errors } = run({
+        cues: (c) => [
+          c[0]!,
+          { ...c[2]!, t: 30 },
+          { id: 'c4', t: 30, action: 'connect', from: 'photo-a', to: 'note-b', reviewed: true },
+        ],
+      });
+      expect(errors).toEqual([]);
+    });
+
+    it('rejects a connect from an item to itself', () => {
+      const { errors } = run({
+        cues: (c) => [
+          ...c,
+          { id: 'c5', t: 40, action: 'connect', from: 'note-b', to: 'note-b', reviewed: true },
+        ],
+      });
+      expect(anyMatch(errors, /to itself/)).toBe(true);
+    });
+
+    it('rejects cues that are not sorted by t', () => {
+      const { errors } = run({ cues: (c) => [c[0]!, c[2]!, { ...c[1]!, t: 5 }, c[3]!] });
+      expect(anyMatch(errors, /must be sorted by t/)).toBe(true);
+    });
+
+    it('rejects duplicate cue ids', () => {
+      const { errors } = run({ cues: (c) => [...c, { ...c[3]!, t: 50 }] });
+      expect(anyMatch(errors, /duplicate id "c4"/)).toBe(true);
+    });
+
+    it('rejects cues after the end of the episode', () => {
+      const { errors } = run({ cues: (c) => [...c, { ...c[1]!, id: 'c5', t: 1001 }] });
+      expect(anyMatch(errors, /after the end of the episode/)).toBe(true);
+    });
+
+    it('rejects connect labels over the configured length', () => {
+      const label = 'x'.repeat(config.cues.connectLabelMaxLength + 1);
+      const { errors } = run({ cues: (c) => [...c.slice(0, 3), { ...c[3]!, label }] });
+      expect(anyMatch(errors, /label is \d+ characters/)).toBe(true);
+    });
+
+    it('rejects unreviewed cues once the episode is reviewed', () => {
+      const { errors } = run({ cues: (c) => [{ ...c[0]!, reviewed: false }, ...c.slice(1)] });
+      expect(anyMatch(errors, /unreviewed cue/)).toBe(true);
+    });
+
+    it('warns about highlights before the pin, repeated pins and repeated strings', () => {
+      const { errors, warnings } = run({
+        cues: (c) => [
+          { id: 'c0', t: 1, action: 'highlight', evidence: 'photo-a', reviewed: true },
+          ...c,
+          { id: 'c5', t: 40, action: 'pin', evidence: 'photo-a', reviewed: true },
+          { id: 'c6', t: 50, action: 'connect', from: 'note-b', to: 'photo-a', reviewed: true },
+        ],
+      });
+      expect(errors).toEqual([]);
+      expect(anyMatch(warnings, /highlight on "photo-a" before it is pinned/)).toBe(true);
+      expect(anyMatch(warnings, /"photo-a" is already pinned/)).toBe(true);
+      expect(anyMatch(warnings, /already connected/)).toBe(true);
+    });
+  });
+});
+
+describe('episodes in the repo', async () => {
+  const dirs = await listEpisodeDirs(EPISODES_DIR);
+  it.each(dirs.map((d) => [path.basename(d), d]))('%s is valid', async (_slug, dir) => {
+    const issues = await validateEpisodeDir(dir, validators, config);
+    expect(issues.filter((i) => i.level === 'error')).toEqual([]);
+  });
+});
