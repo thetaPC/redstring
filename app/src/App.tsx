@@ -2,7 +2,7 @@ import config from '../../redstring.config.json';
 import { episodes } from './data/episodes.ts';
 import { formatDate } from './data/formatDate.ts';
 
-/** Placeholder shell until the board, player and routes are built. */
+/** Placeholder home page that lists the bundled episodes, until the board and player are built. */
 export function App() {
   return (
     <main style={{ fontFamily: 'Courier, monospace', padding: '2rem', maxWidth: 640 }}>

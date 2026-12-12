@@ -10,8 +10,10 @@ import { compile, type JSONSchema } from 'json-schema-to-typescript';
 import { format, resolveConfig } from 'prettier';
 import { GENERATED_TYPES_PATH, REPO_ROOT, SCHEMA_DIR } from './paths.ts';
 
+/** Schemas to generate types from, in output order. */
 const SCHEMAS = ['episode', 'evidence', 'cues'] as const;
 
+/** Header written at the top of the generated file. */
 const BANNER = `/* eslint-disable */
 /**
  * GENERATED FILE: do not edit by hand.
@@ -19,12 +21,16 @@ const BANNER = `/* eslint-disable */
  */
 `;
 
+/**
+ * Generates the TypeScript source for all schemas, formatted with Prettier.
+ * Schema `description`s become JSDoc comments, so they show on hover in the editor.
+ * @returns The full contents of `types.generated.ts`.
+ */
 async function generate(): Promise<string> {
   const parts: string[] = [];
   for (const name of SCHEMAS) {
     const file = path.join(SCHEMA_DIR, `${name}.schema.json`);
     const schema = JSON.parse(await readFile(file, 'utf8')) as JSONSchema;
-    // `discriminator` is an Ajv keyword; json-schema-to-typescript doesn't need it.
     const ts = await compile(schema, schema.title ?? name, {
       bannerComment: '',
       additionalProperties: false,

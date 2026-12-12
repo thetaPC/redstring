@@ -22,12 +22,21 @@ export interface Episode {
    * Must match the episode's folder name.
    */
   slug: string;
+  /**
+   * Episode title as shown in the app.
+   */
   title: string;
   /**
    * The ID of the official YouTube upload. We only ever play the official embed.
    */
   youtubeId: string;
+  /**
+   * Date the episode was published, as ISO yyyy-mm-dd. The app displays it in the configured date format.
+   */
   publishedAt: string;
+  /**
+   * Length of the video in seconds. No cue may be timed after it.
+   */
   durationSec: number;
   status: EpisodeStatus;
   /**
@@ -42,13 +51,21 @@ export interface Episode {
  * Size of the board in board units (pixels at zoom 1).
  */
 export interface BoardSize {
+  /**
+   * Board width in board units.
+   */
   width: number;
+  /**
+   * Board height in board units.
+   */
   height: number;
 }
 
 // ---- schema/evidence.schema.json ----
 
-export type EvidenceId = string;
+/**
+ * What kind of item this is. note and person are typed cards; the others show an image.
+ */
 export type EvidenceType =
   'photo' | 'document' | 'map' | 'clipping' | 'note' | 'location' | 'person';
 /**
@@ -56,9 +73,18 @@ export type EvidenceType =
  */
 export type EvidenceList = Evidence[];
 
+/**
+ * One item on the board: an image (photo, document, map, clipping, location) or a typed card (note, person).
+ */
 export interface Evidence {
-  id: EvidenceId;
+  /**
+   * Unique ID within the episode, in kebab-case. Cues refer to the item by this ID.
+   */
+  id: string;
   type: EvidenceType;
+  /**
+   * Short title written by us, shown on the card.
+   */
   title: string;
   /**
    * A short note written by us. Never a transcript excerpt.
@@ -72,20 +98,35 @@ export interface Evidence {
    * Path relative to the episode folder, e.g. img/tent.webp. Optional for note and person cards.
    */
   src?: string;
+  /**
+   * Who made or holds the image, e.g. "Wikimedia Commons". Required whenever src is present.
+   */
   credit?: string;
   /**
-   * The image's own license. "TODO" is only accepted while the episode status is drafted.
+   * Required whenever src is present. The image's own license. "TODO" is only accepted while the episode status is drafted.
    */
   license?: string;
+  /**
+   * Where the image came from. Required whenever src is present.
+   */
   sourceUrl?: string;
   board: BoardPlacement;
+  /**
+   * Optional kebab-case tags for grouping items, e.g. "scene".
+   */
   tags?: string[];
 }
 /**
  * Where the card sits on the board, in board units. x/y is the card's top-left corner.
  */
 export interface BoardPlacement {
+  /**
+   * Left edge of the card, in board units from the board's left side.
+   */
   x: number;
+  /**
+   * Top edge of the card, in board units from the board's top.
+   */
   y: number;
   /**
    * Rotation in degrees.
@@ -95,17 +136,10 @@ export interface BoardPlacement {
 
 // ---- schema/cues.schema.json ----
 
+/**
+ * One timed board action. The action field says which kind.
+ */
 export type Cue = PinCue | HighlightCue | ConnectCue | FocusCue;
-export type CueId = string;
-/**
- * Seconds from the start of the video. Fractions allowed.
- */
-export type Seconds = number;
-export type EvidenceRef = string;
-/**
- * false marks a machine-drafted cue that no person has checked yet.
- */
-export type Reviewed = boolean;
 /**
  * Timed board actions for one episode, sorted by t: episodes/<slug>/cues.json.
  */
@@ -115,42 +149,111 @@ export type CueList = Cue[];
  * The item appears on the board and stays.
  */
 export interface PinCue {
-  id: CueId;
-  t: Seconds;
+  /**
+   * Unique ID within the episode.
+   */
+  id: string;
+  /**
+   * When the cue fires, in seconds from the start of the video.
+   */
+  t: number;
+  /**
+   * pin: the item appears on the board.
+   */
   action: 'pin';
-  evidence: EvidenceRef;
-  reviewed: Reviewed;
+  /**
+   * The item to pin.
+   */
+  evidence: string;
+  /**
+   * false marks a machine-drafted cue that no person has checked yet.
+   */
+  reviewed: boolean;
 }
 /**
  * A temporary glow while the hosts show this item. duration defaults to the value in redstring.config.json.
  */
 export interface HighlightCue {
-  id: CueId;
-  t: Seconds;
+  /**
+   * Unique ID within the episode.
+   */
+  id: string;
+  /**
+   * When the cue fires, in seconds from the start of the video.
+   */
+  t: number;
+  /**
+   * highlight: the item glows for a while.
+   */
   action: 'highlight';
-  evidence: EvidenceRef;
+  /**
+   * The item to highlight. It should already be pinned.
+   */
+  evidence: string;
+  /**
+   * How long the highlight lasts, in seconds. Defaults to cues.defaultHighlightDurationSec in redstring.config.json.
+   */
   duration?: number;
-  reviewed: Reviewed;
+  /**
+   * false marks a machine-drafted cue that no person has checked yet.
+   */
+  reviewed: boolean;
 }
 /**
  * A red string between two pinned items.
  */
 export interface ConnectCue {
-  id: CueId;
-  t: Seconds;
+  /**
+   * Unique ID within the episode.
+   */
+  id: string;
+  /**
+   * When the cue fires, in seconds from the start of the video.
+   */
+  t: number;
+  /**
+   * connect: a red string joins two items.
+   */
   action: 'connect';
-  from: EvidenceRef;
-  to: EvidenceRef;
+  /**
+   * One end of the string. Must be pinned before this cue.
+   */
+  from: string;
+  /**
+   * The other end of the string. Must be pinned before this cue.
+   */
+  to: string;
+  /**
+   * Optional short label shown at the middle of the string. Max length is in redstring.config.json.
+   */
   label?: string;
-  reviewed: Reviewed;
+  /**
+   * false marks a machine-drafted cue that no person has checked yet.
+   */
+  reviewed: boolean;
 }
 /**
  * The camera pans gently to the item, unless the user moved the camera recently.
  */
 export interface FocusCue {
-  id: CueId;
-  t: Seconds;
+  /**
+   * Unique ID within the episode.
+   */
+  id: string;
+  /**
+   * When the cue fires, in seconds from the start of the video.
+   */
+  t: number;
+  /**
+   * focus: the camera pans to the item.
+   */
   action: 'focus';
-  evidence: EvidenceRef;
-  reviewed: Reviewed;
+  /**
+   * The item to pan to.
+   */
+  evidence: string;
+  /**
+   * false marks a machine-drafted cue that no person has checked yet.
+   */
+  reviewed: boolean;
 }

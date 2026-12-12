@@ -10,8 +10,10 @@ import { listEpisodeDirs, validateEpisodeDir } from './validate.ts';
 const validators = loadSchemaValidators();
 const config = loadConfig();
 
+/** A WebP image info that passes every image check. */
 const okImage: ImageFileInfo = { bytes: 20_000, webp: { kind: 'VP8', width: 800, height: 600 } };
 
+/** A valid `episode.json` that tests modify. */
 function baseEpisode(): Episode {
   return {
     slug: 'test-case',
@@ -25,6 +27,7 @@ function baseEpisode(): Episode {
   };
 }
 
+/** A valid `evidence.json`: one photo and one note. */
 function baseEvidence(): Evidence[] {
   return [
     {
@@ -42,6 +45,7 @@ function baseEvidence(): Evidence[] {
   ];
 }
 
+/** A valid `cues.json`: pin, highlight, pin, connect. */
 function baseCues(): Cue[] {
   return [
     { id: 'c1', t: 10, action: 'pin', evidence: 'photo-a', reviewed: true },
@@ -51,6 +55,11 @@ function baseCues(): Cue[] {
   ];
 }
 
+/**
+ * Runs {@link checkEpisode} on the valid base episode after applying `patch`.
+ * @param patch Functions that change a copy of each base file, and optional image info.
+ * @returns Errors and warnings as `file: message` strings.
+ */
 function run(
   patch: {
     episode?: (e: Episode) => unknown;
@@ -73,6 +82,7 @@ function run(
   };
 }
 
+/** True if any string in `list` matches `re`. */
 const anyMatch = (list: string[], re: RegExp) => list.some((s) => re.test(s));
 
 describe('checkEpisode', () => {

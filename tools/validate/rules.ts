@@ -7,26 +7,36 @@ import type { RedstringConfig } from './config.ts';
 import { formatAjvErrors, type SchemaValidators } from './schemas.ts';
 import type { WebpInfo } from './webp.ts';
 
+/** Which part of an episode folder an {@link Issue} is about. */
 export type FileName = 'episode.json' | 'evidence.json' | 'cues.json' | 'img';
 
+/** One problem found in an episode. */
 export interface Issue {
+  /** `error` fails CI; `warning` is printed but doesn't fail. */
   level: 'error' | 'warning';
+  /** The file (or the `img` folder) the problem is in. */
   file: FileName;
+  /** What's wrong, usually starting with the JSON path, e.g. `/3 (c04 @ 180s): …`. */
   message: string;
 }
 
+/** What the validator needs to know about one image file. */
 export interface ImageFileInfo {
+  /** File size in bytes. */
   bytes: number;
-  /** null when the file is not a readable WebP. */
+  /** Format and dimensions from the WebP header, or `null` if the file isn't a readable WebP. */
   webp: WebpInfo | null;
 }
 
+/** The raw contents of one episode folder, as read from disk by `validate.ts`. */
 export interface EpisodeInput {
-  /** Name of the folder under episodes/. */
+  /** Name of the folder under `episodes/`; must equal the episode's `slug`. */
   dirName: string;
-  /** Parsed JSON, or undefined if the file is missing or not valid JSON. */
+  /** Parsed `episode.json`, or `undefined` if it's missing or not valid JSON. */
   episode: unknown;
+  /** Parsed `evidence.json`, or `undefined` if it's missing or not valid JSON. */
   evidence: unknown;
+  /** Parsed `cues.json`, or `undefined` if it's missing or not valid JSON. */
   cues: unknown;
   /** Image files found in the episode's img/ folder, keyed by `img/<name>`. */
   images: Map<string, ImageFileInfo>;
@@ -34,8 +44,18 @@ export interface EpisodeInput {
 
 /** Types that are shown as an image. `note` and `person` are typed cards and need no image. */
 const IMAGE_TYPES = new Set<Evidence['type']>(['photo', 'document', 'map', 'clipping', 'location']);
+/** Placeholder license that machine-drafted evidence stubs use until a person fills it in. */
 const TODO = 'TODO';
 
+/**
+ * Runs every validation rule on one episode: the schemas first, then the rules that span
+ * files (references, pin-before-connect, sorting, image checks…). A file that fails its
+ * schema is skipped by the rules that depend on it, so one mistake doesn't cascade.
+ * @param input The episode folder's parsed files and image info.
+ * @param validators Compiled schemas, from `loadSchemaValidators()`.
+ * @param config Limits from `redstring.config.json`.
+ * @returns Every error and warning found. An empty array means the episode is valid.
+ */
 export function checkEpisode(
   input: EpisodeInput,
   validators: SchemaValidators,
@@ -46,7 +66,7 @@ export function checkEpisode(
   const warn = (file: FileName, message: string) =>
     issues.push({ level: 'warning', file, message });
 
-  // ---- 1. Schemas. Cross-file rules only run on files that pass their schema. ----
+  /* 1. Schemas. Cross-file rules only run on files that pass their schema. */
   const parse = <T>(file: FileName, data: unknown, validate: SchemaValidators['episode']) => {
     if (data === undefined) {
       error(file, 'missing or not valid JSON');
@@ -64,12 +84,12 @@ export function checkEpisode(
 
   const drafted = episode?.status === 'drafted';
 
-  // ---- 2. episode.json ----
+  /* 2. episode.json */
   if (episode && episode.slug !== input.dirName) {
     error('episode.json', `slug "${episode.slug}" must match the folder name "${input.dirName}"`);
   }
 
-  // ---- 3. evidence.json ----
+  /* 3. evidence.json */
   const evidenceIds = new Set<string>();
   const referencedImages = new Set<string>();
   if (evidence) {
@@ -108,7 +128,7 @@ export function checkEpisode(
     }
   }
 
-  // ---- 4. cues.json ----
+  /* 4. cues.json */
   if (cues) {
     const cueIds = new Set<string>();
     const pinnedAtIndex = new Map<string, number>();
@@ -186,6 +206,13 @@ export function checkEpisode(
   return issues;
 }
 
+/**
+ * Checks one image file against the limits in the config.
+ * @param src The evidence item's `src`, e.g. `img/tent.webp`.
+ * @param file The file's info, or `undefined` if the file doesn't exist.
+ * @param config Limits from `redstring.config.json`.
+ * @returns One message per problem. Empty means the image is fine.
+ */
 export function checkImage(
   src: string,
   file: ImageFileInfo | undefined,

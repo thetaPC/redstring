@@ -1,10 +1,13 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
-// The Vite app lives in app/. Episode data lives in episodes/ at the repo root.
+/**
+ * Vite and Vitest config. The app lives in `app/`; episode data lives in `episodes/` at
+ * the repo root, which is why the dev server may read one level up.
+ */
 export default defineConfig({
   root: 'app',
-  // GitHub Pages serves the site from /<repo>/; set BASE_PATH in the deploy workflow.
+  /** GitHub Pages serves the site from `/<repo>/`; the deploy workflow sets `BASE_PATH`. */
   base: process.env.BASE_PATH ?? '/',
   plugins: [react()],
   server: { fs: { allow: ['..'] } },

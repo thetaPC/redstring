@@ -1,25 +1,40 @@
+/** Compiles the JSON schemas with Ajv and turns Ajv errors into readable messages. */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Ajv2020, type ErrorObject, type ValidateFunction } from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
 import { SCHEMA_DIR } from './paths.ts';
 
-// ajv-formats is CommonJS; depending on the loader its default export may be nested.
+/** The `addFormats` function from ajv-formats. */
 type AddFormats = typeof addFormatsModule.default;
+/**
+ * ajv-formats is CommonJS, so depending on the loader its default export may be nested
+ * one level deeper. This picks the function either way.
+ */
 const addFormats: AddFormats =
   (addFormatsModule as unknown as { default?: AddFormats }).default ??
   (addFormatsModule as unknown as AddFormats);
 
+/** The three schemas, by file name stem: `schema/<name>.schema.json`. */
 export type SchemaName = 'episode' | 'evidence' | 'cues';
 
+/** A compiled Ajv validator for each schema. */
 export interface SchemaValidators {
+  /** Validates `episode.json`. */
   episode: ValidateFunction;
+  /** Validates `evidence.json`. */
   evidence: ValidateFunction;
+  /** Validates `cues.json`. */
   cues: ValidateFunction;
 }
 
+/** Validators compiled on first use, so the schemas are only compiled once per process. */
 let cached: SchemaValidators | undefined;
 
+/**
+ * Compiles the three schemas (JSON Schema 2020-12, strict mode, with formats and the
+ * `discriminator` keyword). Cached after the first call.
+ */
 export function loadSchemaValidators(): SchemaValidators {
   if (cached) return cached;
   const ajv = new Ajv2020({ allErrors: true, discriminator: true, strict: true });
@@ -30,6 +45,12 @@ export function loadSchemaValidators(): SchemaValidators {
   return cached;
 }
 
+/**
+ * Turns Ajv errors into one readable line each, e.g.
+ * `/0: "credit" is required when "src" is set`.
+ * @param errors The `errors` property of a validator after a failed call.
+ * @returns One message per error, each starting with the JSON path it applies to.
+ */
 export function formatAjvErrors(errors: ErrorObject[] | null | undefined): string[] {
   return (errors ?? []).map((e) => {
     const where = e.instancePath || '(root)';
