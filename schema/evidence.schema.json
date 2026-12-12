@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redstring:schema:evidence",
+  "title": "EvidenceList",
+  "description": "Every evidence item for one episode: episodes/<slug>/evidence.json.",
+  "type": "array",
+  "items": { "$ref": "#/$defs/Evidence" },
+  "$defs": {
+    "Evidence": {
+      "title": "Evidence",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "title", "board"],
+      "properties": {
+        "id": { "$ref": "#/$defs/EvidenceId" },
+        "type": { "$ref": "#/$defs/EvidenceType" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "caption": {
+          "description": "A short note written by us. Never a transcript excerpt.",
+          "type": "string",
+          "maxLength": 500
+        },
+        "alt": {
+          "description": "Alt text. Required whenever src is present.",
+          "type": "string",
+          "minLength": 1
+        },
+        "src": {
+          "description": "Path relative to the episode folder, e.g. img/tent.webp. Optional for note and person cards.",
+          "type": "string",
+          "pattern": "^img/[A-Za-z0-9._-]+$"
+        },
+        "credit": { "type": "string", "minLength": 1 },
+        "license": {
+          "description": "The image's own license. \"TODO\" is only accepted while the episode status is drafted.",
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceUrl": { "type": "string", "format": "uri", "pattern": "^https?://" },
+        "board": { "$ref": "#/$defs/BoardPlacement" },
+        "tags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+        }
+      },
+      "dependentRequired": {
+        "src": ["alt", "credit", "license", "sourceUrl"]
+      }
+    },
+    "EvidenceId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "EvidenceType": {
+      "title": "EvidenceType",
+      "type": "string",
+      "enum": ["photo", "document", "map", "clipping", "note", "location", "person"]
+    },
+    "BoardPlacement": {
+      "title": "BoardPlacement",
+      "description": "Where the card sits on the board, in board units. x/y is the card's top-left corner.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "rotate": {
+          "description": "Rotation in degrees.",
+          "type": "number",
+          "minimum": -30,
+          "maximum": 30
+        }
+      }
+    }
+  }
+}

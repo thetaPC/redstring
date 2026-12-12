@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redstring:schema:cues",
+  "title": "CueList",
+  "description": "Timed board actions for one episode, sorted by t: episodes/<slug>/cues.json.",
+  "type": "array",
+  "items": { "$ref": "#/$defs/Cue" },
+  "$defs": {
+    "Cue": {
+      "title": "Cue",
+      "type": "object",
+      "discriminator": { "propertyName": "action" },
+      "oneOf": [
+        { "$ref": "#/$defs/PinCue" },
+        { "$ref": "#/$defs/HighlightCue" },
+        { "$ref": "#/$defs/ConnectCue" },
+        { "$ref": "#/$defs/FocusCue" }
+      ]
+    },
+    "CueId": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+    "EvidenceRef": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "Seconds": {
+      "description": "Seconds from the start of the video. Fractions allowed.",
+      "type": "number",
+      "minimum": 0
+    },
+    "Reviewed": {
+      "description": "false marks a machine-drafted cue that no person has checked yet.",
+      "type": "boolean"
+    },
+    "PinCue": {
+      "title": "PinCue",
+      "description": "The item appears on the board and stays.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "t", "action", "evidence", "reviewed"],
+      "properties": {
+        "id": { "$ref": "#/$defs/CueId" },
+        "t": { "$ref": "#/$defs/Seconds" },
+        "action": { "const": "pin" },
+        "evidence": { "$ref": "#/$defs/EvidenceRef" },
+        "reviewed": { "$ref": "#/$defs/Reviewed" }
+      }
+    },
+    "HighlightCue": {
+      "title": "HighlightCue",
+      "description": "A temporary glow while the hosts show this item. duration defaults to the value in redstring.config.json.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "t", "action", "evidence", "reviewed"],
+      "properties": {
+        "id": { "$ref": "#/$defs/CueId" },
+        "t": { "$ref": "#/$defs/Seconds" },
+        "action": { "const": "highlight" },
+        "evidence": { "$ref": "#/$defs/EvidenceRef" },
+        "duration": { "type": "number", "exclusiveMinimum": 0 },
+        "reviewed": { "$ref": "#/$defs/Reviewed" }
+      }
+    },
+    "ConnectCue": {
+      "title": "ConnectCue",
+      "description": "A red string between two pinned items.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "t", "action", "from", "to", "reviewed"],
+      "properties": {
+        "id": { "$ref": "#/$defs/CueId" },
+        "t": { "$ref": "#/$defs/Seconds" },
+        "action": { "const": "connect" },
+        "from": { "$ref": "#/$defs/EvidenceRef" },
+        "to": { "$ref": "#/$defs/EvidenceRef" },
+        "label": { "type": "string", "minLength": 1 },
+        "reviewed": { "$ref": "#/$defs/Reviewed" }
+      }
+    },
+    "FocusCue": {
+      "title": "FocusCue",
+      "description": "The camera pans gently to the item, unless the user moved the camera recently.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "t", "action", "evidence", "reviewed"],
+      "properties": {
+        "id": { "$ref": "#/$defs/CueId" },
+        "t": { "$ref": "#/$defs/Seconds" },
+        "action": { "const": "focus" },
+        "evidence": { "$ref": "#/$defs/EvidenceRef" },
+        "reviewed": { "$ref": "#/$defs/Reviewed" }
+      }
+    }
+  }
+}
