@@ -1,0 +1,27 @@
+# Dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local scratch for the automation tools: transcripts, audio, frames.
+# NEVER commit any of this. See DATA_LICENSE.md.
+.work/
+
+# Media and transcripts must never be committed
+*.mp3
+*.m4a
+*.wav
+*.mp4
+*.webm
+*.vtt
+*.srt
+transcript*.json
+
+# Python
+__pycache__/
+.venv/
+.ruff_cache/
+
+# OS / editor
+.DS_Store
+*.log
