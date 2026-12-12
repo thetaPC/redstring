@@ -1,0 +1,8 @@
+dist/
+node_modules/
+.work/
+# Created locally by a VS Code extension; not part of the project.
+.github/modernize/
+app/src/data/types.generated.ts
+# Episode data has its own canonical format (written by the editor's exporter).
+episodes/

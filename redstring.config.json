@@ -1,0 +1,36 @@
+{
+  "$comment": "Every hard-coded limit lives here. The validator, app and Python tools all read this file.",
+  "display": {
+    "$comment": "How dates are shown in the app. Data files always store ISO yyyy-mm-dd.",
+    "dateFormat": "MM-DD-YYYY"
+  },
+  "images": {
+    "allowedExtensions": [".webp"],
+    "maxLongEdgePx": 1600,
+    "maxBytes": 409600
+  },
+  "cues": {
+    "defaultHighlightDurationSec": 6,
+    "connectLabelMaxLength": 60
+  },
+  "player": {
+    "clockSampleHz": 4,
+    "focusIdleSec": 10,
+    "reviewPrerollSec": 3,
+    "nudgeSmallSec": 0.5,
+    "nudgeLargeSec": 5
+  },
+  "propose": {
+    "sceneSnapWindowSec": 5,
+    "contextWindowSec": 30,
+    "showPhrases": [
+      "let me show you",
+      "here's a (picture|photo|map)",
+      "take a look",
+      "on screen",
+      "this is the",
+      "you can see"
+    ],
+    "connectPhrases": ["matches", "same as", "connected to"]
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redstring:schema:evidence",
+  "title": "EvidenceList",
+  "description": "Every evidence item for one episode: episodes/<slug>/evidence.json.",
+  "type": "array",
+  "items": {
+    "$ref": "#/$defs/Evidence"
+  },
+  "$defs": {
+    "Evidence": {
+      "title": "Evidence",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "title", "board"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/EvidenceId",
+          "description": "Unique ID within the episode, in kebab-case. Cues refer to the item by this ID."
+        },
+        "type": {
+          "description": "What kind of item this is. note and person are typed cards; the others need an image.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/EvidenceType"
+            }
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Short title written by us, shown on the card."
+        },
+        "caption": {
+          "description": "A short note written by us. Never a transcript excerpt.",
+          "type": "string",
+          "maxLength": 500
+        },
+        "alt": {
+          "description": "Alt text. Required whenever src is present.",
+          "type": "string",
+          "minLength": 1
+        },
+        "src": {
+          "description": "Path relative to the episode folder, e.g. img/tent.webp. Optional for note and person cards.",
+          "type": "string",
+          "pattern": "^img/[A-Za-z0-9._-]+$"
+        },
+        "credit": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Who made or holds the image, e.g. \"Wikimedia Commons\". Required whenever src is present."
+        },
+        "license": {
+          "description": "Required whenever src is present. The image's own license. \"TODO\" is only accepted while the episode status is drafted.",
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceUrl": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://",
+          "description": "Where the image came from. Required whenever src is present."
+        },
+        "board": {
+          "description": "Where the card sits on the board, and how much it is tilted.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/BoardPlacement"
+            }
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "description": "Optional kebab-case tags for grouping items, e.g. \"scene\"."
+        }
+      },
+      "dependentRequired": {
+        "src": ["alt", "credit", "license", "sourceUrl"]
+      },
+      "description": "One item on the board: an image (photo, document, map, clipping, location) or a typed card (note, person)."
+    },
+    "EvidenceId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "An evidence ID: kebab-case, unique within the episode."
+    },
+    "EvidenceType": {
+      "title": "EvidenceType",
+      "type": "string",
+      "enum": ["photo", "document", "map", "clipping", "note", "location", "person"],
+      "description": "What kind of item this is. note and person are typed cards; the others show an image."
+    },
+    "BoardPlacement": {
+      "title": "BoardPlacement",
+      "description": "Where the card sits on the board, in board units. x/y is the card's top-left corner.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {
+        "x": {
+          "type": "number",
+          "description": "Left edge of the card, in board units from the board's left side."
+        },
+        "y": {
+          "type": "number",
+          "description": "Top edge of the card, in board units from the board's top."
+        },
+        "rotate": {
+          "description": "Rotation in degrees.",
+          "type": "number",
+          "minimum": -30,
+          "maximum": 30
+        }
+      }
+    }
+  }
+}

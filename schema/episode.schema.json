@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redstring:schema:episode",
+  "title": "Episode",
+  "description": "Metadata for one episode board: episodes/<slug>/episode.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "slug",
+    "title",
+    "youtubeId",
+    "publishedAt",
+    "durationSec",
+    "status",
+    "contributors",
+    "board"
+  ],
+  "properties": {
+    "slug": {
+      "description": "Must match the episode's folder name.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "Episode title as shown in the app."
+    },
+    "youtubeId": {
+      "description": "The ID of the official YouTube upload. We only ever play the official embed.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{11}$"
+    },
+    "publishedAt": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the episode was published, as ISO yyyy-mm-dd. The app displays it in the configured date format."
+    },
+    "durationSec": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Length of the video in seconds. No cue may be timed after it."
+    },
+    "status": {
+      "description": "How far tagging has got for this episode. Decides what the validator allows, e.g. \"TODO\" licenses only while drafted.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/EpisodeStatus"
+        }
+      ]
+    },
+    "contributors": {
+      "description": "GitHub handles of the people who tagged this episode.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$"
+      }
+    },
+    "board": {
+      "description": "Size of this episode's board. Every card must sit inside it.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/BoardSize"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "EpisodeStatus": {
+      "title": "EpisodeStatus",
+      "description": "untagged: nothing yet. drafted: machine-drafted, TODO licenses allowed. reviewed: every cue checked by a person. polished: final.",
+      "type": "string",
+      "enum": ["untagged", "drafted", "reviewed", "polished"]
+    },
+    "BoardSize": {
+      "title": "BoardSize",
+      "description": "Size of the board in board units (pixels at zoom 1).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "properties": {
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Board width in board units."
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Board height in board units."
+        }
+      }
+    }
+  }
+}
