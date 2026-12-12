@@ -8,6 +8,13 @@ import { CONFIG_PATH } from './paths.ts';
 
 /** The contents of `redstring.config.json`: every hard-coded limit in the project. */
 export interface RedstringConfig {
+  /** Rules for pull request titles, checked by tools/ci/check-pr-title.ts. */
+  prTitle: {
+    /** Allowed Conventional Commits types, e.g. `feat`, `fix`, `docs`. */
+    types: string[];
+    /** Maximum title length in characters, so the squash commit's subject stays readable. */
+    maxLength: number;
+  };
   /** How values are shown in the app. */
   display: {
     /** Date format for display, using the tokens `YYYY`, `MM` and `DD`. Data always stores `yyyy-mm-dd`. */

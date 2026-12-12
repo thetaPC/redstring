@@ -1,0 +1,31 @@
+# Checks that every pull request title follows Conventional Commits, e.g.
+# "feat: add the cue engine". PRs are squash-merged and the commit on main is named after
+# the PR title, so this keeps main's history consistent. The rules are in
+# tools/ci/check-pr-title.ts and redstring.config.json → prTitle.
+name: pr-title
+
+on:
+  pull_request:
+    # "edited" re-runs the check when someone fixes the title.
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
+      # The script has no dependencies, so there's no `npm ci` step.
+      - name: Check the title
+        env:
+          # Passed as an environment variable, never pasted into the command, so a title
+          # containing shell syntax can't run anything.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node tools/ci/check-pr-title.ts

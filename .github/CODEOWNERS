@@ -1,0 +1,11 @@
+# Code owners: GitHub asks these people to review every pull request that touches the
+# matching files, and the "main" ruleset requires one of them to approve before merging.
+#
+# Format: <path pattern> <one or more @users or @org/teams>. The LAST matching line wins,
+# so put general rules first and specific folders after them. Example for later:
+#
+#   /episodes/   @thetaPC @another-maintainer
+#
+# Docs: https://docs.github.com/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+*   @thetaPC
