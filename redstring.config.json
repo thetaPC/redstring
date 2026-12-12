@@ -1,5 +1,9 @@
 {
   "$comment": "Every hard-coded limit lives here. The validator, app and Python tools all read this file.",
+  "display": {
+    "$comment": "How dates are shown in the app. Data files always store ISO yyyy-mm-dd.",
+    "dateFormat": "MM-DD-YYYY"
+  },
   "images": {
     "allowedExtensions": [".webp"],
     "maxLongEdgePx": 1600,

@@ -1,4 +1,6 @@
+import config from '../../redstring.config.json';
 import { episodes } from './data/episodes.ts';
+import { formatDate } from './data/formatDate.ts';
 
 /** Placeholder shell until the board, player and routes are built. */
 export function App() {
@@ -10,7 +12,10 @@ export function App() {
       <ul>
         {episodes.map(({ episode }) => (
           <li key={episode.slug}>
-            {episode.title} <small>({episode.status})</small>
+            {episode.title}{' '}
+            <small>
+              {formatDate(episode.publishedAt, config.display.dateFormat)} · {episode.status}
+            </small>
           </li>
         ))}
       </ul>

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { CONFIG_PATH } from './paths.ts';
 
 export interface RedstringConfig {
+  display: { dateFormat: string };
   images: { allowedExtensions: string[]; maxLongEdgePx: number; maxBytes: number };
   cues: { defaultHighlightDurationSec: number; connectLabelMaxLength: number };
   player: {
