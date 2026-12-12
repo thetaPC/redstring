@@ -1,0 +1,69 @@
+# redstring
+
+An interactive corkboard that plays alongside a mystery podcast episode.
+
+Each time the hosts show or discuss a piece of evidence (a photo, a map, a clipping, a
+document), it gets pinned to the board, highlighted, and joined to related items with
+red string. By the end of the episode the whole case is laid out in front of you. You can
+also explore a finished board without playing the episode.
+
+redstring is a fan-made, non-commercial community project. It is not affiliated with or
+endorsed by the podcast or its hosts.
+
+> **Status:** early work in progress. The data format and validator are in place; the
+> board and player are next. There is nothing to try yet.
+
+## Principles
+
+- **The episode plays from the official YouTube embed, and nowhere else.** redstring never
+  hosts, re-uploads or downloads the show's audio or video, so the creators keep every view.
+- **No transcripts, audio or video in this repository.** Contributor tools run on your own
+  machine and keep their scratch files in a git-ignored `.work/` folder. Only data we
+  write ourselves is committed: timestamps, short labels and board positions.
+- **Every image has a recorded credit, license and source.** CI rejects an image without
+  them.
+- **The site is fully static** and hosted on GitHub Pages. There is no backend.
+
+## How a board is described
+
+Each episode is a folder of plain JSON under `episodes/<slug>/`:
+
+| File            | What it holds                                                               |
+| --------------- | --------------------------------------------------------------------------- |
+| `episode.json`  | Title, YouTube ID, length, tagging status                                   |
+| `evidence.json` | The items on the board: title, alt text, image, credit, license, position   |
+| `cues.json`     | Timestamped actions: `pin`, `highlight`, `connect` (red string) and `focus` |
+| `img/`          | Evidence images as `.webp`                                                  |
+
+The board at any moment is computed from the cues up to that moment, so seeking or
+skipping around the episode always shows the right board.
+
+The JSON schemas in `schema/` define the format, and `npm run validate` checks every
+episode against them and against rules that span files (for example, a string can only
+connect items that are already pinned).
+
+## Development
+
+You need Node.js 22.18 or newer.
+
+```sh
+npm install
+npm run dev        # start the app locally
+npm run validate   # check all episode data
+npm test           # unit tests
+npm run ci         # everything CI runs
+```
+
+`episodes/sample-case` is a made-up episode with placeholder art, so the app has something
+to show before real episodes are tagged.
+
+## Contributing
+
+A contributing guide (how to claim an episode, the image licensing rules, and the review
+checklist) is coming. Until then, feel free to open an issue.
+
+## License
+
+- Code: [MIT](LICENSE)
+- Episode data written by contributors: [CC BY 4.0](DATA_LICENSE.md)
+- Images: each keeps its own license, recorded next to it in `evidence.json`
