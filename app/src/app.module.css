@@ -1,0 +1,95 @@
+/* Layout of the preview page: header, board filling the middle, timeline at the bottom. */
+
+.page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  /*
+   * minmax(0, …) stops the grid from growing to fit the board's full size (thousands of
+   * pixels): the board area stays the size of the window and the board pans inside it.
+   */
+  grid-template-columns: minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #0a0a0a;
+  color: #f2efea;
+  border-bottom: 1px solid #262422;
+}
+
+.title {
+  margin: 0;
+  font:
+    600 18px/1.2 Georgia,
+    serif;
+}
+
+.meta {
+  font-size: 13px;
+  color: #a8a29a;
+}
+
+.boardArea {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #0a0a0a;
+  color: #f2efea;
+  border-top: 1px solid #262422;
+  font:
+    14px/1 system-ui,
+    sans-serif;
+}
+
+.timeline button {
+  min-width: 72px;
+  padding: 8px 12px;
+  font:
+    600 14px/1 system-ui,
+    sans-serif;
+  border: none;
+  border-radius: 6px;
+  background: #c62828;
+  color: #fff;
+  cursor: pointer;
+}
+
+.timeline button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.scrubber {
+  flex: 1;
+  accent-color: #c62828;
+}
+
+.explore {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.empty {
+  padding: 2rem;
+  font-family: system-ui, sans-serif;
+}

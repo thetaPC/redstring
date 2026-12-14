@@ -23,7 +23,7 @@ What it checks:
    list; label length; no unreviewed cues once the episode is `reviewed` or
    `polished`.
 
-Warnings (don't fail CI): highlight/focus before the item is pinned, pinning
+Warnings (don't fail CI): focus before the item is pinned, pinning
 the same item twice, connecting the same pair twice, unused images.
 
 Layout: `rules.ts` holds the rules as pure functions (tested in

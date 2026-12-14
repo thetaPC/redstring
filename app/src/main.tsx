@@ -6,6 +6,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+import './index.css';
 
 /* `#root` is defined in app/index.html, so it always exists. */
 createRoot(document.getElementById('root')!).render(

@@ -19,9 +19,6 @@
           "$ref": "#/$defs/PinCue"
         },
         {
-          "$ref": "#/$defs/HighlightCue"
-        },
-        {
           "$ref": "#/$defs/ConnectCue"
         },
         {
@@ -71,40 +68,6 @@
         "evidence": {
           "$ref": "#/$defs/EvidenceRef",
           "description": "The item to pin."
-        },
-        "reviewed": {
-          "$ref": "#/$defs/Reviewed",
-          "description": "false marks a machine-drafted cue that no person has checked yet."
-        }
-      }
-    },
-    "HighlightCue": {
-      "title": "HighlightCue",
-      "description": "A temporary glow while the hosts show this item. duration defaults to the value in redstring.config.json.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["id", "t", "action", "evidence", "reviewed"],
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/CueId",
-          "description": "Unique ID within the episode."
-        },
-        "t": {
-          "$ref": "#/$defs/Seconds",
-          "description": "When the cue fires, in seconds from the start of the video."
-        },
-        "action": {
-          "const": "highlight",
-          "description": "highlight: the item glows for a while."
-        },
-        "evidence": {
-          "$ref": "#/$defs/EvidenceRef",
-          "description": "The item to highlight. It should already be pinned."
-        },
-        "duration": {
-          "type": "number",
-          "exclusiveMinimum": 0,
-          "description": "How long the highlight lasts, in seconds. Defaults to cues.defaultHighlightDurationSec in redstring.config.json."
         },
         "reviewed": {
           "$ref": "#/$defs/Reviewed",

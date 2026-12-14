@@ -3,8 +3,8 @@
 An interactive corkboard that plays alongside a mystery podcast episode.
 
 Each time the hosts show or discuss a piece of evidence (a photo, a map, a clipping, a
-document), it gets pinned to the board, highlighted, and joined to related items with
-red string. By the end of the episode the whole case is laid out in front of you. You can
+document), its card turns over on the board and gets joined to related items with red
+string. By the end of the episode the whole case is laid out in front of you. You can
 also explore a finished board without playing the episode.
 
 redstring is a fan-made, non-commercial community project. It is not affiliated with or
@@ -29,12 +29,12 @@ endorsed by the podcast or its hosts.
 
 Each episode is a folder of plain JSON under `episodes/<slug>/`:
 
-| File            | What it holds                                                               |
-| --------------- | --------------------------------------------------------------------------- |
-| `episode.json`  | Title, where to play it (Spotify and/or YouTube), length, tagging status    |
-| `evidence.json` | The items on the board: title, alt text, image, credit, license, position   |
-| `cues.json`     | Timestamped actions: `pin`, `highlight`, `connect` (red string) and `focus` |
-| `img/`          | Evidence images as `.webp`                                                  |
+| File            | What it holds                                                             |
+| --------------- | ------------------------------------------------------------------------- |
+| `episode.json`  | Title, where to play it (Spotify and/or YouTube), length, tagging status  |
+| `evidence.json` | The items on the board: title, alt text, image, credit, license, position |
+| `cues.json`     | Timestamped actions: `pin`, `connect` (red string) and `focus`            |
+| `img/`          | Evidence images as `.webp`                                                |
 
 The board at any moment is computed from the cues up to that moment, so seeking or
 skipping around the episode always shows the right board.
