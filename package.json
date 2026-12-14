@@ -17,8 +17,8 @@
     "check:types": "node tools/validate/gen-types.ts --check",
     "typecheck": "tsc -b",
     "lint": "eslint .",
-    "format": "prettier --write . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude",
-    "format:check": "prettier --check . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude",
+    "format": "node tools/ci/format.ts --write",
+    "format:check": "node tools/ci/format.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "ci": "npm run check:types && npm run validate && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build"
