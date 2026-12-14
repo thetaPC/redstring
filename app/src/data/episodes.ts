@@ -13,6 +13,11 @@ export interface EpisodeBundle {
   evidence: EvidenceList;
   /** The episode's `cues.json`, sorted by `t`. */
   cues: CueList;
+  /**
+   * Turns an evidence item's `src` (e.g. `img/tent.webp`) into a URL the browser can load.
+   * @returns The URL, or `undefined` if the file isn't in the episode's img/ folder.
+   */
+  imageUrl: (src: string) => string | undefined;
 }
 
 /**
@@ -34,6 +39,17 @@ const cueFiles = import.meta.glob<CueList>('../../../episodes/*/cues.json', {
   import: 'default',
 });
 
+/**
+ * Every evidence image, keyed by path. Vite copies each file into the build with a
+ * content hash in its name and gives back its final URL, so images cache well and the
+ * site's base path (e.g. /redstring/ on GitHub Pages) is handled automatically.
+ */
+const imageFiles = import.meta.glob<string>('../../../episodes/*/img/*.webp', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+
 /** All episodes in the repo, newest first. */
 export const episodes: EpisodeBundle[] = Object.entries(episodeFiles)
   .map(([file, episode]) => {
@@ -42,6 +58,7 @@ export const episodes: EpisodeBundle[] = Object.entries(episodeFiles)
       episode,
       evidence: evidenceFiles[`${dir}/evidence.json`] ?? [],
       cues: cueFiles[`${dir}/cues.json`] ?? [],
+      imageUrl: (src: string) => imageFiles[`${dir}/${src}`],
     };
   })
   .sort((a, b) => b.episode.publishedAt.localeCompare(a.episode.publishedAt));

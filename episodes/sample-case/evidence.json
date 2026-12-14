@@ -9,7 +9,7 @@
     "credit": "redstring contributors (placeholder art)",
     "license": "CC0-1.0",
     "sourceUrl": "https://example.com/redstring/sample-case/lighthouse",
-    "board": { "x": 300, "y": 220, "rotate": -3 },
+    "board": { "x": 100, "y": 120, "rotate": -3 },
     "tags": ["scene"]
   },
   {
@@ -17,7 +17,7 @@
     "type": "person",
     "title": "Head keeper Elias Varn (fictional)",
     "caption": "Kept the light for eleven years. Last seen October 5.",
-    "board": { "x": 900, "y": 160, "rotate": 2 },
+    "board": { "x": 560, "y": 90, "rotate": 2 },
     "tags": ["people"]
   },
   {
@@ -29,7 +29,7 @@
     "credit": "redstring contributors (placeholder art)",
     "license": "CC0-1.0",
     "sourceUrl": "https://example.com/redstring/sample-case/logbook",
-    "board": { "x": 1400, "y": 260, "rotate": 1.5 },
+    "board": { "x": 970, "y": 140, "rotate": 1.5 },
     "tags": ["documents"]
   },
   {
@@ -41,7 +41,7 @@
     "credit": "redstring contributors (placeholder art)",
     "license": "CC0-1.0",
     "sourceUrl": "https://example.com/redstring/sample-case/map",
-    "board": { "x": 2050, "y": 200, "rotate": -1 },
+    "board": { "x": 1430, "y": 100, "rotate": -1 },
     "tags": ["geography"]
   },
   {
@@ -53,7 +53,7 @@
     "credit": "redstring contributors (placeholder art)",
     "license": "CC0-1.0",
     "sourceUrl": "https://example.com/redstring/sample-case/clipping",
-    "board": { "x": 500, "y": 1150, "rotate": 4 },
+    "board": { "x": 260, "y": 660, "rotate": 4 },
     "tags": ["press"]
   },
   {
@@ -65,7 +65,7 @@
     "credit": "redstring contributors (placeholder art)",
     "license": "CC0-1.0",
     "sourceUrl": "https://example.com/redstring/sample-case/boathouse",
-    "board": { "x": 2000, "y": 1150, "rotate": -2.5 },
+    "board": { "x": 1300, "y": 650, "rotate": -2.5 },
     "tags": ["scene"]
   },
   {
@@ -73,7 +73,7 @@
     "type": "note",
     "title": "\"Heard the boat. No boat came.\"",
     "caption": "The supply boat wasn't due until October 9.",
-    "board": { "x": 1350, "y": 1300, "rotate": -4 },
+    "board": { "x": 820, "y": 700, "rotate": -4 },
     "tags": ["theory"]
   }
 ]

@@ -21,13 +21,39 @@
     "$comment": "How dates are shown in the app. Data files always store ISO yyyy-mm-dd.",
     "dateFormat": "MM-DD-YYYY"
   },
+  "board": {
+    "$comment": "Board layout and camera. Sizes are in board units (pixels at zoom 1).",
+    "cardSizes": {
+      "photo": { "width": 220, "height": 270 },
+      "location": { "width": 220, "height": 270 },
+      "document": { "width": 220, "height": 290 },
+      "clipping": { "width": 200, "height": 260 },
+      "map": { "width": 260, "height": 230 },
+      "note": { "width": 180, "height": 170 },
+      "person": { "width": 170, "height": 200 }
+    },
+    "pinOffset": 14,
+    "pinOutMs": 250,
+    "flipMs": 700,
+    "pinInMs": 250,
+    "boardPadding": 70,
+    "stringSagRatio": 0.12,
+    "stringSagMin": 24,
+    "stringSagMax": 140,
+    "minZoom": 0.05,
+    "maxZoom": 4,
+    "wheelZoomSpeed": 0.0015,
+    "pinchZoomSpeed": 0.01,
+    "focusMaxZoom": 1.2,
+    "cameraAnimationMs": 700
+  },
   "images": {
     "allowedExtensions": [".webp"],
     "maxLongEdgePx": 1600,
     "maxBytes": 409600
   },
   "cues": {
-    "defaultHighlightDurationSec": 6,
+    "defaultHighlightDurationSec": 5,
     "connectLabelMaxLength": 60
   },
   "player": {

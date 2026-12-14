@@ -99,7 +99,7 @@
     },
     "BoardPlacement": {
       "title": "BoardPlacement",
-      "description": "Where the card sits on the board, in board units. x/y is the card's top-left corner.",
+      "description": "Where the card sits on the board and how big it is, in board units. x/y is the card's top-left corner.",
       "type": "object",
       "additionalProperties": false,
       "required": ["x", "y"],
@@ -117,6 +117,18 @@
           "type": "number",
           "minimum": -30,
           "maximum": 30
+        },
+        "width": {
+          "description": "Card width in board units. Leave out to use the default size for the item's type (board.cardSizes in redstring.config.json).",
+          "type": "number",
+          "minimum": 80,
+          "maximum": 800
+        },
+        "height": {
+          "description": "Card height in board units. Leave out to use the default size for the item's type (board.cardSizes in redstring.config.json).",
+          "type": "number",
+          "minimum": 80,
+          "maximum": 800
         }
       }
     }

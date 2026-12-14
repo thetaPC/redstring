@@ -4,7 +4,16 @@
  * comment that says what it does and its unit.
  */
 import { readFileSync } from 'node:fs';
+import type { EvidenceType } from '../../app/src/data/types.generated.ts';
 import { CONFIG_PATH } from './paths.ts';
+
+/** A card's size in board units. */
+export interface CardSize {
+  /** Width. */
+  width: number;
+  /** Height. */
+  height: number;
+}
 
 /** The contents of `redstring.config.json`: every hard-coded limit in the project. */
 export interface RedstringConfig {
@@ -19,6 +28,51 @@ export interface RedstringConfig {
   display: {
     /** Date format for display, using the tokens `YYYY`, `MM` and `DD`. Data always stores `yyyy-mm-dd`. */
     dateFormat: string;
+  };
+  /** Board layout and camera. Sizes are in board units (pixels at zoom 1). */
+  board: {
+    /**
+     * Default card size for each evidence type (an item's `board.width` and `board.height`
+     * override it). Cards don't grow to fit their content, so a face-down card is exactly
+     * the size of its face. Images are cropped and long text fades out on the card; the
+     * lightbox shows everything.
+     */
+    cardSizes: Record<EvidenceType, CardSize>;
+    /**
+     * Cork left around the outermost cards. The cork is drawn just big enough for the
+     * episode's cards plus this margin.
+     */
+    boardPadding: number;
+    /** Distance from a card's top edge to its pushpin. Strings attach at the pin. */
+    pinOffset: number;
+    /** How long the pushpin takes to come out before a card turns over, in milliseconds. */
+    pinOutMs: number;
+    /** How long a card takes to turn over when its item is pinned, in milliseconds. */
+    flipMs: number;
+    /** How long the pushpin takes to go back in after the card has turned, in milliseconds. */
+    pinInMs: number;
+    /** How much a string sags, as a fraction of its length. */
+    stringSagRatio: number;
+    /** Smallest sag for short strings. */
+    stringSagMin: number;
+    /** Largest sag for long strings. */
+    stringSagMax: number;
+    /** How far out the viewer can zoom (1 = actual size). */
+    minZoom: number;
+    /** How far in the viewer can zoom. */
+    maxZoom: number;
+    /**
+     * Zoom per pixel scrolled with a mouse wheel or two-finger scroll. Zoom is multiplied by
+     * e^(−speed × pixels), so one wheel notch (about 100 px) zooms by the same percentage
+     * at any zoom level: 0.0015 is about 14% a notch.
+     */
+    wheelZoomSpeed: number;
+    /** Same as `wheelZoomSpeed`, for trackpad pinches (which report much smaller distances). */
+    pinchZoomSpeed: number;
+    /** Maximum zoom when a focus cue pans the camera to a card. */
+    focusMaxZoom: number;
+    /** How long camera moves take, in milliseconds (0 when the user prefers reduced motion). */
+    cameraAnimationMs: number;
   };
   /** Limits for evidence images in `episodes/<slug>/img/`. */
   images: {

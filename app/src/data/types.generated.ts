@@ -207,7 +207,7 @@ export interface Evidence {
   tags?: string[];
 }
 /**
- * Where the card sits on the board, in board units. x/y is the card's top-left corner.
+ * Where the card sits on the board and how big it is, in board units. x/y is the card's top-left corner.
  */
 export interface BoardPlacement {
   /**
@@ -222,6 +222,14 @@ export interface BoardPlacement {
    * Rotation in degrees.
    */
   rotate?: number;
+  /**
+   * Card width in board units. Leave out to use the default size for the item's type (board.cardSizes in redstring.config.json).
+   */
+  width?: number;
+  /**
+   * Card height in board units. Leave out to use the default size for the item's type (board.cardSizes in redstring.config.json).
+   */
+  height?: number;
 }
 
 /* ---- schema/cues.schema.json ---- */
