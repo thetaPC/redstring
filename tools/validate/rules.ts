@@ -107,6 +107,11 @@ export function checkEpisode(
   if (episode && episode.slug !== input.dirName) {
     error('episode.json', `slug "${episode.slug}" must match the folder name "${input.dirName}"`);
   }
+  if (episode) {
+    for (const issue of checkSources(episode, config)) {
+      issues.push({ ...issue, file: 'episode.json' });
+    }
+  }
 
   /* 3. evidence.json, including each item's image. */
   /** IDs seen so far, to catch duplicates. Section 4 uses it to check cue references. */
@@ -249,6 +254,72 @@ export function checkEpisode(
   }
 
   return issues;
+}
+
+/**
+ * Checks an episode's `sources`: the official players it can be played with.
+ *
+ * - Each platform appears at most once.
+ * - The first source is the main version: cue times are measured on it, so it has no
+ *   anchors and its length must match the episode's `durationSec`.
+ * - Every other source maps its timing to the main version with anchors. Anchors must be
+ *   in order and inside both versions. A source without anchors is assumed to have exactly
+ *   the same timing as the main version, which is worth a warning.
+ * @param episode A schema-valid episode.json.
+ * @param config Limits from `redstring.config.json` (the duration tolerance).
+ * @returns Problems found, each starting with its JSON path, e.g. `/sources/1 (youtube)`.
+ */
+export function checkSources(episode: Episode, config: RedstringConfig): Omit<Issue, 'file'>[] {
+  const problems: Omit<Issue, 'file'>[] = [];
+  const tolerance = config.player.durationToleranceSec;
+  /** Platforms seen so far, to catch the same platform listed twice. */
+  const kinds = new Set<string>();
+
+  for (const [i, source] of episode.sources.entries()) {
+    const at = `/sources/${i} (${source.kind})`;
+    const error = (message: string) =>
+      problems.push({ level: 'error', message: `${at}: ${message}` });
+    const warn = (message: string) =>
+      problems.push({ level: 'warning', message: `${at}: ${message}` });
+
+    if (kinds.has(source.kind)) error(`${source.kind} is listed more than once`);
+    kinds.add(source.kind);
+
+    if (i === 0) {
+      /* The main version defines the timeline, so there is nothing to map it to. */
+      if (source.anchors) error('the main version (the first source) cannot have anchors');
+      if (Math.abs(source.durationSec - episode.durationSec) > tolerance) {
+        error(
+          `durationSec ${source.durationSec} must match the episode's durationSec ` +
+            `${episode.durationSec} (the first source is the main version)`,
+        );
+      }
+      continue;
+    }
+
+    if (!source.anchors) {
+      warn('has no anchors, so it is assumed to have exactly the same timing as the main version');
+      continue;
+    }
+    let previous: { main: number; source: number } | undefined;
+    for (const [j, anchor] of source.anchors.entries()) {
+      const where = `anchors/${j}`;
+      if (anchor.main > episode.durationSec) {
+        error(`${where}: main ${anchor.main} is after the end of the main version`);
+      }
+      if (anchor.source > source.durationSec) {
+        error(`${where}: source ${anchor.source} is after the end of this version`);
+      }
+      /* Both columns must increase, or converting times between versions is ambiguous. */
+      if (previous && (anchor.main <= previous.main || anchor.source <= previous.source)) {
+        error(
+          `${where}: anchors must be in order, each later than the one before in both versions`,
+        );
+      }
+      previous = anchor;
+    }
+  }
+  return problems;
 }
 
 /**

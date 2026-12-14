@@ -8,9 +8,9 @@
   "required": [
     "slug",
     "title",
-    "youtubeId",
     "publishedAt",
     "durationSec",
+    "sources",
     "status",
     "contributors",
     "board"
@@ -27,11 +27,6 @@
       "maxLength": 120,
       "description": "Episode title as shown in the app."
     },
-    "youtubeId": {
-      "description": "The ID of the official YouTube upload. We only ever play the official embed.",
-      "type": "string",
-      "pattern": "^[A-Za-z0-9_-]{11}$"
-    },
     "publishedAt": {
       "type": "string",
       "format": "date",
@@ -40,7 +35,14 @@
     "durationSec": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "description": "Length of the video in seconds. No cue may be timed after it."
+      "description": "Length of the main version in seconds: the first entry in sources, or the whole timeline when there are no sources. Cue times are measured on this version, and no cue may be timed after it."
+    },
+    "sources": {
+      "description": "Official players this episode can be played with. The FIRST entry is the main version: cue times are measured on it. Listeners choose between the entries. Leave empty when nothing is playable (the board then runs on a simulated clock).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Source"
+      }
     },
     "status": {
       "description": "How far tagging has got for this episode. Decides what the validator allows, e.g. \"TODO\" licenses only while drafted.",
@@ -92,6 +94,103 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "description": "Board height in board units."
+        }
+      }
+    },
+    "Source": {
+      "title": "Source",
+      "description": "One official player for the episode. The kind field says which.",
+      "type": "object",
+      "discriminator": {
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SpotifySource"
+        },
+        {
+          "$ref": "#/$defs/YouTubeSource"
+        }
+      ]
+    },
+    "SpotifySource": {
+      "title": "SpotifySource",
+      "description": "The episode on Spotify, played through the official Spotify embed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "durationSec"],
+      "properties": {
+        "kind": {
+          "const": "spotify",
+          "description": "spotify: the official Spotify embed."
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9]{22}$",
+          "description": "The episode ID from its Spotify link: open.spotify.com/episode/<id>."
+        },
+        "durationSec": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Length of this version in seconds, as its player reports it. If the player reports something different, the app warns that timing may be off."
+        },
+        "anchors": {
+          "description": "Matching moments between the main version and this one, sorted by time. Between anchors, times are converted proportionally; before the first and after the last, the nearest anchor's offset applies. Omit for the main version, and for versions with exactly the same timing.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Anchor"
+          }
+        }
+      }
+    },
+    "YouTubeSource": {
+      "title": "YouTubeSource",
+      "description": "The episode on YouTube, played through the official YouTube embed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "durationSec"],
+      "properties": {
+        "kind": {
+          "const": "youtube",
+          "description": "youtube: the official YouTube embed."
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{11}$",
+          "description": "The video ID from its YouTube link: youtube.com/watch?v=<id>."
+        },
+        "durationSec": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Length of this version in seconds, as its player reports it. If the player reports something different, the app warns that timing may be off."
+        },
+        "anchors": {
+          "description": "Matching moments between the main version and this one, sorted by time. Between anchors, times are converted proportionally; before the first and after the last, the nearest anchor's offset applies. Omit for the main version, and for versions with exactly the same timing.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Anchor"
+          }
+        }
+      }
+    },
+    "Anchor": {
+      "title": "Anchor",
+      "description": "One moment heard in both versions, e.g. a distinctive line: where it is in the main version and where it is in this one.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["main", "source"],
+      "properties": {
+        "main": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Seconds into the main version."
+        },
+        "source": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Seconds into this version."
         }
       }
     }
