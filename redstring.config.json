@@ -32,6 +32,7 @@
   },
   "player": {
     "clockSampleHz": 4,
+    "durationToleranceSec": 2,
     "focusIdleSec": 10,
     "reviewPrerollSec": 3,
     "nudgeSmallSec": 0.5,

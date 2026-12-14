@@ -1,9 +1,9 @@
 {
   "slug": "sample-case",
   "title": "SAMPLE: The Larkspur Point Light (fictional)",
-  "youtubeId": "xxxxxxxxxxx",
   "publishedAt": "2026-01-01",
   "durationSec": 1800,
+  "sources": [],
   "status": "reviewed",
   "contributors": ["redstring-sample"],
   "board": { "width": 3000, "height": 2000 }

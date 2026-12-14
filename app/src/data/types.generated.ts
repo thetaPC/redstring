@@ -7,6 +7,13 @@
 /* ---- schema/episode.schema.json ---- */
 
 /**
+ * One official player for the episode. The kind field says which.
+ *
+ * This interface was referenced by `Episode`'s JSON-Schema
+ * via the `definition` "Source".
+ */
+export type Source = SpotifySource | YouTubeSource;
+/**
  * untagged: nothing yet. drafted: machine-drafted, TODO licenses allowed. reviewed: every cue checked by a person. polished: final.
  *
  * This interface was referenced by `Episode`'s JSON-Schema
@@ -27,17 +34,17 @@ export interface Episode {
    */
   title: string;
   /**
-   * The ID of the official YouTube upload. We only ever play the official embed.
-   */
-  youtubeId: string;
-  /**
    * Date the episode was published, as ISO yyyy-mm-dd. The app displays it in the configured date format.
    */
   publishedAt: string;
   /**
-   * Length of the video in seconds. No cue may be timed after it.
+   * Length of the main version in seconds: the first entry in sources, or the whole timeline when there are no sources. Cue times are measured on this version, and no cue may be timed after it.
    */
   durationSec: number;
+  /**
+   * Official players this episode can be played with. The FIRST entry is the main version: cue times are measured on it. Listeners choose between the entries. Leave empty when nothing is playable (the board then runs on a simulated clock).
+   */
+  sources: Source[];
   /**
    * How far tagging has got for this episode. Decides what the validator allows, e.g. "TODO" licenses only while drafted.
    */
@@ -52,6 +59,74 @@ export interface Episode {
    * Size of this episode's board. Every card must sit inside it.
    */
   board: BoardSize;
+}
+/**
+ * The episode on Spotify, played through the official Spotify embed.
+ *
+ * This interface was referenced by `Episode`'s JSON-Schema
+ * via the `definition` "SpotifySource".
+ */
+export interface SpotifySource {
+  /**
+   * spotify: the official Spotify embed.
+   */
+  kind: 'spotify';
+  /**
+   * The episode ID from its Spotify link: open.spotify.com/episode/<id>.
+   */
+  id: string;
+  /**
+   * Length of this version in seconds, as its player reports it. If the player reports something different, the app warns that timing may be off.
+   */
+  durationSec: number;
+  /**
+   * Matching moments between the main version and this one, sorted by time. Between anchors, times are converted proportionally; before the first and after the last, the nearest anchor's offset applies. Omit for the main version, and for versions with exactly the same timing.
+   *
+   * @minItems 1
+   */
+  anchors?: [Anchor, ...Anchor[]];
+}
+/**
+ * One moment heard in both versions, e.g. a distinctive line: where it is in the main version and where it is in this one.
+ *
+ * This interface was referenced by `Episode`'s JSON-Schema
+ * via the `definition` "Anchor".
+ */
+export interface Anchor {
+  /**
+   * Seconds into the main version.
+   */
+  main: number;
+  /**
+   * Seconds into this version.
+   */
+  source: number;
+}
+/**
+ * The episode on YouTube, played through the official YouTube embed.
+ *
+ * This interface was referenced by `Episode`'s JSON-Schema
+ * via the `definition` "YouTubeSource".
+ */
+export interface YouTubeSource {
+  /**
+   * youtube: the official YouTube embed.
+   */
+  kind: 'youtube';
+  /**
+   * The video ID from its YouTube link: youtube.com/watch?v=<id>.
+   */
+  id: string;
+  /**
+   * Length of this version in seconds, as its player reports it. If the player reports something different, the app warns that timing may be off.
+   */
+  durationSec: number;
+  /**
+   * Matching moments between the main version and this one, sorted by time. Between anchors, times are converted proportionally; before the first and after the last, the nearest anchor's offset applies. Omit for the main version, and for versions with exactly the same timing.
+   *
+   * @minItems 1
+   */
+  anchors?: [Anchor, ...Anchor[]];
 }
 /**
  * Size of the board in board units (pixels at zoom 1).

@@ -8,7 +8,7 @@
  */
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Cue, Episode, Evidence } from '../../app/src/data/types.generated.ts';
+import type { Cue, Episode, Evidence, Source } from '../../app/src/data/types.generated.ts';
 import { loadConfig } from './config.ts';
 import { EPISODES_DIR } from './paths.ts';
 import { checkEpisode, type EpisodeInput, type ImageFileInfo } from './rules.ts';
@@ -28,9 +28,9 @@ function baseEpisode(): Episode {
   return {
     slug: 'test-case',
     title: 'Test case',
-    youtubeId: 'abcdefghijk',
     publishedAt: '2024-05-01',
     durationSec: 1000,
+    sources: [{ kind: 'spotify', id: '1HEq9kao2sTRcmmfYWOqmp', durationSec: 1000 }],
     status: 'reviewed',
     contributors: ['someone'],
     board: { width: 3000, height: 2000 },
@@ -146,6 +146,83 @@ describe('checkEpisode', () => {
     it('requires the slug to match the folder name', () => {
       const { errors } = run({ episode: (e) => ({ ...e, slug: 'other-case' }) });
       expect(anyMatch(errors, /must match the folder name/)).toBe(true);
+    });
+  });
+
+  describe('source rules', () => {
+    /** A valid YouTube source, mapped to the main (Spotify) version with two anchors. */
+    const youtube: Source = {
+      kind: 'youtube',
+      id: 'abcdefghijk',
+      durationSec: 1100,
+      anchors: [
+        { main: 0, source: 40 },
+        { main: 500, source: 560 },
+      ],
+    };
+    /** Runs the checks with `sources` in place of the base episode's sources. */
+    const withSources = (...sources: unknown[]) => run({ episode: (e) => ({ ...e, sources }) });
+    /** The base episode's main (Spotify) source. */
+    const main = () => baseEpisode().sources[0]!;
+
+    it('accepts an episode with no sources (the board runs on a simulated clock)', () => {
+      expect(withSources().errors).toEqual([]);
+    });
+
+    it('accepts a main version plus an anchored second version', () => {
+      expect(withSources(main(), youtube)).toEqual({ errors: [], warnings: [] });
+    });
+
+    it.each([
+      [{ kind: 'spotify', id: 'too-short', durationSec: 1000 }, /\/sources\/0\/id/],
+      [{ kind: 'youtube', id: 'abcdefghijk' }, /durationSec/],
+      [{ kind: 'apple', id: 'x', durationSec: 1000 }, /unknown kind "apple"/],
+    ])('rejects a malformed source %o', (source, problem) => {
+      expect(anyMatch(withSources(source).errors, problem)).toBe(true);
+    });
+
+    it('rejects the same platform twice', () => {
+      const { errors } = withSources(main(), { ...main(), id: '0HEq9kao2sTRcmmfYWOqmp' });
+      expect(anyMatch(errors, /spotify is listed more than once/)).toBe(true);
+    });
+
+    it('rejects anchors on the main version', () => {
+      const { errors } = withSources({ ...main(), anchors: [{ main: 0, source: 0 }] });
+      expect(anyMatch(errors, /main version \(the first source\) cannot have anchors/)).toBe(true);
+    });
+
+    it("requires the main version's length to match the episode's", () => {
+      const tolerance = config.player.durationToleranceSec;
+      expect(withSources({ ...main(), durationSec: 1000 + tolerance }).errors).toEqual([]);
+      const { errors } = withSources({ ...main(), durationSec: 1000 + tolerance + 1 });
+      expect(anyMatch(errors, /must match the episode's durationSec/)).toBe(true);
+    });
+
+    it('warns when a second version has no anchors', () => {
+      const { anchors: _anchors, ...unanchored } = youtube;
+      const { errors, warnings } = withSources(main(), unanchored);
+      expect(errors).toEqual([]);
+      expect(anyMatch(warnings, /assumed to have exactly the same timing/)).toBe(true);
+    });
+
+    it('rejects anchors out of order in either version', () => {
+      const swapped = { ...youtube, anchors: [youtube.anchors![1], youtube.anchors![0]] };
+      expect(anyMatch(withSources(main(), swapped).errors, /must be in order/)).toBe(true);
+      const sourceBackwards = {
+        ...youtube,
+        anchors: [
+          { main: 0, source: 600 },
+          { main: 500, source: 560 },
+        ],
+      };
+      expect(anyMatch(withSources(main(), sourceBackwards).errors, /must be in order/)).toBe(true);
+    });
+
+    it('rejects anchors past the end of either version', () => {
+      const late = { ...youtube, anchors: [{ main: 1001, source: 1101 }] };
+      const { errors } = withSources(main(), late);
+      expect(anyMatch(errors, /after the end of the main version/)).toBe(true);
+      expect(anyMatch(errors, /after the end of this version/)).toBe(true);
     });
   });
 

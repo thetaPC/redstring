@@ -40,6 +40,11 @@ export interface RedstringConfig {
   player: {
     /** How often the clock reads the YouTube player's current time while playing, in Hz. */
     clockSampleHz: number;
+    /**
+     * How far a player's reported length, or the main source's recorded length, may differ
+     * from the expected length before timing is considered off, in seconds.
+     */
+    durationToleranceSec: number;
     /** A `focus` cue moves the camera only if the user hasn't moved it for this long, in seconds. */
     focusIdleSec: number;
     /** In review mode, how far before a cue the video jumps to, in seconds. */

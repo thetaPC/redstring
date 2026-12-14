@@ -15,8 +15,9 @@ endorsed by the podcast or its hosts.
 
 ## Principles
 
-- **The episode plays from the official YouTube embed, and nowhere else.** redstring never
-  hosts, re-uploads or downloads the show's audio or video, so the creators keep every view.
+- **Episodes play only through official players** (the Spotify and YouTube embeds). redstring
+  never hosts, re-uploads or downloads the show's audio or video, so the creators keep every
+  play and view. Where an episode is on both, listeners choose.
 - **No transcripts, audio or video in this repository.** Contributor tools run on your own
   machine and keep their scratch files in a git-ignored `.work/` folder. Only data we
   write ourselves is committed: timestamps, short labels and board positions.
@@ -30,7 +31,7 @@ Each episode is a folder of plain JSON under `episodes/<slug>/`:
 
 | File            | What it holds                                                               |
 | --------------- | --------------------------------------------------------------------------- |
-| `episode.json`  | Title, YouTube ID, length, tagging status                                   |
+| `episode.json`  | Title, where to play it (Spotify and/or YouTube), length, tagging status    |
 | `evidence.json` | The items on the board: title, alt text, image, credit, license, position   |
 | `cues.json`     | Timestamped actions: `pin`, `highlight`, `connect` (red string) and `focus` |
 | `img/`          | Evidence images as `.webp`                                                  |
