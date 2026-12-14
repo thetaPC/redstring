@@ -34,13 +34,7 @@ function EpisodePreview({ bundle }: EpisodePreviewProps) {
   /** True to show every cue applied (free-explore mode) instead of following the clock. */
   const [explore, setExplore] = useState(false);
 
-  const timeline = useMemo(
-    () =>
-      createTimeline(cues, {
-        defaultHighlightDurationSec: config.cues.defaultHighlightDurationSec,
-      }),
-    [cues],
-  );
+  const timeline = useMemo(() => createTimeline(cues), [cues]);
   const state = useMemo(
     () => boardStateAt(timeline, explore ? Infinity : time),
     [timeline, explore, time],

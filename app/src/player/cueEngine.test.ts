@@ -1,6 +1,6 @@
 /**
  * Tests for the cue engine. The engine is the heart of the player, so these cover every
- * kind of cue, seeking in both directions, highlight windows, string ordering, hidden
+ * kind of cue, seeking in both directions, string ordering, hidden
  * unreviewed cues, free-explore mode (`t = Infinity`), and the diff used for animations.
  * The last block replays the real sample episode.
  */
@@ -15,33 +15,24 @@ import {
   type BoardState,
 } from './cueEngine.ts';
 
-/** Default highlight length used by most tests, in seconds. */
-const DEFAULT_HIGHLIGHT = 6;
-
 /**
- * A small episode: two items pinned, highlighted, connected and focused.
+ * A small episode: two items pinned, connected and focused.
  *
  *   t=10  pin A          t=20  pin B
- *   t=11  highlight A    t=25  highlight B (duration 2)
  *   t=30  connect A–B    t=40  focus B
  */
 const cues: Cue[] = [
   { id: 'c1', t: 10, action: 'pin', evidence: 'a', reviewed: true },
-  { id: 'c2', t: 11, action: 'highlight', evidence: 'a', reviewed: true },
   { id: 'c3', t: 20, action: 'pin', evidence: 'b', reviewed: true },
-  { id: 'c4', t: 25, action: 'highlight', evidence: 'b', duration: 2, reviewed: true },
   { id: 'c5', t: 30, action: 'connect', from: 'a', to: 'b', label: 'same', reviewed: true },
   { id: 'c6', t: 40, action: 'focus', evidence: 'b', reviewed: true },
 ];
 
 /** The timeline for {@link cues}. */
-const timeline = createTimeline(cues, { defaultHighlightDurationSec: DEFAULT_HIGHLIGHT });
+const timeline = createTimeline(cues);
 
 /** Shorthand: the board state at `t` for {@link timeline}. */
 const at = (t: number) => boardStateAt(timeline, t);
-
-/** Shorthand: the cue IDs of the active highlights at `t`. */
-const highlightsAt = (t: number) => at(t).activeHighlights.map((h) => h.cueId);
 
 describe('firedCount', () => {
   const times = [1, 2, 2, 5];
@@ -69,7 +60,6 @@ describe('boardStateAt', () => {
       t: 0,
       pinned: [],
       connections: [],
-      activeHighlights: [],
       lastFocus: null,
     });
   });
@@ -95,43 +85,6 @@ describe('boardStateAt', () => {
     expect(at(40).lastFocus?.id).toBe('c6');
   });
 
-  describe('highlight windows', () => {
-    it('uses the default duration when the cue has none', () => {
-      expect(highlightsAt(10.99)).toEqual([]);
-      expect(highlightsAt(11)).toEqual(['c2']);
-      expect(highlightsAt(11 + DEFAULT_HIGHLIGHT - 0.01)).toEqual(['c2']);
-      expect(highlightsAt(11 + DEFAULT_HIGHLIGHT)).toEqual([]);
-    });
-
-    it("uses the cue's own duration", () => {
-      expect(highlightsAt(25)).toEqual(['c4']);
-      expect(highlightsAt(26.99)).toEqual(['c4']);
-      expect(highlightsAt(27)).toEqual([]);
-    });
-
-    it('reports when each highlight starts and ends', () => {
-      expect(at(25).activeHighlights).toEqual([
-        { cueId: 'c4', evidence: 'b', start: 25, end: 27, reviewed: true },
-      ]);
-    });
-
-    it('allows overlapping highlights, oldest first', () => {
-      const overlapping = createTimeline(
-        [
-          { id: 'p1', t: 0, action: 'pin', evidence: 'a', reviewed: true },
-          { id: 'p2', t: 0, action: 'pin', evidence: 'b', reviewed: true },
-          { id: 'h1', t: 1, action: 'highlight', evidence: 'a', duration: 10, reviewed: true },
-          { id: 'h2', t: 2, action: 'highlight', evidence: 'b', duration: 10, reviewed: true },
-        ],
-        { defaultHighlightDurationSec: DEFAULT_HIGHLIGHT },
-      );
-      expect(boardStateAt(overlapping, 5).activeHighlights.map((h) => h.cueId)).toEqual([
-        'h1',
-        'h2',
-      ]);
-    });
-  });
-
   describe('seeking', () => {
     it('gives the same answer however you got there', () => {
       const forward = [0, 10, 20, 30, 40].map(at);
@@ -145,10 +98,6 @@ describe('boardStateAt', () => {
       expect(at(15).connections).toEqual([]);
       expect(at(15).lastFocus).toBeNull();
     });
-
-    it('jumping into the middle of a highlight shows it as active', () => {
-      expect(highlightsAt(26)).toEqual(['c4']);
-    });
   });
 
   describe('free-explore mode (t = Infinity)', () => {
@@ -157,10 +106,6 @@ describe('boardStateAt', () => {
       expect(state.pinned).toEqual(['a', 'b']);
       expect(state.connections).toHaveLength(1);
       expect(state.lastFocus?.id).toBe('c6');
-    });
-
-    it('shows no highlights', () => {
-      expect(at(Infinity).activeHighlights).toEqual([]);
     });
   });
 
@@ -171,48 +116,35 @@ describe('boardStateAt', () => {
 
   describe('ordering', () => {
     it('sorts unsorted cues by time', () => {
-      const shuffled = createTimeline([cues[4]!, cues[0]!, cues[2]!], {
-        defaultHighlightDurationSec: DEFAULT_HIGHLIGHT,
-      });
+      const shuffled = createTimeline([cues[2]!, cues[0]!, cues[1]!]);
       expect(shuffled.times).toEqual([10, 20, 30]);
       expect(boardStateAt(shuffled, 30).connections).toHaveLength(1);
     });
 
     it('applies cues with the same time in file order', () => {
-      const sameTime = createTimeline(
-        [
-          { id: 'p1', t: 5, action: 'pin', evidence: 'a', reviewed: true },
-          { id: 'p2', t: 5, action: 'pin', evidence: 'b', reviewed: true },
-          { id: 'k1', t: 5, action: 'connect', from: 'a', to: 'b', reviewed: true },
-        ],
-        { defaultHighlightDurationSec: DEFAULT_HIGHLIGHT },
-      );
+      const sameTime = createTimeline([
+        { id: 'p1', t: 5, action: 'pin', evidence: 'a', reviewed: true },
+        { id: 'p2', t: 5, action: 'pin', evidence: 'b', reviewed: true },
+        { id: 'k1', t: 5, action: 'connect', from: 'a', to: 'b', reviewed: true },
+      ]);
       const state = boardStateAt(sameTime, 5);
       expect(state.pinned).toEqual(['a', 'b']);
       expect(state.connections).toHaveLength(1);
     });
 
     it('skips a string whose ends are not pinned yet', () => {
-      const early = createTimeline(
-        [
-          { id: 'k1', t: 1, action: 'connect', from: 'a', to: 'b', reviewed: true },
-          { id: 'p1', t: 2, action: 'pin', evidence: 'a', reviewed: true },
-          { id: 'p2', t: 3, action: 'pin', evidence: 'b', reviewed: true },
-        ],
-        { defaultHighlightDurationSec: DEFAULT_HIGHLIGHT },
-      );
+      const early = createTimeline([
+        { id: 'k1', t: 1, action: 'connect', from: 'a', to: 'b', reviewed: true },
+        { id: 'p1', t: 2, action: 'pin', evidence: 'a', reviewed: true },
+        { id: 'p2', t: 3, action: 'pin', evidence: 'b', reviewed: true },
+      ]);
       expect(boardStateAt(early, 10).connections).toEqual([]);
     });
 
-    it('ignores highlights and focus on items that are not pinned', () => {
-      const unpinned = createTimeline(
-        [
-          { id: 'h1', t: 1, action: 'highlight', evidence: 'a', reviewed: true },
-          { id: 'f1', t: 1, action: 'focus', evidence: 'a', reviewed: true },
-        ],
-        { defaultHighlightDurationSec: DEFAULT_HIGHLIGHT },
-      );
-      expect(boardStateAt(unpinned, 2).activeHighlights).toEqual([]);
+    it('ignores focus on items that are not pinned', () => {
+      const unpinned = createTimeline([
+        { id: 'f1', t: 1, action: 'focus', evidence: 'a', reviewed: true },
+      ]);
       expect(boardStateAt(unpinned, 2).lastFocus).toBeNull();
     });
   });
@@ -225,22 +157,13 @@ describe('boardStateAt', () => {
     ];
 
     it('are included by default and keep their reviewed flag', () => {
-      const state = boardStateAt(
-        createTimeline(drafted, { defaultHighlightDurationSec: DEFAULT_HIGHLIGHT }),
-        10,
-      );
+      const state = boardStateAt(createTimeline(drafted), 10);
       expect(state.pinned).toEqual(['a', 'b']);
       expect(state.connections[0]?.reviewed).toBe(true);
     });
 
     it('can be hidden, which also hides strings to hidden items', () => {
-      const state = boardStateAt(
-        createTimeline(drafted, {
-          defaultHighlightDurationSec: DEFAULT_HIGHLIGHT,
-          includeUnreviewed: false,
-        }),
-        10,
-      );
+      const state = boardStateAt(createTimeline(drafted, { includeUnreviewed: false }), 10);
       expect(state.pinned).toEqual(['a']);
       expect(state.connections).toEqual([]);
     });
@@ -254,15 +177,13 @@ describe('diffBoardStates', () => {
       unpinned: [],
       connected: [],
       disconnected: [],
-      highlightsStarted: [],
       focusChanged: false,
     });
   });
 
-  it('reports newly pinned items and started highlights when playing forward', () => {
+  it('reports newly pinned items when playing forward', () => {
     const changes = diffBoardStates(at(19), at(25));
     expect(changes.pinned).toEqual(['b']);
-    expect(changes.highlightsStarted.map((h) => h.cueId)).toEqual(['c4']);
     expect(changes.unpinned).toEqual([]);
   });
 
@@ -286,7 +207,6 @@ describe('diffBoardStates', () => {
       unpinned: [],
       connected: [],
       disconnected: [],
-      highlightsStarted: [],
       focusChanged: false,
     });
   });
@@ -297,7 +217,7 @@ describe('the sample episode', () => {
   const sampleCues = JSON.parse(
     readFileSync(new URL('../../../episodes/sample-case/cues.json', import.meta.url), 'utf8'),
   ) as Cue[];
-  const sample = createTimeline(sampleCues, { defaultHighlightDurationSec: DEFAULT_HIGHLIGHT });
+  const sample = createTimeline(sampleCues);
 
   it('ends with every item pinned and every string drawn', () => {
     const end: BoardState = boardStateAt(sample, Infinity);

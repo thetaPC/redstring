@@ -37,8 +37,6 @@ export interface EvidenceCardProps {
   pinOffset: number;
   /** How long each step of the reveal takes. `null` turns over instantly (reduced motion). */
   timing: RevealTiming | null;
-  /** True while the hosts are showing this item: the card glows and invites a click. */
-  highlighted: boolean;
   /** Called when a face-up card is clicked or activated with the keyboard. */
   onOpen: (item: Evidence) => void;
   /** Called when a face-up card gets keyboard focus, so the board can bring it into view. */
@@ -55,7 +53,7 @@ const VARIANT: Partial<Record<Evidence['type'], string>> = {
 
 /** One card, positioned and tilted from its `board` placement. */
 export function EvidenceCard(props: EvidenceCardProps) {
-  const { item, revealed, imageUrl, width, height, pinOffset, timing, highlighted } = props;
+  const { item, revealed, imageUrl, width, height, pinOffset, timing } = props;
   /*
    * `turning` is true from the moment the item is pinned until the card is edge-on. The
    * face only appears after that, so it is never seen early. Cards already face up when
@@ -124,7 +122,6 @@ export function EvidenceCard(props: EvidenceCardProps) {
           <CardFront
             item={item}
             imageUrl={imageUrl}
-            highlighted={highlighted}
             onOpen={props.onOpen}
             onKeyboardFocus={props.onKeyboardFocus}
           />
@@ -134,11 +131,6 @@ export function EvidenceCard(props: EvidenceCardProps) {
           </div>
         )}
       </div>
-      {highlighted && faceUp && (
-        <span className={styles.viewTag} aria-hidden="true">
-          Click to view
-        </span>
-      )}
     </div>
   );
 }
@@ -149,8 +141,6 @@ interface CardFrontProps {
   item: Evidence;
   /** URL of the item's image, or `undefined` for cards without one. */
   imageUrl: string | undefined;
-  /** True while the hosts are showing this item. */
-  highlighted: boolean;
   /** Called when the card is clicked or activated with the keyboard. */
   onOpen: (item: Evidence) => void;
   /** Called when the card gets keyboard focus. */
@@ -158,13 +148,8 @@ interface CardFrontProps {
 }
 
 /** The face of a card: a button showing the item's image or text. */
-function CardFront({ item, imageUrl, highlighted, onOpen, onKeyboardFocus }: CardFrontProps) {
-  const className = [
-    styles.face,
-    styles.card,
-    VARIANT[item.type] ?? styles.photoCard,
-    highlighted && styles.highlighted,
-  ]
+function CardFront({ item, imageUrl, onOpen, onKeyboardFocus }: CardFrontProps) {
+  const className = [styles.face, styles.card, VARIANT[item.type] ?? styles.photoCard]
     .filter(Boolean)
     .join(' ');
 
@@ -173,7 +158,7 @@ function CardFront({ item, imageUrl, highlighted, onOpen, onKeyboardFocus }: Car
       type="button"
       id={cardElementId(item.id)}
       className={className}
-      aria-label={highlighted ? `${item.title} (being shown now, open to view)` : item.title}
+      aria-label={item.title}
       onClick={() => onOpen(item)}
       onFocus={(event) => {
         /* Only for keyboard focus: clicking a card already shows it. */

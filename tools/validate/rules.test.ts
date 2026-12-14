@@ -55,11 +55,11 @@ function baseEvidence(): Evidence[] {
   ];
 }
 
-/** A valid `cues.json`: pin, highlight, pin, connect. */
+/** A valid `cues.json`: pin, focus, pin, connect. */
 function baseCues(): Cue[] {
   return [
     { id: 'c1', t: 10, action: 'pin', evidence: 'photo-a', reviewed: true },
-    { id: 'c2', t: 11, action: 'highlight', evidence: 'photo-a', reviewed: true },
+    { id: 'c2', t: 11, action: 'focus', evidence: 'photo-a', reviewed: true },
     { id: 'c3', t: 20, action: 'pin', evidence: 'note-b', reviewed: true },
     { id: 'c4', t: 30, action: 'connect', from: 'photo-a', to: 'note-b', reviewed: true },
   ];
@@ -388,17 +388,17 @@ describe('checkEpisode', () => {
       expect(anyMatch(errors, /unreviewed cue/)).toBe(true);
     });
 
-    it('warns about highlights before the pin, repeated pins and repeated strings', () => {
+    it('warns about focus before the pin, repeated pins and repeated strings', () => {
       const { errors, warnings } = run({
         cues: (c) => [
-          { id: 'c0', t: 1, action: 'highlight', evidence: 'photo-a', reviewed: true },
+          { id: 'c0', t: 1, action: 'focus', evidence: 'photo-a', reviewed: true },
           ...c,
           { id: 'c5', t: 40, action: 'pin', evidence: 'photo-a', reviewed: true },
           { id: 'c6', t: 50, action: 'connect', from: 'note-b', to: 'photo-a', reviewed: true },
         ],
       });
       expect(errors).toEqual([]);
-      expect(anyMatch(warnings, /highlight on "photo-a" before it is pinned/)).toBe(true);
+      expect(anyMatch(warnings, /focus on "photo-a" before it is pinned/)).toBe(true);
       expect(anyMatch(warnings, /"photo-a" is already pinned/)).toBe(true);
       expect(anyMatch(warnings, /already connected/)).toBe(true);
     });

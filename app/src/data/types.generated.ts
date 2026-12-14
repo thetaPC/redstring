@@ -237,7 +237,7 @@ export interface BoardPlacement {
 /**
  * One timed board action. The action field says which kind.
  */
-export type Cue = PinCue | HighlightCue | ConnectCue | FocusCue;
+export type Cue = PinCue | ConnectCue | FocusCue;
 /**
  * Timed board actions for one episode, sorted by t: episodes/<slug>/cues.json.
  */
@@ -263,35 +263,6 @@ export interface PinCue {
    * The item to pin.
    */
   evidence: string;
-  /**
-   * false marks a machine-drafted cue that no person has checked yet.
-   */
-  reviewed: boolean;
-}
-/**
- * A temporary glow while the hosts show this item. duration defaults to the value in redstring.config.json.
- */
-export interface HighlightCue {
-  /**
-   * Unique ID within the episode.
-   */
-  id: string;
-  /**
-   * When the cue fires, in seconds from the start of the video.
-   */
-  t: number;
-  /**
-   * highlight: the item glows for a while.
-   */
-  action: 'highlight';
-  /**
-   * The item to highlight. It should already be pinned.
-   */
-  evidence: string;
-  /**
-   * How long the highlight lasts, in seconds. Defaults to cues.defaultHighlightDurationSec in redstring.config.json.
-   */
-  duration?: number;
   /**
    * false marks a machine-drafted cue that no person has checked yet.
    */

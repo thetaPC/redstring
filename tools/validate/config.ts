@@ -69,8 +69,6 @@ export interface RedstringConfig {
     wheelZoomSpeed: number;
     /** Same as `wheelZoomSpeed`, for trackpad pinches (which report much smaller distances). */
     pinchZoomSpeed: number;
-    /** Maximum zoom when a focus cue pans the camera to a card. */
-    focusMaxZoom: number;
     /** How long camera moves take, in milliseconds (0 when the user prefers reduced motion). */
     cameraAnimationMs: number;
   };
@@ -85,8 +83,6 @@ export interface RedstringConfig {
   };
   /** Defaults and limits for cues. */
   cues: {
-    /** How long a highlight lasts when its cue has no `duration`, in seconds. */
-    defaultHighlightDurationSec: number;
     /** Maximum length of a `connect` cue's label, in characters. */
     connectLabelMaxLength: number;
   };

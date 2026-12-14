@@ -214,8 +214,7 @@ export function checkEpisode(
             pinnedAtIndex.set(cue.evidence, i);
           }
           break;
-        /* Highlighting or panning to an item that isn't on the board yet is probably a typo. */
-        case 'highlight':
+        /* Panning to an item that isn't on the board yet is probably a typo. */
         case 'focus':
           ref(at, 'evidence', cue.evidence);
           if (!pinnedAtIndex.has(cue.evidence)) {

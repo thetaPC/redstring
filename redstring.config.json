@@ -44,7 +44,6 @@
     "maxZoom": 4,
     "wheelZoomSpeed": 0.0015,
     "pinchZoomSpeed": 0.01,
-    "focusMaxZoom": 1.2,
     "cameraAnimationMs": 700
   },
   "images": {
@@ -53,7 +52,6 @@
     "maxBytes": 409600
   },
   "cues": {
-    "defaultHighlightDurationSec": 5,
     "connectLabelMaxLength": 60
   },
   "player": {

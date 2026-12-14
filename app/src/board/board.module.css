@@ -128,9 +128,16 @@
     0 8px 18px rgb(0 0 0 / 0.2);
 }
 
+/*
+ * Keyboard focus: a white ring between two black ones, so it stands out on cork, on paper
+ * and on the dark wall alike. (The outline draws over the shadow's inner part.)
+ */
 .card:focus-visible {
-  outline: 4px solid #ffd54f;
-  outline-offset: 4px;
+  outline: 4px solid #fff;
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px #111,
+    0 0 0 10px #111;
 }
 
 /* Polaroid: white frame with a deeper bottom edge for the title. */
@@ -203,42 +210,6 @@
   mask-image: linear-gradient(black 70%, transparent);
   font-size: 13px;
   line-height: 1.4;
-}
-
-/* ---- Highlight: "the hosts are showing this right now" ---- */
-
-.highlighted {
-  animation: pulse 1.6s ease-in-out infinite;
-  z-index: 1;
-}
-
-@keyframes pulse {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 4px #ffd54f,
-      0 8px 18px rgb(0 0 0 / 0.25);
-  }
-  50% {
-    box-shadow:
-      0 0 0 10px rgb(255 213 79 / 0.55),
-      0 8px 24px rgb(0 0 0 / 0.3);
-  }
-}
-
-.viewTag {
-  position: absolute;
-  z-index: 3;
-  bottom: -14px;
-  right: -10px;
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: #1f1a14;
-  color: #ffd54f;
-  font:
-    700 12px/1 system-ui,
-    sans-serif;
-  transform: rotate(3deg);
 }
 
 /* ---- Face-down cards and the flip ---- */
@@ -446,14 +417,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .drawIn,
-  .labelIn,
-  .highlighted {
+  .labelIn {
     animation: none;
   }
   .drawIn {
     stroke-dashoffset: 0;
-  }
-  .highlighted {
-    box-shadow: 0 0 0 6px #ffd54f;
   }
 }

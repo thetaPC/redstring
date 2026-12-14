@@ -11,12 +11,13 @@
  * Camera:
  * - Drag the background to pan; scroll or pinch to zoom (by the same percentage at any
  *   zoom level). "Fit board" shows everything.
- * - A focus cue pans gently to its card, unless the user moved the camera in the last
- *   `player.focusIdleSec` seconds (we never fight the user for the camera).
- * - Tabbing to a card brings it into view.
+ * - A focus cue pans gently to its card if it's out of view, unless the user moved the
+ *   camera in the last `player.focusIdleSec` seconds (we never fight the user for the
+ *   camera). It never changes the zoom.
+ * - Tabbing to a card that's out of view pans to it, also without changing the zoom.
  *
  * Accessibility: cards are buttons in pin order, so Tab walks through the case in the order
- * it was told. Highlights are announced to screen readers. Animations respect the user's
+ * it was told. Each newly pinned item is announced to screen readers. Animations respect the user's
  * reduced-motion setting.
  */
 import { useMemo, useRef, useState, useEffect } from 'react';
@@ -114,7 +115,6 @@ export function Board({ episode, evidence, imageUrl, state, allPinned }: BoardPr
       ),
     [cardItems],
   );
-  const highlighted = new Set(state.activeHighlights.map((h) => h.evidence));
 
   /** Records that the user moved the camera themselves. */
   const noteUserMove = () => {
@@ -169,22 +169,20 @@ export function Board({ episode, evidence, imageUrl, state, allPinned }: BoardPr
     if (!focusId || exploring) return;
     const idleMs = performance.now() - lastUserMove.current;
     if (idleMs < config.player.focusIdleSec * 1000) return;
-    void transformRef.current?.zoomToElement(cardElementId(focusId), {
-      maxScale: BOARD.focusMaxZoom,
-      animationTime,
-    });
+    panToCard(transformRef.current, boardRef.current, focusId, animationTime);
   }, [focusId, exploring, animationTime]);
 
   /** Brings a card into view when it's reached with the keyboard. */
   const showCard = (item: Evidence) => {
     noteUserMove();
-    void transformRef.current?.zoomToElement(cardElementId(item.id), {
-      maxScale: BOARD.focusMaxZoom,
-      animationTime,
-    });
+    panToCard(transformRef.current, boardRef.current, item.id, animationTime);
   };
 
-  const highlightTitles = state.activeHighlights.flatMap((h) => byId.get(h.evidence)?.title ?? []);
+  /*
+   * The item pinned most recently, announced to screen readers as its card turns over.
+   * Nothing is announced in free-explore mode, where everything is pinned at once.
+   */
+  const latestPinned = exploring ? undefined : byId.get(state.pinned.at(-1) ?? '');
 
   return (
     <div ref={boardRef} className={styles.board}>
@@ -213,7 +211,6 @@ export function Board({ episode, evidence, imageUrl, state, allPinned }: BoardPr
                   {...sizeOf(item)}
                   pinOffset={BOARD.pinOffset}
                   timing={reducedMotion ? null : REVEAL}
-                  highlighted={highlighted.has(item.id)}
                   onOpen={setOpenItem}
                   onKeyboardFocus={showCard}
                 />
@@ -245,9 +242,9 @@ export function Board({ episode, evidence, imageUrl, state, allPinned }: BoardPr
         </button>
       </div>
 
-      {/* Screen readers announce what the hosts are showing as it happens. */}
+      {/* Screen readers announce each item as the hosts reach it. */}
       <p className={styles.visuallyHidden} aria-live="polite">
-        {highlightTitles.length ? `Now showing: ${highlightTitles.join(', ')}` : ''}
+        {latestPinned ? `Pinned: ${latestPinned.title}` : ''}
       </p>
 
       <Lightbox
@@ -257,4 +254,31 @@ export function Board({ episode, evidence, imageUrl, state, allPinned }: BoardPr
       />
     </div>
   );
+}
+
+/**
+ * Pans so a card is centred, keeping the current zoom: zooming in on its own is
+ * disorienting. Does nothing if the card is already fully in view.
+ * @param transform The pan-and-zoom controller.
+ * @param board The board element, whose box is the visible area.
+ * @param id The evidence ID of the card.
+ * @param animationTime How long the pan takes, in milliseconds.
+ */
+function panToCard(
+  transform: ReactZoomPanPinchRef | null,
+  board: HTMLElement | null,
+  id: string,
+  animationTime: number,
+) {
+  const card = document.getElementById(cardElementId(id));
+  if (!transform || !board || !card) return;
+  const view = board.getBoundingClientRect();
+  const box = card.getBoundingClientRect();
+  const inView =
+    box.left >= view.left &&
+    box.right <= view.right &&
+    box.top >= view.top &&
+    box.bottom <= view.bottom;
+  if (inView) return;
+  void transform.zoomToElement(card, transform.state.scale, animationTime);
 }

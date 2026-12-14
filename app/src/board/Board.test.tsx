@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  *
  * Tests for the board as a user meets it: what is on the board at a given moment, face-down
- * cards for what's still to come, the keyboard order of the cards, highlights, the lightbox with credit and source, strings,
+ * cards for what's still to come, the keyboard order of the cards, the lightbox with credit and source, strings,
  * and the screen-reader announcement. Runs in happy-dom, a simulated browser.
  */
 import '@testing-library/jest-dom/vitest';
@@ -50,11 +50,10 @@ const evidence: Evidence[] = [
   },
 ];
 
-/** Pin the note first, then the photo; highlight the photo; connect them. */
+/** Pin the note first, then the photo; connect them. */
 const cues: Cue[] = [
   { id: 'c1', t: 10, action: 'pin', evidence: 'theory', reviewed: true },
   { id: 'c2', t: 20, action: 'pin', evidence: 'tent', reviewed: true },
-  { id: 'c3', t: 21, action: 'highlight', evidence: 'tent', duration: 5, reviewed: true },
   {
     id: 'c4',
     t: 30,
@@ -66,7 +65,7 @@ const cues: Cue[] = [
   },
 ];
 
-const timeline = createTimeline(cues, { defaultHighlightDurationSec: 6 });
+const timeline = createTimeline(cues);
 
 /** Renders the board as it looks at time `t`. */
 function renderAt(t: number) {
@@ -139,22 +138,14 @@ describe('Board', () => {
     expect(document.activeElement?.id).toBe('card-tent');
   });
 
-  it('marks a highlighted card and invites a click', () => {
+  it('announces each newly pinned item to screen readers', () => {
     renderAt(22);
-    const tent = screen.getByRole('button', { name: /The tent \(being shown now/ });
-    expect(tent.className).toMatch(/highlighted/);
-    expect(screen.getByText('Click to view')).toBeInTheDocument();
+    expect(screen.getByText('Pinned: The tent')).toBeInTheDocument();
   });
 
-  it('announces highlights to screen readers', () => {
-    renderAt(22);
-    expect(screen.getByText('Now showing: The tent')).toBeInTheDocument();
-  });
-
-  it('stops highlighting when the highlight ends', () => {
-    renderAt(27);
-    expect(screen.queryByText('Click to view')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'The tent' })).toBeInTheDocument();
+  it('announces nothing in free-explore mode', () => {
+    renderAt(Infinity);
+    expect(screen.queryByText(/^Pinned:/)).not.toBeInTheDocument();
   });
 
   it('shows images with alt text, and notes with their caption', () => {
