@@ -7,6 +7,10 @@ dist/
 # NEVER commit any of this. See DATA_LICENSE.md.
 .work/
 
+# What the end-to-end tests produce: the HTML report, and failed tests' screenshots and traces
+tests/e2e/report/
+tests/e2e/results/
+
 # Media and transcripts must never be committed
 *.mp3
 *.m4a

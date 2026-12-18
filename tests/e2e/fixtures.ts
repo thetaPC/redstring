@@ -1,0 +1,120 @@
+/**
+ * Shared set-up for the end-to-end tests: opening the sample episode at a moment, finding its
+ * cards, and pressing Tab in a way that works in every browser.
+ *
+ * The tests use the made-up sample episode, so they need no network, and tagging a real
+ * episode can't break them. Its cards, in reading order (the order Tab goes through them):
+ *
+ *   lighthouse-photo   keeper   logbook-page   coast-map
+ *      newspaper-clipping   boat-theory   boathouse
+ */
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import evidence from '../../episodes/sample-case/evidence.json' with { type: 'json' };
+
+export { expect };
+
+/** The sample episode's page. */
+export const EPISODE = '/episodes/sample-case';
+
+/** Every card, in reading order. */
+export const READING_ORDER = [
+  'lighthouse-photo',
+  'keeper',
+  'logbook-page',
+  'coast-map',
+  'newspaper-clipping',
+  'boat-theory',
+  'boathouse',
+];
+
+/** What the tests can ask for, on top of Playwright's own `page` and the rest. */
+interface Fixtures {
+  /**
+   * Presses Tab, or Shift+Tab with `back`.
+   *
+   * Safari's Tab skips buttons and links unless a setting is turned on; Option+Tab always
+   * reaches them. So WebKit on a Mac gets Option+Tab.
+   */
+  tab: (back?: 'back') => Promise<void>;
+}
+
+/** Playwright's `test`, with {@link Fixtures}. Fails any test whose page throws an error. */
+export const test = base.extend<Fixtures>({
+  page: async ({ page }, use) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await use(page);
+    expect(errors, 'errors thrown by the page').toEqual([]);
+  },
+  tab: async ({ page, browserName }, use) => {
+    const option = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+' : '';
+    await use((back) => page.keyboard.press(`${option}${back ? 'Shift+' : ''}Tab`));
+  },
+});
+
+/**
+ * Opens the sample episode with the timeline at a moment.
+ * @param page The browser page.
+ * @param t The time in seconds. Left out, the end, when every card is face up.
+ */
+export async function openEpisode(page: Page, t = 1800): Promise<void> {
+  await page.goto(EPISODE);
+  await page.getByRole('slider', { name: 'Episode position' }).fill(String(t));
+}
+
+/** An item's title, from its evidence ID. */
+export function titleOf(id: string): string {
+  const item = evidence.find((entry) => entry.id === id);
+  if (!item) throw new Error(`No evidence "${id}" in the sample episode`);
+  return item.title;
+}
+
+/** A face-up card on the board, from its evidence ID. */
+export function card(page: Page, id: string): Locator {
+  return page.getByRole('button', { name: titleOf(id), exact: true });
+}
+
+/** The purple page flags that can be seen: the picked or focused card's, so at most one. */
+export function visibleFlags(page: Page): Locator {
+  return page.locator('[class*="flagNumber"]:visible');
+}
+
+/**
+ * Where something is on screen, once it has stopped moving.
+ * @param locator What to measure.
+ */
+export async function boxOf(locator: Locator) {
+  let last = '';
+  await expect
+    .poll(async () => {
+      const before = last;
+      last = JSON.stringify(await locator.boundingBox());
+      return last === before;
+    })
+    .toBe(true);
+  return (await locator.boundingBox())!;
+}
+
+/**
+ * Clicks bare cork just beside a card, near its bottom edge, where no string hangs.
+ * @param page The browser page.
+ * @param id The card's evidence ID.
+ */
+export async function clickCorkRightOf(page: Page, id: string): Promise<void> {
+  const box = await boxOf(card(page, id));
+  await page.mouse.click(box.x + box.width + 20, box.y + box.height * 0.85);
+}
+
+/**
+ * Zooms in with the mouse wheel, over the middle of a card.
+ * @param page The browser page.
+ * @param id The card's evidence ID.
+ */
+export async function zoomInOn(page: Page, id: string): Promise<void> {
+  const before = await boxOf(card(page, id));
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.wheel(0, -900);
+  await expect
+    .poll(async () => (await card(page, id).boundingBox())!.width)
+    .toBeGreaterThan(before.width * 1.5);
+}

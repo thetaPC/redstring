@@ -54,7 +54,8 @@ npm run validate   # check all episode data
 npm run cards -- <slug>  # draw an episode's typed document cards (tools/cards/)
 npm run map -- <slug>    # make still OpenStreetMap maps for location cards (tools/maps/)
 npm test           # unit tests
-npm run ci         # everything CI runs
+npm run test:e2e     # tests in real browsers (see below)
+npm run ci         # everything CI's `validate` check runs
 ```
 
 `episodes/sample-case` is a made-up episode with placeholder art, so the app has something
@@ -64,6 +65,20 @@ The dev server also lists episodes that aren't tagged yet (the published site hi
 and shows our own timeline under the board (the published site uses only the official
 player). The timeline has a tick wherever a card turns over (hover for the item, click to
 jump there) and the current time in seconds: click it to copy the value for a cue's `t`.
+
+### End-to-end tests
+
+`tests/e2e/` drives the app with [Playwright](https://playwright.dev) in Chromium, Firefox and WebKit (the engine behind Safari). They cover what the unit tests' simulated browser can't: the Tab key, focus, clicks on the cork, and the camera. Download the browsers once, and again after a Playwright update:
+
+```sh
+npx playwright install chromium firefox webkit
+npm run test:e2e
+npm run test:e2e -- --project=webkit   # one browser
+npm run test:e2e -- --ui               # pick tests and watch them run
+npx playwright show-report tests/e2e/report   # open the last run's report
+```
+
+The tests start their own dev server and use the sample episode, so they need no network.
 
 ## Contributing
 
