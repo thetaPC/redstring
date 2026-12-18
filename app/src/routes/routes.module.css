@@ -1,0 +1,275 @@
+/*
+ * Styles for the app's pages. Episode page: header, board filling the middle (with the
+ * player docked in its corner), timeline at the bottom. Episode list: a single column.
+ */
+
+.page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  /*
+   * minmax(0, …) stops the grid from growing to fit the board's full size (thousands of
+   * pixels): the board area stays the size of the window and the board pans inside it.
+   */
+  grid-template-columns: minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #0a0a0a;
+  color: #f2efea;
+  border-bottom: 1px solid #262422;
+}
+
+.title {
+  margin: 0;
+  font:
+    600 18px/1.2 Georgia,
+    serif;
+}
+
+.meta {
+  font-size: 13px;
+  color: #a8a29a;
+}
+
+.boardArea {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #0a0a0a;
+  color: #f2efea;
+  border-top: 1px solid #262422;
+  font:
+    14px/1 system-ui,
+    sans-serif;
+}
+
+.playButton {
+  min-width: 72px;
+  padding: 8px 12px;
+  font:
+    600 14px/1 system-ui,
+    sans-serif;
+  border: none;
+  border-radius: 6px;
+  background: #c62828;
+  color: #fff;
+  cursor: pointer;
+}
+
+.playButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.scrubber {
+  flex: 1;
+  margin: 0;
+  accent-color: #c62828;
+}
+
+.explore {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.back {
+  color: #f2efea;
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.back:hover,
+.back:focus-visible {
+  text-decoration: underline;
+}
+
+/* A dev-server-only tagging aid (see EpisodePage). */
+.copyTime {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font:
+    13px/1 ui-monospace,
+    Menlo,
+    monospace;
+  color: #f2efea;
+  background: transparent;
+  border: 1px dashed #6b645c;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.copyTime:hover {
+  border-color: #a8a29a;
+}
+
+/* Shown briefly in place of the copy icon. */
+.copied {
+  font:
+    12px/1 system-ui,
+    sans-serif;
+  color: #9ccc65;
+}
+
+/* ---- Docked player ---- */
+
+/* Sits over the board's bottom-right corner; the board pans underneath. */
+.dock {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2;
+  width: min(360px, calc(100% - 32px));
+  overflow: hidden;
+  border-radius: 12px;
+  background: #0a0a0a;
+  color: #f2efea;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  font:
+    13px/1.4 system-ui,
+    sans-serif;
+}
+
+.dockHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.dockToggle {
+  padding: 4px 8px;
+  font: inherit;
+  color: #f2efea;
+  background: #262422;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/*
+ * Collapsed but still in the page, so the episode keeps playing; Spotify's iframe stops
+ * if it's removed or set to display: none.
+ */
+.dockBodyHidden {
+  height: 0;
+  overflow: hidden;
+}
+
+.warning {
+  margin: 0;
+  padding: 8px 12px;
+  background: #3a2a06;
+  color: #fde9b0;
+}
+
+.warning a {
+  color: #fff;
+}
+
+/* ---- Episode list ---- */
+
+.listPage {
+  box-sizing: border-box;
+  min-height: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 20px;
+  color: #f2efea;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+
+.siteTitle {
+  margin: 0 0 8px;
+  font:
+    600 40px/1.1 Georgia,
+    serif;
+  color: #e53935;
+}
+
+.tagline {
+  margin: 0 0 32px;
+  color: #c9c2b8;
+}
+
+.episodeList {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.episodeLink {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #1f1a14;
+  text-decoration: none;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
+}
+
+.episodeLink:hover,
+.episodeLink:focus-visible {
+  outline: 3px solid #e53935;
+  outline-offset: 2px;
+}
+
+.episodeTitle {
+  font:
+    600 20px/1.3 Georgia,
+    serif;
+}
+
+.episodeMeta {
+  font-size: 14px;
+  color: #4a4036;
+}
+
+.status {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #1f1a14;
+  color: #fffaf0;
+  font-size: 12px;
+}
+
+.textLink {
+  color: #f2efea;
+}
+
+.footnote {
+  margin-top: 48px;
+  font-size: 13px;
+  color: #8a8279;
+}

@@ -62,3 +62,13 @@ export const episodes: EpisodeBundle[] = Object.entries(episodeFiles)
     };
   })
   .sort((a, b) => b.episode.publishedAt.localeCompare(a.episode.publishedAt));
+
+/**
+ * The episodes the episode list shows: all of them on the dev server, only those with a
+ * board on the published site (an `untagged` episode's board is empty).
+ * @param all Every episode in the repo.
+ * @param includeUntagged Whether to keep episodes that haven't been tagged yet.
+ */
+export function listedEpisodes(all: EpisodeBundle[], includeUntagged: boolean): EpisodeBundle[] {
+  return includeUntagged ? all : all.filter((bundle) => bundle.episode.status !== 'untagged');
+}

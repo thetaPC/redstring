@@ -56,7 +56,11 @@ npm run ci         # everything CI runs
 ```
 
 `episodes/sample-case` is a made-up episode with placeholder art, so the app has something
-to show before real episodes are tagged.
+to show before real episodes are tagged. It has no audio and runs on a simulated clock.
+
+The dev server also lists episodes that aren't tagged yet (the published site hides them),
+and shows the current time in seconds next to the timeline: click it to copy the value for a
+cue's `t`.
 
 ## Contributing
 
