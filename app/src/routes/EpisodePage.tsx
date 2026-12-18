@@ -1,7 +1,12 @@
 /**
  * One episode's page: the board, the episode's official player docked in a corner, and our
- * own timeline to play, pause, scrub, or show the whole board at once. On the dev server the
- * timeline also has the time in seconds to copy, for tagging.
+ * own timeline to play, pause and scrub.
+ *
+ * Our timeline is a tool for us, so it's shown only on the dev server, where it also has a
+ * tick for every card being pinned and a "copy t" button for tagging. On the published
+ * site the official player is the only control, except for an episode with nothing to play
+ * (or whose player failed to load), where the timeline is the only way to play at all.
+ * "Show whole board" is in Settings.
  *
  * Time comes from a {@link PlaybackClock}:
  *
@@ -26,7 +31,10 @@ import { createMockClock } from '../player/mockClock.ts';
 import { withAnchors } from '../player/sourceClock.ts';
 import { SpotifyPlayer } from '../player/SpotifyPlayer.tsx';
 import { useClockTime } from '../player/useClockTime.ts';
+import { useSettings } from './settings.ts';
 import { NotFound } from './NotFound.tsx';
+import { CueTicks } from './CueTicks.tsx';
+import { SettingsMenu } from './SettingsMenu.tsx';
 import styles from './routes.module.css';
 
 /** The page for the episode in the address, or "not found". */
@@ -47,6 +55,7 @@ interface EpisodeViewProps {
 /** One episode's board, player and timeline. */
 function EpisodeView({ bundle }: EpisodeViewProps) {
   const { episode, evidence, cues, imageUrl } = bundle;
+  const [settings] = useSettings();
   /** The version to play: the Spotify one, until there's a YouTube player too. */
   const source = episode.sources.find((item) => item.kind === 'spotify');
 
@@ -78,10 +87,40 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
   );
   /** Every item the episode pins at some point; those still to come lie face down. */
   const allPinned = useMemo(() => boardStateAt(timeline, Infinity).pinned, [timeline]);
+  /** When each item is pinned (its first pin cue), for the timeline's ticks and the lightbox. */
+  const pinTimes = useMemo(() => {
+    const times = new Map<string, number>();
+    for (const cue of cues) {
+      if (cue.action === 'pin' && !times.has(cue.evidence)) times.set(cue.evidence, cue.t);
+    }
+    return times;
+  }, [cues]);
+  const titles = useMemo(() => new Map(evidence.map((item) => [item.id, item.title])), [evidence]);
+  /** Our own timeline: on the dev server, or wherever there's no official player to use. */
+  const showTimeline = import.meta.env.DEV || !source || playerError !== null;
+
   /** Turns free-explore mode on or off. Playback pauses, since the board stops following it. */
   const showWholeBoard = (on: boolean) => {
     clock.pause();
     setExplore(on);
+  };
+
+  /**
+   * Seeks to a time (from the timeline: its scrubber or a tick). Leaves free-explore mode,
+   * since that ignores the clock: using the timeline means following the episode again.
+   */
+  const seek = (t: number) => {
+    setExplore(false);
+    clock.seek(t);
+  };
+
+  /**
+   * Jumps the episode to a little before an item is pinned (from the lightbox), so its card
+   * can be seen turning over. Leaves free-explore mode, since that ignores the clock.
+   */
+  const jumpTo = (t: number) => {
+    setExplore(false);
+    clock.seek(Math.max(0, t - config.player.jumpLeadSec));
   };
 
   /**
@@ -96,7 +135,8 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
       : 0;
 
   return (
-    <div className={styles.page}>
+    /* The board's key caps hide while the viewer has turned keyboard hints off. */
+    <div className={styles.page} data-key-hints={settings.showKeyHints ? 'on' : 'off'}>
       <header className={styles.header}>
         <Link className={styles.back} to="/">
           ← Episodes
@@ -105,6 +145,7 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
         <span className={styles.meta}>
           {formatDate(episode.publishedAt, config.display.dateLocale)}
         </span>
+        <SettingsMenu showWholeBoard={explore} onShowWholeBoard={showWholeBoard} />
       </header>
 
       <main className={styles.boardArea}>
@@ -114,10 +155,13 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
           imageUrl={imageUrl}
           state={state}
           allPinned={allPinned}
+          pinTimes={pinTimes}
+          onJump={jumpTo}
         />
 
+        {/* Marked as covering the board, so the board keeps picked labels out from under it. */}
         {source && (
-          <aside className={styles.dock} aria-label="Episode player">
+          <aside className={styles.dock} aria-label="Episode player" data-covers-board>
             <div className={styles.dockHeader}>
               <span>Playing on Spotify</span>
               <button
@@ -141,7 +185,7 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
                 The Spotify player couldn't load. Check your connection or any content blocker, then
                 reload. You can still{' '}
                 <a href={`https://open.spotify.com/episode/${source.id}`}>listen on Spotify</a> and
-                use the timeline below.
+                use “Show whole board” in Settings.
               </p>
             ) : (
               /* Hidden, not removed: removing the player would stop the episode. */
@@ -157,86 +201,87 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
         )}
       </main>
 
-      <footer className={styles.timeline}>
-        <button
-          type="button"
-          className={styles.playButton}
-          onClick={() => {
-            /* Playing means following the episode, so it turns "Show whole board" off. */
-            setExplore(false);
-            if (playing) clock.pause();
-            else clock.play();
-          }}
-          disabled={loading}
-        >
-          {loading ? 'Loading…' : playing ? 'Pause' : 'Play'}
-        </button>
-        <span className={styles.time} aria-live="off">
-          {formatClock(time)} / {formatClock(episode.durationSec)}
-        </span>
-        <input
-          className={styles.scrubber}
-          type="range"
-          min={0}
-          max={episode.durationSec}
-          step={1}
-          value={Math.round(time)}
-          disabled={loading}
-          aria-label="Episode position"
-          aria-valuetext={formatClock(time)}
-          onChange={(event) => {
-            setExplore(false);
-            clock.seek(Number(event.target.value));
-          }}
-        />
-        {import.meta.env.DEV && (
-          /* A tagging aid on the dev server only: the exact time for a cue's `t`. */
+      {showTimeline && (
+        <footer className={styles.timeline}>
           <button
             type="button"
-            className={styles.copyTime}
-            title="Copy the current time in seconds, for a cue's t"
+            className={styles.playButton}
             onClick={() => {
-              void navigator.clipboard.writeText(time.toFixed(1)).then(() => {
-                setCopied(true);
-                window.setTimeout(() => setCopied(false), 1200);
-              });
+              /* Playing means following the episode, so it leaves "Show whole board". */
+              setExplore(false);
+              if (playing) clock.pause();
+              else clock.play();
             }}
+            disabled={loading}
           >
-            t = {time.toFixed(1)}
-            {copied ? (
-              <span className={styles.copied}>Copied</span>
-            ) : (
-              /* The usual "copy" icon: two overlapping pages. */
-              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-                <rect
-                  x="5"
-                  y="5"
-                  width="9"
-                  height="9"
-                  rx="1.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-                <path
-                  d="M11 3.5V3a1.5 1.5 0 0 0-1.5-1.5h-6A1.5 1.5 0 0 0 2 3v6a1.5 1.5 0 0 0 1.5 1.5H4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-              </svg>
-            )}
+            {loading ? 'Loading…' : playing ? 'Pause' : 'Play'}
           </button>
-        )}
-        <label className={styles.explore}>
-          <input
-            type="checkbox"
-            checked={explore}
-            onChange={(event) => showWholeBoard(event.target.checked)}
-          />
-          Show whole board
-        </label>
-      </footer>
+          <span className={styles.time} aria-live="off">
+            {formatClock(time)} / {formatClock(episode.durationSec)}
+          </span>
+          <div className={styles.scrubberTrack}>
+            <input
+              className={styles.scrubber}
+              type="range"
+              min={0}
+              max={episode.durationSec}
+              step={1}
+              value={Math.round(time)}
+              disabled={loading}
+              aria-label="Episode position"
+              aria-valuetext={formatClock(time)}
+              onChange={(event) => seek(Number(event.target.value))}
+            />
+            {import.meta.env.DEV && (
+              <CueTicks
+                ticks={[...pinTimes].map(([id, t]) => ({ id, t, title: titles.get(id) ?? id }))}
+                durationSec={episode.durationSec}
+                disabled={loading}
+                onSeek={seek}
+              />
+            )}
+          </div>
+          {import.meta.env.DEV && (
+            /* A tagging aid on the dev server only: the exact time for a cue's `t`. */
+            <button
+              type="button"
+              className={styles.copyTime}
+              title="Copy the current time in seconds, for a cue's t"
+              onClick={() => {
+                void navigator.clipboard.writeText(time.toFixed(1)).then(() => {
+                  setCopied(true);
+                  window.setTimeout(() => setCopied(false), 1200);
+                });
+              }}
+            >
+              t = {time.toFixed(1)}
+              {copied ? (
+                <span className={styles.copied}>Copied</span>
+              ) : (
+                /* The usual "copy" icon: two overlapping pages. */
+                <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                  <rect
+                    x="5"
+                    y="5"
+                    width="9"
+                    height="9"
+                    rx="1.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                  <path
+                    d="M11 3.5V3a1.5 1.5 0 0 0-1.5-1.5h-6A1.5 1.5 0 0 0 2 3v6a1.5 1.5 0 0 0 1.5 1.5H4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                </svg>
+              )}
+            </button>
+          )}
+        </footer>
+      )}
     </div>
   );
 }

@@ -46,8 +46,63 @@ export interface RedstringConfig {
      * episode's cards plus this margin.
      */
     boardPadding: number;
+    /**
+     * Tab order reads the board row by row: a card is in the same row as the row's highest
+     * card if its middle is at most this far below that card's middle, in board units.
+     */
+    readingRowTolerance: number;
+    /**
+     * Average width of one character of a string label, used to estimate label sizes so
+     * labels can be placed clear of cards without measuring the page.
+     */
+    labelCharWidth: number;
+    /** Height of one line of label text. */
+    labelLineHeight: number;
+    /** Padding inside a label box, left and right. */
+    labelPaddingX: number;
+    /** Padding inside a label box, top and bottom. */
+    labelPaddingY: number;
+    /** Widest a label box gets before its text wraps. */
+    labelMaxWidth: number;
+    /** Space kept between a label and any card. */
+    labelClearance: number;
+    /**
+     * Space to keep between a picked string's label and the edge of the screen, in screen
+     * pixels. If the label is off screen, the board zooms out just enough to show it.
+     */
+    labelViewMargin: number;
+    /**
+     * How far out from a picked card its strings' numbers sit, in board units: far enough
+     * that they don't crowd the card.
+     */
+    stringNumberGap: number;
+    /** Room one string number needs, in board units: its width plus a little space. */
+    stringNumberRoom: number;
+    /**
+     * In the lightbox, how far a string's tag stays from the screen's left/right (x) and
+     * top/bottom (y) edges, in screen pixels, so the whole tag stays on screen.
+     */
+    lightboxTagMargin: { x: number; y: number };
+    /**
+     * In the lightbox, how far out along its string a tag sits: 0 at the item's panel, 1 at
+     * the screen's edge.
+     */
+    lightboxTagAt: number;
+    /** In the lightbox, the smallest space between two tags' boxes, in screen pixels. */
+    lightboxTagGap: number;
+    /** In the lightbox, the average width of one character of a tag's title, to size tags before they're measured. */
+    lightboxTagCharWidth: number;
+    /** In the lightbox, the widest a tag gets before its title wraps, in screen pixels. */
+    lightboxTagMaxWidth: number;
     /** Distance from a card's top edge to its pushpin. Strings attach at the pin. */
     pinOffset: number;
+    /**
+     * Pushpin colours: each card's pin gets one, picked by its evidence ID. `head` is the
+     * top of the pin, `side` the darker side seen at an angle.
+     */
+    pinColors: { head: string; side: string }[];
+    /** Sticky-note colours for `note` cards, picked by evidence ID. */
+    stickyNoteColors: string[];
     /** How long the pushpin takes to come out before a card turns over, in milliseconds. */
     pinOutMs: number;
     /** How long a card takes to turn over when its item is pinned, in milliseconds. */
@@ -89,6 +144,45 @@ export interface RedstringConfig {
     /** Maximum length of a `connect` cue's label, in characters. */
     connectLabelMaxLength: number;
   };
+  /** Settings for the card tool (`npm run cards`), which draws typed cards for documents. */
+  typedCards: {
+    /** Image width, in pixels. */
+    widthPx: number;
+    /** Image height, in pixels. */
+    heightPx: number;
+    /** Blank space around the text, in pixels. */
+    marginPx: number;
+    /** Type size, in pixels. */
+    fontSizePx: number;
+    /** Line spacing, as a multiple of the type size. */
+    lineHeight: number;
+    /** The width every letter takes (a typewriter's fixed pitch), as a fraction of the type size. */
+    charWidthEm: number;
+    /** WebP quality, from 0 to 100. */
+    webpQuality: number;
+  };
+  /** Settings for the map tool (`npm run map`), which makes still maps from OpenStreetMap. */
+  maps: {
+    /** Tile address, with `{z}`, `{x}` and `{y}` for the zoom, column and row. */
+    tileUrl: string;
+    /** Picture width, in pixels. */
+    widthPx: number;
+    /** Picture height, in pixels. */
+    heightPx: number;
+    /** The most tiles one picture may download (OpenStreetMap forbids bulk downloads). */
+    maxTiles: number;
+    /** WebP quality, from 0 to 100. */
+    webpQuality: number;
+  };
+  /** Links to the project's GitHub repository. */
+  repo: {
+    /** The repository's home page, e.g. `https://github.com/<owner>/<repo>`. */
+    url: string;
+    /** The repository's "new issue" page, e.g. `https://github.com/<owner>/<repo>/issues/new`. */
+    newIssueUrl: string;
+    /** File name of the issue form (in `.github/ISSUE_TEMPLATE/`) for reporting a problem with an evidence item. */
+    evidenceIssueTemplate: string;
+  };
   /** Timing for the player and the editor. */
   player: {
     /** How often the clock reads the YouTube player's current time while playing, in Hz. */
@@ -98,6 +192,11 @@ export interface RedstringConfig {
      * from the expected length before timing is considered off, in seconds.
      */
     durationToleranceSec: number;
+    /**
+     * "Jump there" in the lightbox starts the episode this many seconds before the item is
+     * pinned, so the viewer hears the lead-up and sees its card turn over.
+     */
+    jumpLeadSec: number;
     /**
      * Players such as Spotify's report their position only about once a second, and the
      * clock estimates the time in between. A report this far from the estimate means the

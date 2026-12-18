@@ -24,5 +24,7 @@ export default defineConfig({
   test: {
     root: '.',
     include: ['app/src/**/*.test.{ts,tsx}', 'tools/**/*.test.ts'],
+    /** Turns off Motion's animations, which the simulated browser can't run (see the file). */
+    setupFiles: ['app/src/test/setup.ts'],
   },
 });

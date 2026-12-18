@@ -4,7 +4,7 @@
   "publishedAt": "2020-07-20",
   "durationSec": 3103.3,
   "sources": [{ "kind": "spotify", "id": "1HEq9kao2sTRcmmfYWOqmp", "durationSec": 3103.3 }],
-  "status": "untagged",
+  "status": "drafted",
   "contributors": ["thetaPC"],
   "board": { "width": 3000, "height": 2000 }
 }

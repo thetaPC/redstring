@@ -1,0 +1,52 @@
+# Issue form for reporting a problem with one evidence item on a board.
+# The board's lightbox links here with the episode, evidence and time already filled in:
+# a query parameter named after a field's `id` fills that field, so keep these ids in step
+# with app/src/data/issueLink.ts.
+name: Problem with evidence
+description: Something on a board is wrong, credited badly, or shows up at the wrong time.
+labels: ['evidence']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping fix a board! Please don't paste transcripts, audio or video here.
+        A timestamp and a short description are all we need.
+  - type: input
+    id: episode
+    attributes:
+      label: Episode
+      description: The episode's ID (filled in for you when you report from the board).
+    validations:
+      required: true
+  - type: input
+    id: evidence
+    attributes:
+      label: Evidence item
+      description: The item's ID (filled in for you when you report from the board).
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: What's wrong?
+      options:
+        - The information on it is wrong or misleading
+        - It turns over at the wrong time
+        - A red string or its label is wrong
+        - The image's credit, license or source is wrong
+        - The image is missing, broken or the wrong one
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: time
+    attributes:
+      label: Where in the episode
+      description: The time (m:ss or h:mm:ss) when you noticed it, if it's about timing.
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What's wrong, and what it should be. Links to sources help.
+    validations:
+      required: true

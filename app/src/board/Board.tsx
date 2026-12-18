@@ -16,23 +16,58 @@
  *   camera). It never changes the zoom.
  * - Tabbing to a card that's out of view pans to it, also without changing the zoom.
  *
- * Accessibility: cards are buttons in pin order, so Tab walks through the case in the order
- * it was told. Each newly pinned item is announced to screen readers. Animations respect the user's
+ * Picking things out on a busy board:
+ * - Click a card to pick it: its strings turn bold, each with a small number (clockwise
+ *   from the top, as in the lightbox), the cards they lead to get a glow, and everything
+ *   else fades. A small "O" key cap sits on the card's bottom-right corner: press O, click
+ *   it, or click the card again to open the lightbox.
+ * - Click one of its strings or its number, or press the number, to pick out just that
+ *   string: its label shows, with an "F" key cap. Press F or click the label to follow the
+ *   string to the card at its other end. Click the string again to go back to all of the
+ *   card's strings. (Labels stay hidden until then, so they never pile up on a busy card.)
+ * - Click a card at the other end to move over to it. A string not on the picked card
+ *   picks out that string alone and shows its label.
+ * - Esc steps back (string, then card); a click on bare cork clears everything.
+ *
+ * Panning is free until the board's edge reaches the middle of the screen, so a card at
+ * the very edge can still be brought to the middle to read.
+ *
+ * Accessibility: cards are buttons in reading order (row by row from the top, left to right
+ * within a row), so Tab walks the board the way it reads. Tabbing to a card picks it, just
+ * like clicking it, and the picked card looks the same as a focused one. Each newly pinned
+ * item is announced to screen readers. Animations respect the user's
  * reduced-motion setting.
  */
 import { useMemo, useRef, useState, useEffect } from 'react';
+import { MotionConfig } from 'motion/react';
 import {
   TransformComponent,
   TransformWrapper,
   type ReactZoomPanPinchRef,
 } from 'react-zoom-pan-pinch';
 import config from '../../../redstring.config.json';
+import { needsImage } from '../data/evidence.ts';
+import { evidenceIssueUrl } from '../data/issueLink.ts';
 import type { Episode, Evidence, EvidenceList } from '../data/types.generated.ts';
 import type { BoardState } from '../player/cueEngine.ts';
-import { EvidenceCard } from './EvidenceCard.tsx';
-import { cardBounds, cardSize, nextWheelZoom, pinPoint, type Point } from './geometry.ts';
+import { EvidenceCard, type CardEmphasis } from './EvidenceCard.tsx';
+import {
+  cardBounds,
+  cardSize,
+  nextCardAfter,
+  nextWheelZoom,
+  overlapArea,
+  panInReach,
+  pinPoint,
+  readingOrder,
+  viewBeside,
+  zoomOutToShow,
+  type Point,
+  type Rect,
+} from './geometry.ts';
+import { cardStringsInOrder } from './cardStrings.ts';
 import { cardElementId } from './ids.ts';
-import { Lightbox } from './Lightbox.tsx';
+import { Lightbox, type LightboxString } from './Lightbox.tsx';
 import type { RevealTiming } from './reveal.ts';
 import { StringLayer } from './StringLayer.tsx';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion.ts';
@@ -53,6 +88,13 @@ export interface BoardProps {
    * Those not pinned yet lie face down. Items never pinned are not shown at all.
    */
   allPinned: readonly string[];
+  /** When each item is pinned, in seconds, for the lightbox's "Comes up at". */
+  pinTimes?: ReadonlyMap<string, number>;
+  /**
+   * Jumps the episode to a pin time (the time in the lightbox, a link). Left out, the lightbox
+   * offers no jump.
+   */
+  onJump?: (t: number) => void;
 }
 
 /** Layout settings from redstring.config.json. */
@@ -69,13 +111,22 @@ const REVEAL: RevealTiming = {
 const sizeOf = (item: Evidence) => cardSize(item, BOARD.cardSizes);
 
 /** The interactive corkboard for one episode. */
-export function Board({ episode, evidence, imageUrl, state, allPinned }: BoardProps) {
+export function Board(props: BoardProps) {
+  const { episode, evidence, imageUrl, state, allPinned, pinTimes, onJump } = props;
   const reducedMotion = usePrefersReducedMotion();
   const animationTime = reducedMotion ? 0 : BOARD.cameraAnimationMs;
   const transformRef = useRef<ReactZoomPanPinchRef>(null);
   /** When the user last moved the camera (performance.now ms), so focus cues can back off. */
   const lastUserMove = useRef(-Infinity);
   const [openItem, setOpenItem] = useState<Evidence | null>(null);
+  /** The card the viewer picked (its evidence ID), or `null`. */
+  const [selectedCard, setSelectedCard] = useState<string | null>(null);
+  /** The string the viewer clicked to follow (its `connect` cue ID), or `null`. */
+  const [selectedString, setSelectedString] = useState<string | null>(null);
+  /** True while reviewers ask to see which cards still need an image. */
+  const [showNeedsImage, setShowNeedsImage] = useState(false);
+  /** Where the last press on the cork started, to tell a click from a drag. */
+  const pressStart = useRef<{ x: number; y: number } | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
 
   /*
@@ -86,11 +137,20 @@ export function Board({ episode, evidence, imageUrl, state, allPinned }: BoardPr
 
   const byId = useMemo(() => new Map(evidence.map((item) => [item.id, item])), [evidence]);
   /**
-   * Every card the episode shows, in pin order (also the Tab order). Each one stays in the
-   * page from the start, face down until it's pinned, so it can turn over in place.
+   * Every card the episode shows, in reading order (also the Tab order). Each one stays in
+   * the page from the start, face down until it's pinned, so it can turn over in place.
    */
-  const cardItems = useMemo(() => allPinned.flatMap((id) => byId.get(id) ?? []), [allPinned, byId]);
+  const cardItems = useMemo(() => {
+    const items = allPinned.flatMap((id) => byId.get(id) ?? []);
+    const boxes = items.map((item) => ({ x: item.board.x, y: item.board.y, ...sizeOf(item) }));
+    return readingOrder(boxes, BOARD.readingRowTolerance).map((i) => items[i]!);
+  }, [allPinned, byId]);
   const pinned = new Set(state.pinned);
+  /** Every card's box on the board, for sizing the cork and placing string labels clear of them. */
+  const cardRects = useMemo(
+    () => cardItems.map((item) => ({ x: item.board.x, y: item.board.y, ...sizeOf(item) })),
+    [cardItems],
+  );
   /*
    * The cork is drawn just big enough for every card the episode will show, so the whole
    * board isn't mostly empty cork. Cards keep their evidence.json positions; the content is
@@ -98,11 +158,13 @@ export function Board({ episode, evidence, imageUrl, state, allPinned }: BoardPr
    */
   const bounds = useMemo(
     () =>
-      cardBounds(
-        cardItems.map((item) => ({ x: item.board.x, y: item.board.y, ...sizeOf(item) })),
-        BOARD.boardPadding,
-      ) ?? { x: 0, y: 0, width: episode.board.width, height: episode.board.height },
-    [cardItems, episode.board],
+      cardBounds(cardRects, BOARD.boardPadding) ?? {
+        x: 0,
+        y: 0,
+        width: episode.board.width,
+        height: episode.board.height,
+      },
+    [cardRects, episode.board],
   );
   /** A pushpin for every card on the board, face up or face down. */
   const pins = useMemo(
@@ -115,6 +177,214 @@ export function Board({ episode, evidence, imageUrl, state, allPinned }: BoardPr
       ),
     [cardItems],
   );
+
+  /*
+   * The picked card and string, if they're still on the board: seeking back before a cue
+   * turns its card over or removes its string, and the selection with it.
+   */
+  const card = selectedCard !== null && pinned.has(selectedCard) ? selectedCard : null;
+  const selected = state.connections.find((c) => c.cueId === selectedString) ?? null;
+  /** The picked card's strings, in number order. */
+  const numberedStrings = card ? cardStringsInOrder(card, state.connections, pins) : [];
+  const cardStrings = numberedStrings.map((s) => s.connection);
+  /** The card that following the picked string leads to: its other end from the picked card. */
+  const followId = selected
+    ? numberedStrings.find((s) => s.connection.cueId === selected.cueId)?.other
+    : undefined;
+  const followItem = followId ? byId.get(followId) : undefined;
+  /** Strings to pick out: the picked string alone, or else all of the picked card's strings. */
+  const highlighted = selected ? [selected] : card || showNeedsImage ? cardStrings : null;
+  /** Face-up cards that should have an image and don't (only while an episode is drafted). */
+  const missingImages = cardItems.filter((item) => pinned.has(item.id) && needsImage(item));
+  /**
+   * Cards to pick out with a glow while the rest fade: those still needing an image, if
+   * reviewers asked, otherwise the cards at the ends of the strings picked out.
+   */
+  const linked =
+    showNeedsImage && missingImages.length
+      ? new Set(missingImages.map((item) => item.id))
+      : highlighted
+        ? new Set([...(card ? [card] : []), ...highlighted.flatMap((c) => [c.from, c.to])])
+        : null;
+  /** How a card stands out: picked, joined to what's picked, or faded. */
+  const emphasisOf = (id: string): CardEmphasis | undefined =>
+    !linked
+      ? undefined
+      : id === card && !showNeedsImage
+        ? 'selected'
+        : linked.has(id)
+          ? 'linked'
+          : 'faded';
+
+  /**
+   * Picks a card (clicked, tabbed to, or reached by following a string) and moves over to it
+   * if it's partly out of view.
+   */
+  const selectCard = (item: Evidence) => {
+    setShowNeedsImage(false);
+    setSelectedCard(item.id);
+    setSelectedString(null);
+    panToCard(transformRef.current, boardRef.current, item.id, animationTime);
+  };
+
+  /*
+   * When a card gets keyboard focus, the browser scrolls the board's frame to show it, in
+   * one sudden jump. The board is moved by panning, not scrolling, so any such scroll is
+   * turned straight back into the same shift of the board: nothing moves on screen, and the
+   * smooth pan to the card (in showCard) starts from where the viewer was.
+   */
+  useEffect(() => {
+    const transform = transformRef.current;
+    const wrapper = transform?.instance.wrapperComponent;
+    if (!transform || !wrapper) return;
+    const onScroll = () => {
+      const { scrollLeft: dx, scrollTop: dy } = wrapper;
+      if (!dx && !dy) return;
+      wrapper.scrollLeft = 0;
+      wrapper.scrollTop = 0;
+      const { positionX, positionY, scale } = transform.state;
+      transform.setTransform(positionX - dx, positionY - dy, scale, 0);
+    };
+    wrapper.addEventListener('scroll', onScroll);
+    return () => wrapper.removeEventListener('scroll', onScroll);
+  }, []);
+
+  /*
+   * Keys while something is picked: Esc steps back (from one string to the card's strings,
+   * then to nothing picked); O opens the picked card; a number picks out that string; F
+   * follows the picked string.
+   */
+  const picking = selected !== null || card !== null;
+  const cardItem = card ? (byId.get(card) ?? null) : null;
+  const numberedCueIds = numberedStrings.map((s) => s.connection.cueId);
+  useEffect(() => {
+    if (!picking || openItem) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (selectedString !== null) setSelectedString(null);
+        else setSelectedCard(null);
+        return;
+      }
+      const typing = event.target instanceof Element && event.target.closest('input, textarea');
+      const modified = event.ctrlKey || event.metaKey || event.altKey;
+      if (typing || modified) return;
+      const key = event.key.toLowerCase();
+      const numbered = /^[1-9]$/.test(key) ? numberedCueIds[Number(key) - 1] : undefined;
+      if (cardItem && key === 'o') {
+        event.preventDefault();
+        setOpenItem(cardItem);
+      } else if (followItem && key === 'f') {
+        event.preventDefault();
+        selectCard(followItem);
+      } else if (numbered) {
+        event.preventDefault();
+        setSelectedString((current) => (current === numbered ? null : numbered));
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
+
+  /**
+   * After a click on bare cork, makes Tab carry on from there, as it does after a click in a
+   * document: Tab goes to the next card in reading order, Shift+Tab to the one before. (The
+   * pan-and-zoom library cancels the press, so the browser doesn't do this by itself.)
+   *
+   * It focuses the next face-up card's slot, which comes just before the card's button, or the
+   * end marker after the last card. Nothing shows: the slot isn't a control, and it stops
+   * being focusable once focus moves on. (Letting go of focus at once would do in Chrome and
+   * Firefox, but Safari then forgets the place.) This also takes focus, and so the flag, off
+   * the card that had it.
+   * @param surface The cork.
+   * @param clientX Where the click was, from the left of the window.
+   * @param clientY Where the click was, from the top of the window.
+   */
+  const startTabFrom = (surface: HTMLElement, clientX: number, clientY: number) => {
+    const box = surface.getBoundingClientRect();
+    const scale = box.width / bounds.width || 1;
+    const point = {
+      x: (clientX - box.left) / scale + bounds.x,
+      y: (clientY - box.top) / scale + bounds.y,
+    };
+    /* The slots are the content's first children, in reading order; the end marker follows. */
+    const places = [...(surface.firstElementChild?.children ?? [])].slice(0, cardItems.length + 1);
+    const next = nextCardAfter(cardRects, point, BOARD.readingRowTolerance);
+    const start = places.slice(next).find((place) => !place.hasAttribute('aria-hidden'));
+    if (!(start instanceof HTMLElement)) return;
+    start.tabIndex = -1;
+    start.addEventListener('blur', () => start.removeAttribute('tabindex'), { once: true });
+    start.focus({ preventScroll: true });
+  };
+
+  /**
+   * After a drag or pinch, eases the board back if it was dragged so far that its edge is
+   * past the middle of the screen. (The library's own snap-back would stop it at the screen
+   * edge, so a card on the board's edge could never be brought to the middle.)
+   */
+  const keepInReach = (transform: ReactZoomPanPinchRef) => {
+    const { wrapperComponent, contentComponent } = transform.instance;
+    if (!wrapperComponent || !contentComponent) return;
+    const { positionX, positionY, scale } = transform.state;
+    const x = panInReach(
+      positionX,
+      contentComponent.offsetWidth * scale,
+      wrapperComponent.clientWidth,
+    );
+    const y = panInReach(
+      positionY,
+      contentComponent.offsetHeight * scale,
+      wrapperComponent.clientHeight,
+    );
+    if (x !== positionX || y !== positionY) transform.setTransform(x, y, scale, animationTime / 2);
+  };
+
+  /*
+   * When a string is picked on the board, its label must be readable: if it's off screen
+   * (zoomed in too far), or under something drawn over the board (marked
+   * `data-covers-board`, like the docked player), zoom out around the middle of the view
+   * just enough to show it.
+   */
+  const labelledCue = openItem ? null : (selected?.cueId ?? null);
+  useEffect(() => {
+    if (!labelledCue) return;
+    /* Wait a frame, so the label is in the page and laid out. */
+    const frame = requestAnimationFrame(() => {
+      const transform = transformRef.current;
+      const wrapper = transform?.instance.wrapperComponent;
+      const label = boardRef.current?.querySelector('[data-string-label]');
+      if (!transform || !wrapper || !label) return;
+      const view = wrapper.getBoundingClientRect();
+      const box = rectOf(label.getBoundingClientRect());
+      /*
+       * Fit the label in the view. If it would then land under something covering the
+       * board, fit it in the clear part beside that instead.
+       */
+      let area = rectOf(view);
+      let factor = zoomOutToShow(area, box, BOARD.labelViewMargin);
+      for (const cover of document.querySelectorAll('[data-covers-board]')) {
+        const covered = rectOf(cover.getBoundingClientRect());
+        if (overlapArea(covered, zoomedBox(box, area, factor)) === 0) continue;
+        area = viewBeside(area, covered);
+        factor = zoomOutToShow(area, box, BOARD.labelViewMargin);
+      }
+      if (factor >= 1) return;
+      const { positionX, positionY, scale } = transform.state;
+      const next = Math.max(scale * factor, BOARD.minZoom);
+      const ratio = next / scale;
+      /* Zoom around the middle of the area it fits in (in the wrapper's own coordinates). */
+      const middle = {
+        x: area.x - view.left + area.width / 2,
+        y: area.y - view.top + area.height / 2,
+      };
+      transform.setTransform(
+        middle.x - (middle.x - positionX) * ratio,
+        middle.y - (middle.y - positionY) * ratio,
+        next,
+        animationTime,
+      );
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [labelledCue, animationTime]);
 
   /** Records that the user moved the camera themselves. */
   const noteUserMove = () => {
@@ -131,6 +401,14 @@ export function Board({ episode, evidence, imageUrl, state, allPinned }: BoardPr
     const board = boardRef.current;
     if (!board) return;
     const onWheel = (event: WheelEvent) => {
+      /*
+       * Over the open lightbox, the board stays put: scrolling scrolls the lightbox. A
+       * trackpad pinch (a wheel event with ctrlKey) is blocked so it doesn't zoom the page.
+       */
+      if (event.target instanceof Element && event.target.closest('dialog')) {
+        if (event.ctrlKey) event.preventDefault();
+        return;
+      }
       const transform = transformRef.current;
       if (!transform) return;
       event.preventDefault();
@@ -172,10 +450,79 @@ export function Board({ episode, evidence, imageUrl, state, allPinned }: BoardPr
     panToCard(transformRef.current, boardRef.current, focusId, animationTime);
   }, [focusId, exploring, animationTime]);
 
-  /** Brings a card into view when it's reached with the keyboard. */
+  /**
+   * A card was clicked: pick it (moving over to it if it's partly out of view), or open it
+   * if it's already picked.
+   */
+  const pickCard = (item: Evidence) => {
+    if (item.id === card) setOpenItem(item);
+    else selectCard(item);
+  };
+
+  /**
+   * A string or its label was clicked: pick out that string alone, or, if it already is, go
+   * back to all of the picked card's strings. A string not on the picked card drops the card.
+   */
+  const clickString = (cueId: string) => {
+    setShowNeedsImage(false);
+    if (cueId === selected?.cueId) {
+      setSelectedString(null);
+      return;
+    }
+    const connection = state.connections.find((c) => c.cueId === cueId);
+    if (card && connection && connection.from !== card && connection.to !== card) {
+      setSelectedCard(null);
+    }
+    setSelectedString(cueId);
+  };
+
+  /** Picks a card reached with the keyboard, the same as clicking it, and brings it smoothly into view. */
   const showCard = (item: Evidence) => {
     noteUserMove();
-    panToCard(transformRef.current, boardRef.current, item.id, animationTime);
+    setShowNeedsImage(false);
+    setSelectedCard(item.id);
+    setSelectedString(null);
+    /* Next frame: after any scroll the focus caused has been undone (see above). */
+    requestAnimationFrame(() =>
+      panToCard(transformRef.current, boardRef.current, item.id, animationTime),
+    );
+  };
+
+  /*
+   * The open item's strings for the lightbox: each one's direction on the board, numbered
+   * clockwise from the top so the numbers go round like a clock.
+   */
+  const lightboxStrings: LightboxString[] = openItem
+    ? cardStringsInOrder(openItem.id, state.connections, pins).flatMap(
+        ({ connection, other, direction }) => {
+          const to = byId.get(other);
+          if (!to) return [];
+          const { cueId, label, reviewed } = connection;
+          return [{ cueId, to, label, reviewed, direction }];
+        },
+      )
+    : [];
+
+  /** Follows a string from the lightbox: shows the item at its other end, and the string on the board. */
+  const followString = (string: LightboxString) => {
+    setShowNeedsImage(false);
+    setSelectedString(string.cueId);
+    setOpenItem(string.to);
+  };
+
+  /**
+   * After the lightbox closes, returns to the card it ended on (which may be another card,
+   * if strings were followed): focuses it and brings it into view.
+   */
+  const closeLightbox = () => {
+    const last = openItem;
+    setOpenItem(null);
+    if (!last) return;
+    setSelectedCard(last.id);
+    requestAnimationFrame(() => {
+      document.getElementById(cardElementId(last.id))?.focus({ preventScroll: true });
+      panToCard(transformRef.current, boardRef.current, last.id, animationTime);
+    });
   };
 
   /*
@@ -185,75 +532,192 @@ export function Board({ episode, evidence, imageUrl, state, allPinned }: BoardPr
   const latestPinned = exploring ? undefined : byId.get(state.pinned.at(-1) ?? '');
 
   return (
-    <div ref={boardRef} className={styles.board}>
-      <TransformWrapper
-        ref={transformRef}
-        minScale={BOARD.minZoom}
-        maxScale={BOARD.maxZoom}
-        fitOnInit
-        centerZoomedOut
-        limitToBounds={false}
-        doubleClick={{ disabled: true }}
-        wheel={{ disabled: true }}
-        onPanningStart={noteUserMove}
-        onPinchStart={noteUserMove}
-      >
-        <TransformComponent wrapperClass={styles.viewport}>
-          <div className={styles.surface} style={{ width: bounds.width, height: bounds.height }}>
-            {/* Cards and strings in evidence.json coordinates, moved to fit the cork. */}
-            <div className={styles.surfaceContent} style={{ left: -bounds.x, top: -bounds.y }}>
-              {cardItems.map((item) => (
-                <EvidenceCard
-                  key={item.id}
-                  item={item}
-                  revealed={pinned.has(item.id)}
-                  imageUrl={item.src ? imageUrl(item.src) : undefined}
-                  {...sizeOf(item)}
-                  pinOffset={BOARD.pinOffset}
-                  timing={reducedMotion ? null : REVEAL}
-                  onOpen={setOpenItem}
-                  onKeyboardFocus={showCard}
-                />
-              ))}
-              <StringLayer
-                width={bounds.x + bounds.width}
-                height={bounds.y + bounds.height}
-                pins={pins}
-                pinned={pinned}
-                timing={reducedMotion ? null : REVEAL}
-                connections={state.connections}
-                sag={BOARD}
-                initialConnections={initialConnections}
-              />
-            </div>
-          </div>
-        </TransformComponent>
-      </TransformWrapper>
-
-      <div className={styles.controls}>
-        <button
-          type="button"
-          onClick={() => {
-            noteUserMove();
-            void transformRef.current?.fitToView({ animationTime });
-          }}
+    /* Motion's spring animations follow the viewer's reduced-motion setting. */
+    <MotionConfig reducedMotion="user">
+      <div ref={boardRef} className={styles.board}>
+        <TransformWrapper
+          ref={transformRef}
+          disabled={openItem !== null}
+          minScale={BOARD.minZoom}
+          maxScale={BOARD.maxZoom}
+          fitOnInit
+          centerZoomedOut
+          limitToBounds={false}
+          autoAlignment={{ disabled: true }}
+          doubleClick={{ disabled: true }}
+          wheel={{ disabled: true }}
+          onPanningStart={noteUserMove}
+          onPinchStart={noteUserMove}
+          onPanningStop={keepInReach}
+          onPinchStop={keepInReach}
         >
-          Fit board
-        </button>
+          <TransformComponent wrapperClass={styles.viewport}>
+            {/* A click (not a drag) on bare cork clears what's picked out. */}
+            <div
+              className={styles.surface}
+              style={{ width: bounds.width, height: bounds.height }}
+              onPointerDown={(event) => {
+                pressStart.current = { x: event.clientX, y: event.clientY };
+              }}
+              onClick={(event) => {
+                const start = pressStart.current;
+                const target = event.target as Element;
+                const onCork =
+                  target === event.currentTarget || target.parentElement === event.currentTarget;
+                const moved =
+                  start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5;
+                if (onCork && !moved) {
+                  setSelectedString(null);
+                  setSelectedCard(null);
+                  startTabFrom(event.currentTarget, event.clientX, event.clientY);
+                }
+              }}
+            >
+              {/* Cards and strings in evidence.json coordinates, moved to fit the cork. */}
+              <div className={styles.surfaceContent} style={{ left: -bounds.x, top: -bounds.y }}>
+                {cardItems.map((item) => (
+                  <EvidenceCard
+                    key={item.id}
+                    item={item}
+                    revealed={pinned.has(item.id)}
+                    imageUrl={item.src ? imageUrl(item.src) : undefined}
+                    {...sizeOf(item)}
+                    number={allPinned.indexOf(item.id) + 1}
+                    pinOffset={BOARD.pinOffset}
+                    timing={reducedMotion ? null : REVEAL}
+                    emphasis={emphasisOf(item.id)}
+                    onPick={pickCard}
+                    onOpen={setOpenItem}
+                    onKeyboardFocus={showCard}
+                  />
+                ))}
+                {/* Where Tab carries on from after a click past the last card (see startTabFrom). */}
+                <div className={styles.cardsEnd} />
+                <StringLayer
+                  width={bounds.x + bounds.width}
+                  height={bounds.y + bounds.height}
+                  pins={pins}
+                  pinned={pinned}
+                  timing={reducedMotion ? null : REVEAL}
+                  connections={state.connections}
+                  sag={BOARD}
+                  cards={cardRects}
+                  labels={BOARD}
+                  pinColors={BOARD.pinColors}
+                  initialConnections={initialConnections}
+                  highlighted={highlighted ? new Set(highlighted.map((c) => c.cueId)) : null}
+                  numbered={
+                    card
+                      ? {
+                          card: cardRects[cardItems.findIndex((item) => item.id === card)]!,
+                          strings: numberedStrings.map(({ connection, fromStart, other }) => ({
+                            cueId: connection.cueId,
+                            fromStart,
+                            to: byId.get(other)?.title ?? other,
+                          })),
+                        }
+                      : null
+                  }
+                  labelled={selected?.cueId ?? null}
+                  followTo={followItem?.title}
+                  onStringClick={clickString}
+                  onFollow={() => followItem && selectCard(followItem)}
+                />
+              </div>
+            </div>
+          </TransformComponent>
+        </TransformWrapper>
+
+        <div className={styles.controls}>
+          <button
+            type="button"
+            onClick={() => {
+              noteUserMove();
+              void transformRef.current?.fitToView({ animationTime });
+            }}
+          >
+            Fit board
+          </button>
+          {missingImages.length > 0 && (
+            <button
+              type="button"
+              aria-pressed={showNeedsImage}
+              title="Pick out the cards that still need an image"
+              onClick={() => {
+                setSelectedString(null);
+                setSelectedCard(null);
+                setShowNeedsImage((on) => !on);
+              }}
+            >
+              Needs image ({missingImages.length})
+            </button>
+          )}
+        </div>
+
+        {cardItems.length === 0 && (
+          /* An episode that hasn't been tagged yet has nothing to pin; say so instead of bare cork. */
+          <p className={styles.emptyBoard} role="status">
+            No evidence on this board yet. This episode hasn't been tagged.
+          </p>
+        )}
+
+        {/* Screen readers announce each item as the hosts reach it. */}
+        <p className={styles.visuallyHidden} aria-live="polite">
+          {latestPinned ? `Pinned: ${latestPinned.title}` : ''}
+        </p>
+
+        <Lightbox
+          item={openItem}
+          imageUrl={openItem?.src ? imageUrl(openItem.src) : undefined}
+          reportUrl={
+            openItem
+              ? evidenceIssueUrl(config.repo, {
+                  episodeSlug: episode.slug,
+                  episodeTitle: episode.title,
+                  evidenceId: openItem.id,
+                  evidenceTitle: openItem.title,
+                  timeSec: state.t,
+                })
+              : undefined
+          }
+          strings={lightboxStrings}
+          onFollow={followString}
+          onClose={closeLightbox}
+          number={openItem ? allPinned.indexOf(openItem.id) + 1 : undefined}
+          pinnedAt={openItem ? pinTimes?.get(openItem.id) : undefined}
+          onJump={
+            onJump &&
+            ((t: number) => {
+              /* Close first, so the card can be seen turning over. */
+              closeLightbox();
+              onJump(t);
+            })
+          }
+        />
       </div>
-
-      {/* Screen readers announce each item as the hosts reach it. */}
-      <p className={styles.visuallyHidden} aria-live="polite">
-        {latestPinned ? `Pinned: ${latestPinned.title}` : ''}
-      </p>
-
-      <Lightbox
-        item={openItem}
-        imageUrl={openItem?.src ? imageUrl(openItem.src) : undefined}
-        onClose={() => setOpenItem(null)}
-      />
-    </div>
+    </MotionConfig>
   );
+}
+
+/**
+ * Where a box on screen ends up after zooming by `factor` around the middle of `area`.
+ * @param box The box, in screen pixels.
+ * @param area The area whose middle stays put.
+ * @param factor How much the zoom is multiplied by.
+ */
+function zoomedBox(box: Rect, area: Rect, factor: number): Rect {
+  const middle = { x: area.x + area.width / 2, y: area.y + area.height / 2 };
+  return {
+    x: middle.x + (box.x - middle.x) * factor,
+    y: middle.y + (box.y - middle.y) * factor,
+    width: box.width * factor,
+    height: box.height * factor,
+  };
+}
+
+/** A DOM box as a {@link Rect}. */
+function rectOf(box: DOMRect): Rect {
+  return { x: box.left, y: box.top, width: box.width, height: box.height };
 }
 
 /**

@@ -1,11 +1,27 @@
-/** Tests for pin positions, string shapes and scroll-zoom steps in geometry.ts. */
+/**
+ * Tests for pin positions, string shapes, label placement, the lightbox's string ends and
+ * scroll-zoom steps and how far the board can be panned in geometry.ts.
+ */
 import { describe, expect, it } from 'vitest';
 import {
   cardBounds,
   cardSize,
+  clockwiseFromUp,
+  labelSize,
+  lightboxStringLayout,
   nextWheelZoom,
+  panInReach,
+  overlapArea,
   pinPoint,
+  placeLabel,
+  pointOnString,
+  nextCardAfter,
+  readingOrder,
+  stringNumberSpot,
   stringShape,
+  viewBeside,
+  zoomOutToShow,
+  type LabelMetrics,
   type SagSettings,
   type WheelZoomSettings,
 } from './geometry.ts';
@@ -134,5 +150,253 @@ describe('cardBounds', () => {
 
   it('has nothing to wrap when there are no cards', () => {
     expect(cardBounds([], 50)).toBeUndefined();
+  });
+});
+
+/** Label sizes used by these tests: 10 units a character, one 20-unit line up to 200 wide. */
+const metrics: LabelMetrics = {
+  labelCharWidth: 10,
+  labelLineHeight: 20,
+  labelPaddingX: 10,
+  labelPaddingY: 5,
+  labelMaxWidth: 200,
+  labelClearance: 4,
+};
+
+describe('pointOnString', () => {
+  it('runs from one pin to the other through the sagging middle', () => {
+    const shape = stringShape({ x: 0, y: 0 }, { x: 400, y: 0 }, sag);
+    expect(pointOnString(shape, 0)).toEqual({ x: 0, y: 0 });
+    expect(pointOnString(shape, 1)).toEqual({ x: 400, y: 0 });
+    expect(pointOnString(shape, 0.5)).toEqual(shape.mid);
+  });
+});
+
+describe('labelSize', () => {
+  it('fits short labels to their text and wraps long ones', () => {
+    expect(labelSize('one county', metrics)).toEqual({ width: 120, height: 30 });
+    expect(labelSize('x'.repeat(40), metrics)).toEqual({ width: 200, height: 70 });
+  });
+});
+
+describe('placeLabel', () => {
+  const shape = stringShape({ x: 0, y: 0 }, { x: 1000, y: 0 }, sag);
+  const size = { width: 100, height: 30 };
+
+  it('uses the middle of the string when nothing is there', () => {
+    expect(placeLabel(shape, size, [], 4)).toEqual(shape.mid);
+  });
+
+  it('moves along the string to get clear of a card in the middle', () => {
+    const card = { x: 400, y: 0, width: 200, height: 200 };
+    const centre = placeLabel(shape, size, [card], 4);
+    expect(centre).not.toEqual(shape.mid);
+    const box = { x: centre.x - 54, y: centre.y - 19, width: 108, height: 38 };
+    expect(overlapArea(box, card)).toBe(0);
+  });
+
+  it('settles for the least covered spot when nothing is clear', () => {
+    const wall = { x: -100, y: -100, width: 1200, height: 400 };
+    expect(placeLabel(shape, size, [wall], 4)).toEqual(shape.mid);
+  });
+});
+
+describe('stringNumberSpot', () => {
+  /* A card 200 wide and 100 tall with its pin at (100, 10); strings run right, to x = 600. */
+  const card = { x: 0, y: 0, width: 200, height: 100 };
+  const flat: SagSettings = { stringSagRatio: 0, stringSagMin: 0, stringSagMax: 0 };
+  const shape = stringShape({ x: 100, y: 10 }, { x: 600, y: 10 }, flat);
+
+  it('puts the number on the string, the gap out from the card edge', () => {
+    const spot = stringNumberSpot(shape, true, card, [], 24, 30);
+    expect(spot.y).toBeCloseTo(10);
+    expect(spot.x).toBeGreaterThan(230);
+    expect(spot.x).toBeLessThan(240);
+  });
+
+  it('walks from whichever end the card is at', () => {
+    const reversed = stringShape({ x: 600, y: 10 }, { x: 100, y: 10 }, flat);
+    const back = stringNumberSpot(reversed, false, card, [], 24, 30);
+    const forth = stringNumberSpot(shape, true, card, [], 24, 30);
+    expect(back.x).toBeCloseTo(forth.x);
+    expect(back.y).toBeCloseTo(forth.y);
+  });
+
+  it('moves further out to stay clear of numbers already placed', () => {
+    const first = stringNumberSpot(shape, true, card, [], 24, 30);
+    const second = stringNumberSpot(shape, true, card, [first], 24, 30);
+    expect(second.x - first.x).toBeGreaterThanOrEqual(24);
+  });
+});
+
+describe('readingOrder', () => {
+  /** A 100 × 100 card at (x, y). */
+  const at = (x: number, y: number) => ({ x, y, width: 100, height: 100 });
+
+  it('reads row by row from the top, left to right within a row', () => {
+    const cards = [at(400, 300), at(0, 0), at(200, 300), at(300, 10)];
+    expect(readingOrder(cards, 50)).toEqual([1, 3, 2, 0]);
+  });
+
+  it('keeps a slightly lower card in the row it belongs to', () => {
+    /* The right card sits 40 lower than the left one: still the same row. */
+    const cards = [at(300, 40), at(0, 0), at(0, 300)];
+    expect(readingOrder(cards, 50)).toEqual([1, 0, 2]);
+  });
+
+  it('starts a new row once a card sits further down than the tolerance', () => {
+    const cards = [at(0, 0), at(300, 60)];
+    expect(readingOrder(cards, 50)).toEqual([0, 1]);
+    expect(readingOrder([at(300, 0), at(0, 60)], 50)).toEqual([0, 1]);
+  });
+});
+
+describe('nextCardAfter', () => {
+  /** Two rows of 100 × 100 cards, in reading order: three on top, two below. */
+  const cards = [
+    [0, 0],
+    [200, 20],
+    [400, 0],
+    [0, 300],
+    [200, 300],
+  ].map(([x, y]) => ({ x: x!, y: y!, width: 100, height: 100 }));
+  const next = (x: number, y: number) => nextCardAfter(cards, { x, y }, 50);
+
+  it('is the card to the right, between two cards', () => {
+    expect(next(150, 50)).toBe(1);
+    expect(next(350, 50)).toBe(2);
+    expect(next(150, 350)).toBe(4);
+  });
+
+  it('is the first card of the next row, past the end of a row or between rows', () => {
+    expect(next(550, 50)).toBe(3);
+    expect(next(450, 200)).toBe(3);
+  });
+
+  it('is the first card above them all, and none after the last', () => {
+    expect(next(450, -20)).toBe(0);
+    expect(next(350, 350)).toBe(5);
+    expect(next(0, 450)).toBe(5);
+    expect(nextCardAfter([], { x: 0, y: 0 }, 50)).toBe(0);
+  });
+});
+
+describe('viewBeside', () => {
+  const view = { x: 0, y: 0, width: 1400, height: 800 };
+
+  it('keeps the whole view when nothing covers it', () => {
+    expect(viewBeside(view, { x: 1500, y: 0, width: 100, height: 100 })).toEqual(view);
+  });
+
+  it('takes the biggest strip beside a player docked in the corner', () => {
+    /* Left of it: 1000 × 800; above it: 1400 × 500. */
+    expect(viewBeside(view, { x: 1000, y: 500, width: 380, height: 280 })).toEqual({
+      x: 0,
+      y: 0,
+      width: 1000,
+      height: 800,
+    });
+  });
+});
+
+describe('zoomOutToShow', () => {
+  /* A 1000 × 800 view; its middle is (500, 400), and 20 px is kept from each edge. */
+  const view = { x: 0, y: 0, width: 1000, height: 800 };
+
+  it('keeps the zoom when the box is already in view', () => {
+    expect(zoomOutToShow(view, { x: 100, y: 100, width: 200, height: 40 }, 20)).toBe(1);
+  });
+
+  it('zooms out just enough to bring the box in from the right', () => {
+    /* The box's right edge is 980 px right of the middle; only 480 px fit. */
+    const factor = zoomOutToShow(view, { x: 1300, y: 380, width: 180, height: 40 }, 20);
+    expect(factor).toBeCloseTo(480 / 980);
+  });
+
+  it('uses whichever side needs the most room', () => {
+    /* Above: 520 px out, 380 fit; left: 200 px out, 480 fit. */
+    const factor = zoomOutToShow(view, { x: 300, y: -120, width: 100, height: 40 }, 20);
+    expect(factor).toBeCloseTo(380 / 520);
+  });
+});
+
+describe('lightboxStringLayout', () => {
+  const viewport = { width: 1000, height: 800 };
+  const panel = { width: 400, height: 300 };
+  const settings = { tagMargin: { x: 100, y: 40 }, tagAt: 0.5, minGap: 40 };
+
+  it('runs each string to the screen edge, with its tag partway out from the panel', () => {
+    const [right, up] = lightboxStringLayout(
+      [
+        { x: 10, y: 0 },
+        { x: 0, y: -3 },
+      ],
+      viewport,
+      panel,
+      settings,
+      [],
+    );
+    /* Right: the panel's edge is at 700, the screen's at 1000, so the tag is at 850. */
+    expect(right).toEqual({ end: { x: 1000, y: 400 }, tag: { x: 850, y: 400 } });
+    /* Up: the panel's edge is at 250, the screen's at 0, so the tag is at 125. */
+    expect(up!.end.y).toBeCloseTo(0);
+    expect(up!.tag.x).toBeCloseTo(500);
+    expect(up!.tag.y).toBeCloseTo(125);
+  });
+
+  it('keeps tags inside the margins', () => {
+    const [place] = lightboxStringLayout(
+      [{ x: 1, y: 0 }],
+      viewport,
+      panel,
+      {
+        ...settings,
+        tagAt: 1,
+      },
+      [],
+    );
+    expect(place!.tag.x).toBe(900);
+  });
+
+  it('turns crowded tags apart until their boxes do not overlap', () => {
+    const size = { width: 160, height: 34 };
+    const places = lightboxStringLayout(
+      [
+        { x: 0, y: 1 },
+        { x: 0.1, y: 1 },
+      ],
+      viewport,
+      panel,
+      settings,
+      [size, size],
+    );
+    const [a, b] = places.map((p) => p.tag);
+    const apartX = Math.abs(a!.x - b!.x) >= size.width + settings.minGap;
+    const apartY = Math.abs(a!.y - b!.y) >= size.height + settings.minGap;
+    expect(apartX || apartY).toBe(true);
+  });
+});
+
+describe('clockwiseFromUp', () => {
+  it('orders directions like a clock face, starting at 12', () => {
+    const up = clockwiseFromUp({ x: 0, y: -1 });
+    const right = clockwiseFromUp({ x: 1, y: 0 });
+    const down = clockwiseFromUp({ x: 0, y: 1 });
+    const left = clockwiseFromUp({ x: -1, y: 0 });
+    expect(up).toBe(0);
+    expect(up < right && right < down && down < left).toBe(true);
+  });
+});
+
+describe('panInReach', () => {
+  it('lets any point on the board reach the middle of the screen', () => {
+    /* A 2000 px board in a 1000 px window: its edges may come in as far as x = 500. */
+    expect(panInReach(400, 2000, 1000)).toBe(400);
+    expect(panInReach(-1400, 2000, 1000)).toBe(-1400);
+  });
+
+  it('stops the board going further than that', () => {
+    expect(panInReach(800, 2000, 1000)).toBe(500);
+    expect(panInReach(-1800, 2000, 1000)).toBe(-1500);
   });
 });

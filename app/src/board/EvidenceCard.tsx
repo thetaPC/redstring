@@ -6,20 +6,30 @@
  * is and how big it is (spoiler-safe). It is hidden from screen readers and can't be
  * focused, since there is nothing to read or open yet.
  *
- * Face up: images (photos, documents, maps, clippings, locations) look like Polaroids;
- * notes look like typed index cards; people look like case-file tags. Face-up cards are
- * buttons: they can be reached with Tab and opened with Enter, Space or a click.
+ * Face up: photos, maps and locations look like Polaroids, unless the picture is an object
+ * in its own right (a postcard, say: `photoStyle: "plain"`), which is pinned up as it is with
+ * its title on a sticky note stuck to it. Documents are typed on plain paper, clippings on
+ * newsprint; notes are handwritten sticky notes; people are typed index cards. Face-up cards are buttons: they can be reached with Tab and picked with
+ * Enter, Space or a click. Picking a card picks out its strings; picking it again (or its
+ * "O" key cap on its bottom-right corner, or pressing O) opens the lightbox. A picked or
+ * focused card gets a sticky page flag with its number: the order items come up in.
  *
  * When an item is pinned while the board is open, its card turns over in 3D (see reveal.ts
- * for the whole sequence, including the pin being pulled out first). Every card hangs from a pushpin near its top edge (drawn by
- * {@link StringLayer}) and is tilted around it.
+ * for the whole sequence, including the pin being pulled out first). Every card hangs from
+ * a pushpin near its top edge (drawn by {@link StringLayer}) and is tilted around it.
  */
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
+import { animate } from 'motion';
+import { motion } from 'motion/react';
 import type { Evidence } from '../data/types.generated.ts';
+import { needsImage } from '../data/evidence.ts';
+import { ImagePlaceholder } from './ImagePlaceholder.tsx';
+import { pickFor } from './variety.ts';
+import config from '../../../redstring.config.json';
 import styles from './board.module.css';
 import { cardElementId } from './ids.ts';
-import { FLIP_FROM_EDGE, FLIP_TO_EDGE, type RevealTiming } from './reveal.ts';
+import { FLIP_FROM_EDGE, FLIP_TO_EDGE, SPRING_BOUNCE, type RevealTiming } from './reveal.ts';
 
 /** Props for {@link EvidenceCard}. */
 export interface EvidenceCardProps {
@@ -33,22 +43,53 @@ export interface EvidenceCardProps {
   width: number;
   /** Card height in board units: the item's own height or its type's default. */
   height: number;
+  /**
+   * The item's number: its place in the order the episode brings items up, from 1. Shown on
+   * the card's page flag while it's picked or focused.
+   */
+  number: number;
   /** Distance from the card's top edge to its pin, from the config. */
   pinOffset: number;
   /** How long each step of the reveal takes. `null` turns over instantly (reduced motion). */
   timing: RevealTiming | null;
+  /**
+   * How the card stands out while something is picked out: `selected` (the card the viewer
+   * picked: a numbered page flag and the "O" key cap), `linked` (joined to what's picked: a glow), `faded`,
+   * or `undefined` when nothing is picked out.
+   */
+  emphasis?: CardEmphasis;
   /** Called when a face-up card is clicked or activated with the keyboard. */
+  onPick: (item: Evidence) => void;
+  /** Called when the selected card's "O" key cap is clicked. */
   onOpen: (item: Evidence) => void;
-  /** Called when a face-up card gets keyboard focus, so the board can bring it into view. */
+  /** Called when a face-up card gets keyboard focus, so the board can pick it and bring it into view. */
   onKeyboardFocus: (item: Evidence) => void;
 }
 
-/** Card styles by evidence type. Types not listed here use the Polaroid style. */
+/** How a card stands out while something on the board is picked out. */
+export type CardEmphasis = 'selected' | 'linked' | 'faded';
+
+/** Card styles by evidence type. Types not listed here are pictures (see {@link pictureStyle}). */
 const VARIANT: Partial<Record<Evidence['type'], string>> = {
   note: styles.noteCard,
   person: styles.personCard,
-  document: styles.paperCard,
-  clipping: styles.paperCard,
+  document: `${styles.paperCard} ${styles.documentCard}`,
+  clipping: `${styles.paperCard} ${styles.clippingCard}`,
+};
+
+/**
+ * The style of a picture card (photo, map or location): a Polaroid, or the picture alone
+ * with a sticky note for its title.
+ */
+function pictureStyle(item: Evidence): string | undefined {
+  return item.photoStyle === 'plain' ? styles.plainCard : styles.photoCard;
+}
+
+/** Class for each emphasis. */
+const EMPHASIS: Record<CardEmphasis, string | undefined> = {
+  selected: `${styles.linked} ${styles.selectedCard}`,
+  linked: styles.linked,
+  faded: styles.faded,
 };
 
 /** One card, positioned and tilted from its `board` placement. */
@@ -68,42 +109,52 @@ export function EvidenceCard(props: EvidenceCardProps) {
   }
   const faceUp = revealed && !turning;
   const flipperRef = useRef<HTMLDivElement>(null);
+  const hintId = useId();
+  const flagId = useId();
+  const selected = props.emphasis === 'selected' && faceUp;
 
   useLayoutEffect(() => {
     const flipper = flipperRef.current;
     if (!turning || !timing || !flipper) return;
-    const half = timing.flipMs / 2;
+    const half = timing.flipMs / 2000;
     /* Wait for the pin to come out, then turn to edge-on, still showing the back. */
-    const toEdge = flipper.animate(FLIP_TO_EDGE, {
+    const toEdge = animate(flipper, FLIP_TO_EDGE, {
       duration: half,
-      delay: timing.pinOutMs,
-      easing: 'ease-in',
-      fill: 'forwards',
+      delay: timing.pinOutMs / 1000,
+      ease: 'easeIn',
     });
+    let stopped = false;
     let atEdge = false;
     toEdge.finished
       .then(() => {
+        if (stopped) return;
         atEdge = true;
-        /* Turn the rest of the way, swapping to the face while edge-on (invisible). */
-        flipper
-          .animate(FLIP_FROM_EDGE, { duration: half, easing: 'ease-out' })
-          .finished.catch(() => {
-            /* Cancelled when the card is removed; nothing to do. */
-          });
-        toEdge.cancel();
+        /*
+         * Swing the rest of the way on a spring, so the card settles with a small wobble.
+         * The face goes in while the card is edge-on, where it can't be seen.
+         */
+        animate(flipper, FLIP_FROM_EDGE, {
+          type: 'spring',
+          bounce: SPRING_BOUNCE.card,
+          duration: half * 2,
+        });
         flushSync(() => setTurning(false));
       })
       .catch(() => {
-        /* Cancelled: the card was removed or time jumped back. Nothing to do. */
+        /* Stopped: the card was removed or time jumped back. Nothing to do. */
       });
     return () => {
-      if (!atEdge) toEdge.cancel();
+      if (atEdge) return;
+      stopped = true;
+      toEdge.stop();
     };
   }, [turning, timing]);
 
   return (
     <div
-      className={styles.cardSlot}
+      className={
+        props.emphasis ? `${styles.cardSlot} ${EMPHASIS[props.emphasis]}` : styles.cardSlot
+      }
       data-testid={revealed ? undefined : 'hidden-card'}
       aria-hidden={revealed ? undefined : true}
       style={{
@@ -122,7 +173,9 @@ export function EvidenceCard(props: EvidenceCardProps) {
           <CardFront
             item={item}
             imageUrl={imageUrl}
-            onOpen={props.onOpen}
+            describedBy={selected ? `${flagId} ${hintId}` : flagId}
+            selected={selected}
+            onPick={props.onPick}
             onKeyboardFocus={props.onKeyboardFocus}
           />
         ) : (
@@ -131,7 +184,63 @@ export function EvidenceCard(props: EvidenceCardProps) {
           </div>
         )}
       </div>
+      {/* Only once face up: the number says where in the episode the item is. */}
+      {faceUp && (
+        <span id={flagId} className={styles.flag} aria-hidden="true">
+          {/* Read out with the card (it's the card's description), so it says what it is. */}
+          <span className={styles.visuallyHidden}>Evidence number </span>
+          <span className={styles.flagNumber}>{props.number}</span>
+        </span>
+      )}
+      {selected && <OpenHint id={hintId} item={item} onOpen={props.onOpen} />}
     </div>
+  );
+}
+
+/** Props for {@link OpenHint}. */
+interface OpenHintProps {
+  /** Element ID, so the card can point screen readers at it. */
+  id: string;
+  /** The selected item. */
+  item: Evidence;
+  /** Opens the lightbox. */
+  onOpen: (item: Evidence) => void;
+}
+
+/** True for a picture shown plain, with its title on a sticky note (see {@link pictureStyle}). */
+function hasStickyNote(item: Evidence): boolean {
+  return !VARIANT[item.type] && item.photoStyle === 'plain';
+}
+
+/**
+ * The key cap on a selected card's bottom-right corner: "O", the key that opens it (touch screens, with
+ * no keys, show "Open" instead). On a plain picture it sits on the corner of the sticky
+ * note instead, so it goes with the title. It pops in on a spring and can be clicked. Keyboard users
+ * press O, or Enter on the card again, so it isn't a Tab stop.
+ */
+function OpenHint({ id, item, onOpen }: OpenHintProps) {
+  return (
+    <motion.button
+      type="button"
+      id={id}
+      className={
+        hasStickyNote(item) ? `${styles.openHint} ${styles.openHintOnNote}` : styles.openHint
+      }
+      tabIndex={-1}
+      aria-label={`Open ${item.title}`}
+      aria-keyshortcuts="O"
+      initial={{ opacity: 0, scale: 0.6 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ type: 'spring', bounce: 0.4, duration: 0.35 }}
+      onClick={() => onOpen(item)}
+    >
+      <kbd className={styles.hintKey} aria-hidden="true">
+        O
+      </kbd>
+      <span className={styles.hintWord} aria-hidden="true">
+        Open
+      </span>
+    </motion.button>
   );
 }
 
@@ -141,33 +250,58 @@ interface CardFrontProps {
   item: Evidence;
   /** URL of the item's image, or `undefined` for cards without one. */
   imageUrl: string | undefined;
+  /**
+   * IDs of what screen readers add after the title: the flag's number and, while the card
+   * is selected, the "O" key cap.
+   */
+  describedBy: string;
+  /** True while the card is picked. */
+  selected: boolean;
   /** Called when the card is clicked or activated with the keyboard. */
-  onOpen: (item: Evidence) => void;
+  onPick: (item: Evidence) => void;
   /** Called when the card gets keyboard focus. */
   onKeyboardFocus: (item: Evidence) => void;
 }
 
 /** The face of a card: a button showing the item's image or text. */
-function CardFront({ item, imageUrl, onOpen, onKeyboardFocus }: CardFrontProps) {
-  const className = [styles.face, styles.card, VARIANT[item.type] ?? styles.photoCard]
+function CardFront(props: CardFrontProps) {
+  const { item, imageUrl, describedBy, selected, onPick, onKeyboardFocus } = props;
+  const className = [styles.face, styles.card, VARIANT[item.type] ?? pictureStyle(item)]
     .filter(Boolean)
     .join(' ');
+  /* Plain pictures carry their title on a sticky note instead of a Polaroid's edge. */
+  const onStickyNote = hasStickyNote(item);
+  const noteColor = { '--note-color': pickFor(item.id, config.board.stickyNoteColors) };
 
   return (
     <button
       type="button"
       id={cardElementId(item.id)}
       className={className}
-      aria-label={item.title}
-      onClick={() => onOpen(item)}
+      aria-label={needsImage(item) ? `${item.title} (needs an image)` : item.title}
+      aria-describedby={describedBy}
+      aria-keyshortcuts={selected ? 'O' : undefined}
+      style={item.type === 'note' || onStickyNote ? (noteColor as CSSProperties) : undefined}
+      onClick={(event) => {
+        /*
+         * Some browsers don't focus a button when it's clicked, which would leave the flag
+         * on the card that had it before. Focusing it moves the flag here.
+         */
+        event.currentTarget.focus({ preventScroll: true });
+        onPick(item);
+      }}
       onFocus={(event) => {
         /* Only for keyboard focus: clicking a card already shows it. */
         if (matchesFocusVisible(event.currentTarget)) onKeyboardFocus(item);
       }}
     >
       {imageUrl && <img className={styles.cardImage} src={imageUrl} alt={item.alt ?? ''} />}
-      <span className={styles.cardTitle}>{item.title}</span>
-      {!imageUrl && item.caption && <span className={styles.cardCaption}>{item.caption}</span>}
+      {/* Drafted items whose image hasn't been found yet keep its place with a placeholder. */}
+      {needsImage(item) && <ImagePlaceholder type={item.type} />}
+      <span className={onStickyNote ? styles.stickyTitle : styles.cardTitle}>{item.title}</span>
+      {!imageUrl && !needsImage(item) && item.caption && (
+        <span className={styles.cardCaption}>{item.caption}</span>
+      )}
     </button>
   );
 }

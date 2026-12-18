@@ -403,6 +403,32 @@ describe('checkEpisode', () => {
       expect(anyMatch(warnings, /already connected/)).toBe(true);
     });
   });
+
+  it('warns about day-first dates in titles, captions and labels', () => {
+    const { errors, warnings } = run({
+      evidence: (e) =>
+        e.map((item, i) =>
+          i === 0
+            ? { ...item, caption: 'Found on 19 January 2010.' }
+            : { ...item, title: '2 May 2001' },
+        ),
+      cues: (c) =>
+        c.map((cue) =>
+          cue.action === 'connect' ? { ...cue, label: 'same day: 1 July 1999' } : cue,
+        ),
+    });
+    expect(errors).toEqual([]);
+    expect(anyMatch(warnings, /evidence.json.*"19 January 2010" month first/)).toBe(true);
+    expect(anyMatch(warnings, /evidence.json.*"2 May 2001" month first/)).toBe(true);
+    expect(anyMatch(warnings, /cues.json.*"1 July 1999" month first/)).toBe(true);
+  });
+
+  it('accepts month-first dates', () => {
+    const { warnings } = run({
+      evidence: (e) => e.map((item) => ({ ...item, caption: 'January 19, 2010: found.' })),
+    });
+    expect(anyMatch(warnings, /month first/)).toBe(false);
+  });
 });
 
 describe('episodes in the repo', async () => {

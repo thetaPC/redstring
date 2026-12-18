@@ -90,9 +90,20 @@ describe('episode page', () => {
     expect(screen.queryByRole('complementary', { name: 'Episode player' })).toBeNull();
   });
 
-  it('shows the whole board, off at first, until the timeline is used', async () => {
+  it('starts with keyboard hints off, and turns them on from Settings', async () => {
     renderAt(`/episodes/${sample.episode.slug}`);
-    const box = screen.getByRole('checkbox', { name: 'Show whole board' });
+    const page = screen.getByRole('main').parentElement!;
+    expect(page).toHaveAttribute('data-key-hints', 'off');
+    /* The panel is a popover, so it's in the page but hidden until opened. */
+    const box = screen.getByRole('checkbox', { name: 'Show keyboard hints', hidden: true });
+    await userEvent.setup().click(box);
+    expect(page).toHaveAttribute('data-key-hints', 'on');
+    window.localStorage.clear();
+  });
+
+  it('shows the whole board from Settings, off at first', async () => {
+    renderAt(`/episodes/${sample.episode.slug}`);
+    const box = screen.getByRole('checkbox', { name: 'Show whole board', hidden: true });
     expect(box).not.toBeChecked();
     await userEvent.setup().click(box);
     expect(box).toBeChecked();
