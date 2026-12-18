@@ -14,6 +14,8 @@ export default defineConfig({
   root: 'app',
   /** GitHub Pages serves the site from `/<repo>/`; the deploy workflow sets `BASE_PATH`. */
   base: process.env.BASE_PATH ?? '/',
+  /** Where Vite keeps prepared dependencies. The end-to-end tests' server sets its own place. */
+  cacheDir: process.env.VITE_CACHE_DIR,
   /** React support: JSX and fast refresh in the dev server. */
   plugins: [react()],
   /** Let the dev server read files outside `app/`, so it can load `episodes/`. */

@@ -1,0 +1,44 @@
+# Runs the end-to-end tests (tests/e2e/) in Chromium, Firefox and WebKit. Separate
+# from validate, so that check stays quick and it's clear which kind of test
+# failed.
+name: e2e
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    # macOS, because Playwright's WebKit is closest to the real Safari there
+    # (including how its Tab key skips buttons).
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Download the browsers
+        run: npx playwright install chromium firefox webkit
+
+      - name: End-to-end tests
+        run: npm run test:e2e
+
+      # Kept even when the job passes: a flaky test (failed, then passed on its
+      # retry) doesn't fail the job, and the report has the trace of its retry.
+      - name: Keep the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report
+          path: tests/e2e/report
+          retention-days: 7
