@@ -1,0 +1,91 @@
+{
+  "$comment": "Text for the card images (npm run cards -- lake-city-quiet-pills): typed sheets for the site's notes, and a clipping. Short quotes as read on the episode, or our own summary.",
+  "cards": [
+    {
+      "id": "quiet-pills-site",
+      "from": "LakeCityQuietPills.com",
+      "heading": "LakeCityQuietPills.com",
+      "body": [
+        "\"old guy's image host\"",
+        "Online from June 2008. Linked again and again by Religion of Peace on Reddit.",
+        "Offline since 2010."
+      ],
+      "alt": "Typed sheet of paper headed LakeCityQuietPills.com, quoting the site's tagline \"old guy's image host\""
+    },
+    {
+      "id": "hidden-listings",
+      "from": "LakeCityQuietPills.com",
+      "heading": "Hidden in the page source",
+      "body": [
+        "\"immediate need 8-10 Chinese/Korean, fluent Korean dialect, accent\"",
+        "\"details after contact. 12 week. half pay. sequester on refusal.\"",
+        "\"no EU w/w\""
+      ],
+      "alt": "Typed sheet quoting job-ad-like notes hidden in the site's source code, ending \"no EU w/w\""
+    },
+    {
+      "id": "milo-death-message",
+      "from": "LakeCityQuietPills.com",
+      "heading": "Hidden note, July 17, 2009",
+      "body": [
+        "\"I'm taking his ashes back to where his farm was. Close to it anyway. There's a mall where his place was.\"",
+        "\"So hoist a few for the old man.\""
+      ],
+      "alt": "Typed sheet dated July 17, 2009, quoting the note about taking Milo's ashes back to his old farm"
+    },
+    {
+      "id": "birthday-party",
+      "from": "LakeCityQuietPills.com",
+      "heading": "Hidden note, January 12, 2010",
+      "body": [
+        "A birthday party for the old man, seven days from now: January 19.",
+        "RSVP to Shade."
+      ],
+      "alt": "Typed sheet dated January 12, 2010, inviting everyone to the old man's birthday party on January 19, RSVP to Shade"
+    },
+    {
+      "id": "marriott-rooms",
+      "from": "LakeCityQuietPills.com",
+      "heading": "Hidden note, January 18, 2010",
+      "body": [
+        "\"We've got 38 rooms in the Marriott on 46.\"",
+        "\"Shade has the key cards for locals. You pick them up at the party.\"",
+        "\"Keep the room service under 500 and the phones are not secure.\""
+      ],
+      "alt": "Typed sheet dated January 18, 2010, quoting the note about 38 Marriott rooms and that the phones are not secure"
+    },
+    {
+      "id": "party-bills",
+      "from": "LakeCityQuietPills.com",
+      "heading": "Hidden note, February 2, 2010",
+      "body": [
+        "The final bill: hotel, limo, bus, bar, food, dancers, tips, expenses, \"med supplies\".",
+        "Total: $94,080.",
+        "It ends by saying Fat Tommy and Stu are okay, and that everyone did Milo proud."
+      ],
+      "alt": "Typed sheet dated February 2, 2010, listing the party bill's items and the total of $94,080"
+    },
+    {
+      "id": "dubai-killing",
+      "style": "clipping",
+      "dateline": "Dubai, January 2010",
+      "heading": "Hamas commander found dead in Dubai hotel",
+      "body": [
+        "Mahmoud al-Mabhouh, a co-founder of Hamas's military wing, was killed in his room at the Al Bustan Rotana hotel on January 19, 2010.",
+        "Dubai police later put together hotel and airport camera footage that followed a team of suspects, most of them travelling on forged or stolen European passports."
+      ],
+      "alt": "Newspaper-style clipping headlined \"Hamas commander found dead in Dubai hotel\", dated January 2010"
+    },
+    {
+      "id": "mossad-claim",
+      "style": "clipping",
+      "dateline": "Dubai, February 2010",
+      "heading": "Dubai police chief blames Mossad for hotel killing",
+      "body": [
+        "Dubai's police chief said he was \"99 percent, if not 100 percent\" sure that Israel's intelligence agency, Mossad, was behind the killing of Mahmoud al-Mabhouh.",
+        "Israel said there was no proof it was involved, and has never confirmed or denied it."
+      ],
+      "alt": "Newspaper-style clipping headlined \"Dubai police chief blames Mossad for hotel killing\", dated February 2010"
+    }
+  ]
+}

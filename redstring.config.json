@@ -33,10 +33,34 @@
       "person": { "width": 170, "height": 200 }
     },
     "pinOffset": 14,
+    "pinColors": [
+      { "head": "#e53935", "side": "#8e1b1b" },
+      { "head": "#1e88e5", "side": "#0d4a86" },
+      { "head": "#fdd835", "side": "#a68a0a" },
+      { "head": "#43a047", "side": "#1f5d22" },
+      { "head": "#fb8c00", "side": "#9a5200" },
+      { "head": "#8e24aa", "side": "#4f1260" }
+    ],
+    "stickyNoteColors": ["#fff176", "#f8bbd0", "#c5e1a5", "#b3e5fc", "#ffcc80"],
     "pinOutMs": 250,
     "flipMs": 700,
     "pinInMs": 250,
     "boardPadding": 70,
+    "readingRowTolerance": 120,
+    "labelCharWidth": 9.5,
+    "labelLineHeight": 18,
+    "labelPaddingX": 9,
+    "labelPaddingY": 5,
+    "labelMaxWidth": 260,
+    "labelClearance": 6,
+    "labelViewMargin": 24,
+    "stringNumberGap": 56,
+    "stringNumberRoom": 26,
+    "lightboxTagMargin": { "x": 130, "y": 44 },
+    "lightboxTagAt": 0.45,
+    "lightboxTagGap": 10,
+    "lightboxTagCharWidth": 7.8,
+    "lightboxTagMaxWidth": 220,
     "stringSagRatio": 0.12,
     "stringSagMin": 24,
     "stringSagMax": 140,
@@ -54,9 +78,34 @@
   "cues": {
     "connectLabelMaxLength": 60
   },
+  "typedCards": {
+    "$comment": "The card tool (npm run cards) draws documents as typed sheets of paper. The board shows them cropped to the card; the lightbox shows them whole.",
+    "widthPx": 900,
+    "heightPx": 1000,
+    "marginPx": 70,
+    "fontSizePx": 40,
+    "lineHeight": 1.45,
+    "charWidthEm": 0.6,
+    "webpQuality": 80
+  },
+  "maps": {
+    "$comment": "The map tool (npm run map) makes still maps for location cards from OpenStreetMap tiles, a few at a time, following https://operations.osmfoundation.org/policies/tiles/.",
+    "tileUrl": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    "widthPx": 900,
+    "heightPx": 1000,
+    "maxTiles": 30,
+    "webpQuality": 80
+  },
+  "repo": {
+    "url": "https://github.com/thetaPC/redstring",
+    "$comment": "Where listeners report problems. The lightbox links to a new issue using this form (.github/ISSUE_TEMPLATE/).",
+    "newIssueUrl": "https://github.com/thetaPC/redstring/issues/new",
+    "evidenceIssueTemplate": "evidence-problem.yml"
+  },
   "player": {
     "clockSampleHz": 4,
     "durationToleranceSec": 2,
+    "jumpLeadSec": 5,
     "seekDetectSec": 2,
     "spotifyEmbedHeight": 152,
     "focusIdleSec": 10,

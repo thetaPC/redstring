@@ -1,1 +1,420 @@
-[]
+[
+  {
+    "id": "religion-of-peace",
+    "type": "person",
+    "title": "Religion of Peace",
+    "caption": "A Reddit moderator who said he was in his late seventies and had landed on D-Day. His last post was on July 17, 2009.",
+    "board": {
+      "x": 80,
+      "y": 90,
+      "rotate": -3
+    },
+    "tags": [
+      "people"
+    ]
+  },
+  {
+    "id": "quiet-pills-site",
+    "type": "document",
+    "title": "LakeCityQuietPills.com",
+    "caption": "The image host Religion of Peace kept linking to. It called itself \"old guy's image host\" and went up in June 2008. It has been offline since 2010.",
+    "alt": "Typed sheet of paper headed LakeCityQuietPills.com, quoting the site's tagline \"old guy's image host\"",
+    "src": "img/quiet-pills-site.webp",
+    "credit": "redstring contributors (retyped from the episode)",
+    "license": "CC-BY-4.0",
+    "sourceUrl": "https://github.com/thetaPC/redstring/blob/main/episodes/lake-city-quiet-pills/typed-cards.json",
+    "board": {
+      "x": 450,
+      "y": 80,
+      "rotate": 2
+    },
+    "tags": [
+      "site"
+    ]
+  },
+  {
+    "id": "lake-city-iowa",
+    "type": "location",
+    "title": "Lake City, Iowa",
+    "caption": "A small town in Iowa, and the likely source of the site's name.",
+    "alt": "Black-and-white photo of a concrete rainbow arch bridge over a shallow river",
+    "src": "img/lake-city-rainbow-bridge.webp",
+    "credit": "Joe Elliott, Historic American Engineering Record (1995)",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lake_City_Rainbow_Bridge.jpg",
+    "board": {
+      "x": 800,
+      "y": 100,
+      "rotate": -1
+    },
+    "tags": [
+      "places"
+    ]
+  },
+  {
+    "id": "ammo-plant",
+    "type": "location",
+    "title": "Lake City Army Ammunition Plant",
+    "caption": "The biggest maker of small-arms ammunition for the US military, in Missouri. One theory says \"quiet pills\" means bullets made here.",
+    "alt": "Street map of Independence, Missouri, with a red pin on the Lake City Army Ammunition Plant",
+    "src": "img/ammo-plant.webp",
+    "credit": "© OpenStreetMap contributors",
+    "license": "ODbL-1.0",
+    "sourceUrl": "https://www.openstreetmap.org/?mlat=39.0973446&mlon=-94.2477448#map=13/39.0973446/-94.2477448",
+    "board": {
+      "x": 1170,
+      "y": 80,
+      "rotate": 3
+    },
+    "tags": [
+      "places",
+      "theory"
+    ]
+  },
+  {
+    "id": "payoneer-cards",
+    "type": "note",
+    "title": "Payoneer prepaid cards",
+    "caption": "Some of the suspects paid with Payoneer prepaid cards. People online guessed at links to Israeli intelligence, but nothing was ever proven.",
+    "board": {
+      "x": 1520,
+      "y": 110,
+      "rotate": -2
+    },
+    "tags": [
+      "dubai"
+    ]
+  },
+  {
+    "id": "mossad-claim",
+    "type": "clipping",
+    "title": "Dubai police blame Mossad",
+    "caption": "In February 2010, Dubai's police chief said Israel's intelligence agency was most likely behind the killing. Israel never confirmed it.",
+    "alt": "Newspaper-style clipping headlined \"Dubai police chief blames Mossad for hotel killing\", dated February 2010",
+    "src": "img/mossad-claim.webp",
+    "credit": "redstring contributors (written from the episode)",
+    "license": "CC-BY-4.0",
+    "sourceUrl": "https://github.com/thetaPC/redstring/blob/main/episodes/lake-city-quiet-pills/typed-cards.json",
+    "board": {
+      "x": 1880,
+      "y": 80,
+      "rotate": 1
+    },
+    "tags": [
+      "dubai"
+    ]
+  },
+  {
+    "id": "milo",
+    "type": "person",
+    "title": "Milo",
+    "caption": "Religion of Peace's real name, according to 2-6. He died in July 2009 and left his belongings to veterans' charities.",
+    "board": {
+      "x": 90,
+      "y": 480,
+      "rotate": 2
+    },
+    "tags": [
+      "people"
+    ]
+  },
+  {
+    "id": "two-six",
+    "type": "person",
+    "title": "2-6",
+    "caption": "Joined Reddit the day Religion of Peace went quiet, then posted that he had died. He seemed to know him in person.",
+    "board": {
+      "x": 440,
+      "y": 500,
+      "rotate": -3
+    },
+    "tags": [
+      "people"
+    ]
+  },
+  {
+    "id": "hidden-listings",
+    "type": "document",
+    "title": "Job ads hidden in the site's code",
+    "caption": "Notes hidden in the site's source code that read like job ads: the languages needed, how long the job lasts, and \"no EU w/w\".",
+    "alt": "Typed sheet quoting job-ad-like notes hidden in the site's source code, ending \"no EU w/w\"",
+    "src": "img/hidden-listings.webp",
+    "credit": "redstring contributors (retyped from the episode)",
+    "license": "CC-BY-4.0",
+    "sourceUrl": "https://github.com/thetaPC/redstring/blob/main/episodes/lake-city-quiet-pills/typed-cards.json",
+    "board": {
+      "x": 800,
+      "y": 480,
+      "rotate": 1
+    },
+    "tags": [
+      "site"
+    ]
+  },
+  {
+    "id": "shade",
+    "type": "person",
+    "title": "Shade",
+    "caption": "Keeps the calendar and the \"file dump\". Later sends out the checks and takes the RSVPs for the party.",
+    "board": {
+      "x": 1170,
+      "y": 500,
+      "rotate": -2
+    },
+    "tags": [
+      "people"
+    ]
+  },
+  {
+    "id": "dubai-killing",
+    "type": "clipping",
+    "title": "Assassination in Dubai",
+    "caption": "On January 19, 2010, Mahmoud al-Mabhouh, a co-founder of Hamas's military wing, was killed in his Dubai hotel room.",
+    "alt": "Newspaper-style clipping headlined \"Hamas commander found dead in Dubai hotel\", dated January 2010",
+    "src": "img/dubai-killing.webp",
+    "credit": "redstring contributors (written from the episode)",
+    "license": "CC-BY-4.0",
+    "sourceUrl": "https://github.com/thetaPC/redstring/blob/main/episodes/lake-city-quiet-pills/typed-cards.json",
+    "board": {
+      "x": 1520,
+      "y": 480,
+      "rotate": 3
+    },
+    "tags": [
+      "dubai"
+    ]
+  },
+  {
+    "id": "suspects",
+    "type": "note",
+    "title": "29 suspects",
+    "caption": "Hotel cameras tracked 29 people, and 26 of them used forged or stolen European passports. No one has been convicted.",
+    "board": {
+      "x": 1880,
+      "y": 500,
+      "rotate": -1
+    },
+    "tags": [
+      "dubai"
+    ]
+  },
+  {
+    "id": "milo-death-message",
+    "type": "document",
+    "title": "\"Old Milo died yesterday\"",
+    "caption": "A hidden note from July 17, 2009 announcing Milo's death. His ashes would go near his old farm, where a mall stands now.",
+    "alt": "Typed sheet dated July 17, 2009, quoting the note about taking Milo's ashes back to his old farm",
+    "src": "img/milo-death-message.webp",
+    "credit": "redstring contributors (retyped from the episode)",
+    "license": "CC-BY-4.0",
+    "sourceUrl": "https://github.com/thetaPC/redstring/blob/main/episodes/lake-city-quiet-pills/typed-cards.json",
+    "board": {
+      "x": 80,
+      "y": 880,
+      "rotate": -2
+    },
+    "tags": [
+      "site"
+    ]
+  },
+  {
+    "id": "angel-2-6",
+    "type": "person",
+    "title": "Angel 2-6 (Fark)",
+    "caption": "A Fark account from October 2001, tied to the site by its email address. Its bio talks about \"lousy bastards in need of permanent rest\".",
+    "board": {
+      "x": 450,
+      "y": 880,
+      "rotate": 2
+    },
+    "tags": [
+      "people"
+    ]
+  },
+  {
+    "id": "ciphers",
+    "type": "note",
+    "title": "The notes turn into code",
+    "caption": "Once Reddit started reading the hidden notes, they turned into code. Soon after, the site went offline.",
+    "board": {
+      "x": 800,
+      "y": 900,
+      "rotate": -1
+    },
+    "tags": [
+      "site"
+    ]
+  },
+  {
+    "id": "birthday-party",
+    "type": "document",
+    "title": "Birthday party for the old man",
+    "caption": "A hidden note from January 12, 2010 invites everyone to the old man's birthday party on the 19th. RSVPs go to Shade.",
+    "alt": "Typed sheet dated January 12, 2010, inviting everyone to the old man's birthday party on January 19, RSVP to Shade",
+    "src": "img/birthday-party.webp",
+    "credit": "redstring contributors (retyped from the episode)",
+    "license": "CC-BY-4.0",
+    "sourceUrl": "https://github.com/thetaPC/redstring/blob/main/episodes/lake-city-quiet-pills/typed-cards.json",
+    "board": {
+      "x": 1160,
+      "y": 880,
+      "rotate": 3
+    },
+    "tags": [
+      "site",
+      "party"
+    ]
+  },
+  {
+    "id": "storm-lake",
+    "type": "location",
+    "title": "Storm Lake, Iowa",
+    "caption": "Some of the suspects' credit cards were traced to this Iowa town, one county over from Lake City.",
+    "alt": "Old \"Greetings from Storm Lake, Iowa\" postcard with town scenes inside big block letters",
+    "src": "img/storm-lake-postcard.webp",
+    "credit": "Postcard by Curt Teich (1949), scan by Steve Shook",
+    "license": "CC-BY-2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Greetings_from_Storm_Lake,_Iowa_-_Large_Letter_Postcard_(7850160484).jpg",
+    "photoStyle": "plain",
+    "board": {
+      "x": 1510,
+      "y": 900,
+      "rotate": 1,
+      "width": 260,
+      "height": 165
+    },
+    "tags": [
+      "places",
+      "dubai"
+    ]
+  },
+  {
+    "id": "arrests",
+    "type": "note",
+    "title": "Arrests, no convictions",
+    "caption": "Two Palestinians were held in Jordan, and a man was arrested in Warsaw over a forged passport. Dubai later said a Western country was holding a top suspect.",
+    "board": {
+      "x": 1880,
+      "y": 890,
+      "rotate": -3
+    },
+    "tags": [
+      "dubai"
+    ]
+  },
+  {
+    "id": "ashes-holiday-inn",
+    "type": "location",
+    "title": "Where Milo's ashes went",
+    "caption": "2-6 posted the spot where he scattered the ashes as a geolocation: 39.793135, -77.204865. It points to a Holiday Inn in Gettysburg, Pennsylvania, near where Milo's farm used to be.",
+    "alt": "Street map of Gettysburg, Pennsylvania, with a red pin on the coordinates 2-6 posted",
+    "src": "img/ashes-holiday-inn.webp",
+    "credit": "© OpenStreetMap contributors",
+    "license": "ODbL-1.0",
+    "sourceUrl": "https://www.openstreetmap.org/?mlat=39.793135&mlon=-77.204865#map=16/39.793135/-77.204865",
+    "board": {
+      "x": 80,
+      "y": 1280,
+      "rotate": 2
+    },
+    "tags": [
+      "places"
+    ]
+  },
+  {
+    "id": "ironkey",
+    "type": "note",
+    "title": "Milo's destroyed IronKey",
+    "caption": "An encrypted USB drive of Milo's. A note from September 30, 2009 says it was destroyed the day he died, and that \"all is well\".",
+    "board": {
+      "x": 460,
+      "y": 1280,
+      "rotate": -2
+    },
+    "tags": [
+      "site"
+    ]
+  },
+  {
+    "id": "probate",
+    "type": "note",
+    "title": "\"Milo's will cleared probate\"",
+    "caption": "A note from November 2009 says Milo's will cleared probate and \"he's loaded\". Anyone sent out between 2005 and 2009 gets a check.",
+    "board": {
+      "x": 800,
+      "y": 1290,
+      "rotate": 1
+    },
+    "tags": [
+      "site"
+    ]
+  },
+  {
+    "id": "marriott-rooms",
+    "type": "document",
+    "title": "38 rooms at the Marriott",
+    "caption": "The night before the party: 38 rooms at a Marriott, key cards from Shade, and a warning that \"the phones are not secure\".",
+    "alt": "Typed sheet dated January 18, 2010, quoting the note about 38 Marriott rooms and that the phones are not secure",
+    "src": "img/marriott-rooms.webp",
+    "credit": "redstring contributors (retyped from the episode)",
+    "license": "CC-BY-4.0",
+    "sourceUrl": "https://github.com/thetaPC/redstring/blob/main/episodes/lake-city-quiet-pills/typed-cards.json",
+    "board": {
+      "x": 1160,
+      "y": 1280,
+      "rotate": -1
+    },
+    "tags": [
+      "site",
+      "party"
+    ]
+  },
+  {
+    "id": "party-bills",
+    "type": "document",
+    "title": "The $94,080 party bill",
+    "caption": "The final bill, posted February 2, 2010: hotel, limo, bus, bar, dancers and \"med supplies\". It ends by saying Fat Tommy and Stu are OK.",
+    "alt": "Typed sheet dated February 2, 2010, listing the party bill's items and the total of $94,080",
+    "src": "img/party-bills.webp",
+    "credit": "redstring contributors (retyped from the episode)",
+    "license": "CC-BY-4.0",
+    "sourceUrl": "https://github.com/thetaPC/redstring/blob/main/episodes/lake-city-quiet-pills/typed-cards.json",
+    "board": {
+      "x": 1530,
+      "y": 1280,
+      "rotate": 3
+    },
+    "tags": [
+      "site",
+      "party"
+    ]
+  },
+  {
+    "id": "two-six-meaning",
+    "type": "note",
+    "title": "What \"2-6\" might mean",
+    "caption": "Possibly a title rather than a name. In the Royal Navy, \"two-six, heave!\" is the call that gets a crew pulling together.",
+    "board": {
+      "x": 1880,
+      "y": 1280,
+      "rotate": -2
+    },
+    "tags": [
+      "theory"
+    ]
+  },
+  {
+    "id": "milo-title",
+    "type": "note",
+    "title": "What \"Milo\" might mean",
+    "caption": "Possibly a title rather than a name: Military Intelligence Liaison Officer.",
+    "board": {
+      "x": 2240,
+      "y": 880,
+      "rotate": 2
+    },
+    "tags": [
+      "theory"
+    ]
+  }
+]

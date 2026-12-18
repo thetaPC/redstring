@@ -27,6 +27,19 @@
     120px 60px;
 }
 
+/*
+ * Lighting over the whole view, like a photo of the board: darker towards the window's
+ * edges and corners. It stays put while the board pans underneath, and ignores the mouse.
+ */
+.board::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 55%, rgb(10 5 0 / 0.45));
+}
+
 .viewport {
   width: 100% !important;
   height: 100% !important;
@@ -37,27 +50,27 @@
   cursor: grabbing;
 }
 
-/* The cork: a light, warm base with two layers of fine specks, drawn with gradients. */
+/*
+ * The cork: an orange-brown base with coarse granules, dark and light, made from SVG noise
+ * (feTurbulence) in a tile that repeats seamlessly. Lighter in the middle, as if lit by a
+ * lamp above the board.
+ */
 .surface {
   position: relative;
   /* Room for the frame (below), so "Fit board" shows it whole. */
   margin: 24px;
-  background-color: #e3ad7c;
+  background-color: #c8834b;
   background-image:
-    radial-gradient(ellipse at 50% 30%, rgb(255 236 200 / 0.35), transparent 70%),
-    radial-gradient(circle at 20% 30%, rgb(140 85 40 / 0.35) 1px, transparent 1.5px),
-    radial-gradient(circle at 70% 60%, rgb(255 240 210 / 0.35) 1px, transparent 1.5px),
-    radial-gradient(circle at 40% 80%, rgb(120 70 30 / 0.3) 1.5px, transparent 2px);
+    radial-gradient(ellipse at 50% 35%, rgb(255 225 180 / 0.28), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='d' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.42' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.2 0 0 0 0 0.06 0 0 0 -3 1.75'/%3E%3C/filter%3E%3Cfilter id='l' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.3' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.86 0 0 0 0 0.66 0 0 0 4 -2.3'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url%28%23d%29'/%3E%3Crect width='300' height='300' filter='url%28%23l%29'/%3E%3C/svg%3E");
   background-size:
     100% 100%,
-    9px 11px,
-    13px 7px,
-    17px 19px;
-  box-shadow: inset 0 0 30px rgb(90 50 20 / 0.35);
+    300px 300px;
+  box-shadow: inset 0 0 40px rgb(70 35 10 / 0.45);
 }
 
 /*
- * The wooden frame, drawn behind the cork and 22px wider on every side, so it doesn't
+ * The dark wooden frame, drawn behind the cork and 22px wider on every side, so it doesn't
  * change where cards sit. Fine stripes give it a grain; the shadow lifts it off the wall.
  */
 .surface::before {
@@ -66,19 +79,20 @@
   inset: -22px;
   z-index: -1;
   border-radius: 4px;
-  background-color: #9a6332;
+  /* Dark walnut, so the lighter cork stands out from it. */
+  background-color: #3a2213;
   background-image:
     repeating-linear-gradient(
       90deg,
-      rgb(255 220 170 / 0.08) 0 2px,
+      rgb(255 210 160 / 0.06) 0 2px,
       transparent 2px 7px,
-      rgb(60 30 10 / 0.12) 7px 8px,
+      rgb(0 0 0 / 0.18) 7px 8px,
       transparent 8px 13px
     ),
-    linear-gradient(160deg, #b67a42, #8a5428 60%, #74441f);
+    linear-gradient(160deg, #5b3820, #3a2213 55%, #24140a);
   box-shadow:
-    inset 0 0 0 2px rgb(255 220 170 / 0.25),
-    inset 0 0 0 4px rgb(60 30 10 / 0.35),
+    inset 0 0 0 2px rgb(255 210 160 / 0.18),
+    inset 0 0 0 4px rgb(0 0 0 / 0.4),
     0 24px 60px rgb(0 0 0 / 0.6),
     0 4px 12px rgb(0 0 0 / 0.45);
 }
@@ -90,6 +104,7 @@
 
 .controls {
   position: absolute;
+  z-index: 2;
   top: 12px;
   right: 12px;
   display: flex;
@@ -106,6 +121,12 @@
   background: #fffaf0;
   color: #2b1d12;
   cursor: pointer;
+}
+
+/* "Needs image (12)": picks out the cards still waiting for an image. */
+.controls button[aria-pressed='true'] {
+  background: #111;
+  color: #fff;
 }
 
 /* ---- Cards ---- */
@@ -129,15 +150,11 @@
 }
 
 /*
- * Keyboard focus: a white ring between two black ones, so it stands out on cork, on paper
- * and on the dark wall alike. (The outline draws over the shadow's inner part.)
+ * Keyboard focus: the card's slot gets a page flag with the item's number (see .flag), the
+ * same as a picked card, so the card itself shows no outline.
  */
 .card:focus-visible {
-  outline: 4px solid #fff;
-  outline-offset: 2px;
-  box-shadow:
-    0 0 0 2px #111,
-    0 0 0 10px #111;
+  outline: none;
 }
 
 /* Polaroid: white frame with a deeper bottom edge for the title. */
@@ -146,35 +163,145 @@
   padding-bottom: 18px;
 }
 
-/* Documents and clippings: plain aged paper. */
+/*
+ * A picture that is an object in its own right (a postcard, a flyer): pinned up as it is,
+ * edge to edge, with its title on a sticky note stuck over its bottom-right corner.
+ */
+.plainCard {
+  padding: 0;
+  overflow: visible;
+  background: #ddd;
+}
+
+.stickyTitle {
+  position: absolute;
+  right: -14px;
+  bottom: -18px;
+  box-sizing: border-box;
+  width: 52%;
+  padding: 12px 8px 8px;
+  background: linear-gradient(rgb(255 255 255 / 0.25), transparent 30%), var(--note-color, #fff176);
+  rotate: -4deg;
+  font:
+    16px/1.15 Kalam,
+    'Comic Sans MS',
+    cursive;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.15),
+    0 8px 10px -6px rgb(0 0 0 / 0.45);
+}
+
+/* Documents and clippings are typed on an old typewriter. */
 .paperCard {
-  background: #f3ead2;
+  font-family: 'Special Elite', 'Courier New', monospace;
 }
 
-/* Typed index card: ruled lines and a red header line. */
-.noteCard {
-  background-color: #fffdf3;
+/*
+ * Documents: off-white typing paper, folded in three like a letter, with a faint crease
+ * shadow at each fold.
+ */
+.documentCard {
+  background-color: #f7f4ec;
   background-image:
-    linear-gradient(#e57373, #e57373),
-    repeating-linear-gradient(transparent 0 21px, #b3cde0 21px 22px);
-  background-size:
-    100% 2px,
-    100% 100%;
-  background-position:
-    0 34px,
-    0 12px;
-  background-repeat: no-repeat, repeat;
-  font-family: ui-monospace, 'Courier New', monospace;
-  padding-top: 18px;
+    linear-gradient(
+      transparent 33%,
+      rgb(0 0 0 / 0.05) 33.3%,
+      rgb(255 255 255 / 0.6) 33.8%,
+      transparent 35%
+    ),
+    linear-gradient(
+      transparent 66%,
+      rgb(0 0 0 / 0.05) 66.3%,
+      rgb(255 255 255 / 0.6) 66.8%,
+      transparent 68%
+    ),
+    radial-gradient(circle at 85% 10%, rgb(140 120 80 / 0.08), transparent 40%);
 }
 
-/* Case-file tag for people. */
+/* Clippings: grey newsprint with a fine grain, cut a little unevenly. */
+.clippingCard {
+  background-color: #e3ded1;
+  background-image: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.025) 0 1px, transparent 1px 3px);
+  border-radius: 1px 3px 2px 4px;
+}
+
+.paperCard .cardTitle {
+  font-weight: 400;
+}
+
+/*
+ * A sticky note in handwriting. Its colour is picked per note (see EvidenceCard); the
+ * bottom edge lifts off the cork a little, so the shadow is deeper there.
+ */
+.noteCard {
+  background: linear-gradient(rgb(255 255 255 / 0.25), transparent 30%), var(--note-color, #fff176);
+  font-family: Kalam, 'Comic Sans MS', cursive;
+  padding-top: 22px;
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.15),
+    0 12px 14px -8px rgb(0 0 0 / 0.45);
+}
+
+.noteCard .cardTitle {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.noteCard .cardCaption {
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+/* People: a ruled index card, the name typed above the red line, notes on the blue ones. */
 .personCard {
-  background: #e9d8a6;
-  border-top: 10px solid #c9a95c;
+  /*
+   * Each line fades in and out over half a pixel instead of starting sharply, so it stays
+   * smooth when the card is tilted.
+   */
+  background:
+    linear-gradient(transparent 32.5px, #e06666 33.5px 34.5px, transparent 35.5px),
+    repeating-linear-gradient(transparent 0 20.5px, #b5cbe3 21.25px 21.75px, transparent 22.5px) 0
+      35px / 100% calc(100% - 35px) no-repeat,
+    #fbfaf5;
+}
+
+.personCard .cardCaption {
+  margin-top: 4px;
+  line-height: 22px;
+  font-family: 'Special Elite', 'Courier New', monospace;
+}
+
+.personCard .cardTitle {
+  font-family: 'Special Elite', 'Courier New', monospace;
+  font-weight: 400;
 }
 
 /* The image fills the space above the title, cropped to fit; the lightbox shows it whole. */
+/* Where an image will go once it's found: the same space as the image, grey with a drawing. */
+.imagePlaceholder {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  background: #d9d5cf;
+  border: 1.5px dashed #9a948b;
+}
+
+.imagePlaceholder svg {
+  fill: none;
+  stroke: #6f695f;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .cardImage {
   display: block;
   flex: 1 1 0;
@@ -196,9 +323,12 @@
   font-weight: 600;
 }
 
+/* Written on the Polaroid's bottom edge by hand. */
 .photoCard .cardTitle {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Kalam, 'Comic Sans MS', cursive;
+  font-size: 17px;
   font-weight: 400;
+  line-height: 1.15;
   text-align: center;
 }
 
@@ -254,29 +384,53 @@
 
 .stringLayer {
   position: absolute;
+  /* Above every card, even a picked one (which is lifted above its neighbours). */
+  z-index: 2;
   inset: 0;
   pointer-events: none;
   overflow: visible;
 }
 
+/*
+ * Red yarn: a deep red line with a lighter dashed line on top, whose short dashes read as
+ * the twist of the yarn's plies. The shadow lifts it slightly off the cork.
+ */
 .string {
   fill: none;
-  stroke: #d32f2f;
-  stroke-width: 2.5;
-  stroke-linecap: round;
+  stroke-linecap: butt;
   filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.35));
 }
 
-/* Machine-drafted strings no person has checked yet. */
-.unverified {
-  stroke-dasharray: 0.02 0.015;
-  opacity: 0.75;
+.yarn {
+  stroke: #b3201c;
+  stroke-width: 3;
 }
 
-.drawIn {
+.yarnTwist {
+  /* Painted with the stripe pattern in the string layer (StringLayer). */
+  stroke-width: 3;
+  opacity: 0.7;
+}
+
+/* Machine-drafted strings no person has checked yet: dashed yarn. */
+.unverified {
+  opacity: 0.8;
+}
+
+.unverified .yarn,
+.unverified .yarnTwist {
+  stroke-dasharray: 14 10;
+}
+
+/* A new string is drawn from one pin to the other; its twist shows once it's there. */
+.drawIn .yarn {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   animation: draw-in 800ms ease-out forwards;
+}
+
+.drawIn .yarnTwist {
+  animation: label-in 200ms ease-out 800ms backwards;
 }
 
 @keyframes draw-in {
@@ -285,9 +439,299 @@
   }
 }
 
+/*
+ * A wide, invisible copy of each string that catches clicks, so thin strings are easy to
+ * hit. Only its outline takes the mouse; the rest of the string layer lets clicks through.
+ */
+.stringHit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 18;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+/* ---- A selected string (click a string or its label) ---- */
+
+/*
+ * A picked-out string: its usual red, thicker, with a white glow so it stands apart from
+ * the cork and the other strings (an unverified one keeps its dashes).
+ */
+.string.selected {
+  opacity: 1;
+  filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 4px #fff);
+}
+
+.string.selected .yarn {
+  stroke-width: 5;
+}
+
+.string.selected .yarnTwist {
+  stroke-width: 5;
+}
+
+/* Everything not on the selected string fades back. */
+.string.faded,
+/* Focused only to mark where Tab carries on from after a click on the cork: shows nothing. */
+.cardSlot:focus,
+.cardsEnd:focus {
+  outline: none;
+}
+
+.cardSlot.faded {
+  opacity: 0.25;
+}
+
+.string,
+.cardSlot {
+  transition: opacity 200ms ease;
+}
+
+/* A card at the other end of a picked string: a soft white glow, with no hard ring. */
+.cardSlot.linked {
+  box-shadow: 0 0 18px 6px rgb(255 255 255 / 0.45);
+}
+
+/* The picked card sits above its neighbours (not the strings) so its key cap shows. */
+.cardSlot.selectedCard {
+  z-index: 1;
+}
+
+/*
+ * The sticky page flag on a picked card, or one focused with Tab: a clear sticky end on the
+ * card's left edge and a purple end out on the cork, with the item's number handwritten on
+ * it. Dark purple stands out from the cork and from every paper colour. The slot holds it,
+ * so it tilts and lifts with the card.
+ *
+ * It's life-size next to the sticky notes: a 3-inch note is 180 units wide, so a small flag
+ * (0.47 by 1.7 inches) is 28 by 102, half of it purple.
+ */
+.flag {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: calc(100% - 50px);
+  display: none;
+  translate: 0 -50%;
+  rotate: -3deg;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.4));
+  pointer-events: none;
+}
+
+.cardSlot.selectedCard .flag,
+.cardSlot:has(.card:focus-visible) .flag {
+  display: flex;
+}
+
+/* The purple end, with the number. */
+.flagNumber {
+  box-sizing: border-box;
+  width: 52px;
+  height: 28px;
+  background: linear-gradient(#6a30b8, #5a1fa8 35%);
+  color: #fff;
+  font:
+    700 25px/32px Kalam,
+    'Comic Sans MS',
+    cursive;
+  text-align: center;
+}
+
+/* The clear sticky end, see-through so the card can be read under it. */
+.flag::after {
+  content: '';
+  width: 50px;
+  background: rgb(255 255 255 / 0.2);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+
+/* High-contrast modes can drop the flag's colours, so the card gets a plain outline there. */
+@media (forced-colors: active) {
+  .cardSlot.selectedCard,
+  .cardSlot:has(.card:focus-visible) {
+    outline: 4px solid Highlight;
+    outline-offset: 4px;
+  }
+}
+
+/*
+ * A picked or focused card has only its flag, without the linked cards' glow (a picked card
+ * is also one of its own strings' ends).
+ */
+.cardSlot.selectedCard,
+.cardSlot:has(.card:focus-visible) {
+  box-shadow: none;
+}
+
+/*
+ * Lifted: a face-up card that's hovered, focused with Tab, or picked grows a little and
+ * casts a deeper shadow, like the key caps. It grows around its pin (the slot's transform
+ * origin), so the pin and its strings stay put. Tab focus and picking also get the flag:
+ * the lift alone is too slight to be the only sign of where focus is.
+ */
+.cardSlot:not([aria-hidden]):hover,
+.cardSlot:has(.card:focus-visible),
+.cardSlot.selectedCard {
+  z-index: 2;
+  scale: 1.03;
+}
+
+.cardSlot:not([aria-hidden]):hover .card,
+.cardSlot:has(.card:focus-visible) .card,
+.cardSlot.selectedCard .card {
+  box-shadow:
+    0 4px 6px rgb(0 0 0 / 0.3),
+    0 16px 30px rgb(0 0 0 / 0.3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cardSlot {
+    transition:
+      opacity 200ms ease,
+      scale 140ms ease-out;
+  }
+
+  .card {
+    transition: box-shadow 140ms ease-out;
+  }
+}
+
+/*
+ * Small key caps naming the key that does something: "O" on a picked card's bottom-right
+ * corner (open it), "F" on a picked string's label (follow it), and a number on each of a
+ * picked card's strings. Touch screens have no keys, so the O and F caps show a word.
+ */
+.openHint,
+.followHint,
+.stringNumber {
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1.5px solid #fdfcf8;
+  border-radius: 5px;
+  background: #111;
+  color: #fdfcf8;
+  font:
+    700 11px/17px system-ui,
+    sans-serif;
+  text-align: center;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.45);
+}
+
+.openHint {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  cursor: pointer;
+}
+
+/* On a plain picture, on the sticky note's corner (the note sits over the card's corner, tilted). */
+.openHintOnNote {
+  right: -20px;
+  bottom: -24px;
+  rotate: -4deg;
+}
+
+/*
+ * Hovering a key cap (or a lightbox tag) lifts it a little; only a picked one turns white,
+ * so hovering never looks like picking.
+ */
+.openHint:hover,
+.stringNumber:hover {
+  background: #2e2e2e;
+  scale: 1.15;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.5);
+}
+
+/* The picked string's label (click it to follow) lifts the same way. */
+.stringLabel:hover {
+  background: #2e2e2e;
+  scale: 1.04;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.5);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .openHint,
+  .stringNumber,
+  .stringLabel,
+  .lightboxStringEnd {
+    transition:
+      scale 120ms ease-out,
+      opacity 120ms ease-out,
+      background-color 120ms ease-out,
+      box-shadow 120ms ease-out;
+  }
+}
+
+.hintKey {
+  font: inherit;
+}
+
+.hintWord {
+  display: none;
+}
+
+@media (hover: none) {
+  .hintKey {
+    display: none;
+  }
+
+  .hintWord {
+    display: inline;
+  }
+}
+
+/*
+ * Keyboard hints turned off in Settings: the key caps hide. The keys still work, a second
+ * click still opens a card, and a click on a picked label still follows it.
+ */
+:global([data-key-hints='off']) .openHint,
+:global([data-key-hints='off']) .followHint,
+:global([data-key-hints='off']) .stringNumber,
+:global([data-key-hints='off']) .keycap {
+  display: none;
+}
+
+/* The F key cap tucked on the picked string's label's bottom-right corner. */
+.followHint {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+}
+
+/* A number on each of the picked card's strings, near the card; press it to pick the string. */
+.stringNumber {
+  position: absolute;
+  translate: -50% -50%;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/*
+ * While one string is picked, the other strings' numbers fade with their strings. That's
+ * what picks out the picked one: it keeps its dark colours, as the picked tag does in the
+ * lightbox.
+ */
+.stringNumber.numberFaded {
+  opacity: 0.35;
+}
+
+/* A faded number comes back while it's hovered or focused, to show it can still be picked. */
+.stringNumber.numberFaded:hover,
+.stringNumber.numberFaded:focus-visible {
+  opacity: 1;
+}
+
+.stringLabel:focus-visible {
+  outline: 3px solid #fdfcf8;
+  outline-offset: 2px;
+}
+
 /* Labels sit above cards and strings, so they can always be read. */
 .stringLabels {
   position: absolute;
+  z-index: 3;
   inset: 0;
   pointer-events: none;
 }
@@ -295,34 +739,37 @@
 /* A caption box centred on the lowest point of its string. */
 .stringLabel {
   position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  border: none;
   translate: -50% -50%;
   /*
    * Size to the text, up to a limit. Without this the box would squeeze to its narrowest
    * width, because its container has no width of its own.
    */
   width: max-content;
-  max-width: 260px;
-  padding: 5px 9px;
-  border-radius: 3px;
+  /* Maximum width, padding and line height come from the config (see StringLayer). */
+  border-radius: 1px;
   background: #111;
-  color: #fff;
+  color: #fdfcf8;
   font:
-    600 14px/1.3 system-ui,
-    sans-serif;
+    15px 'Special Elite',
+    'Courier New',
+    monospace;
   text-align: center;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
 }
 
-/* Label of a machine-drafted string nobody has checked: dashed edge, like its string. */
-.unverifiedLabel {
-  background: #333;
-  outline: 1px dashed #fff;
+/* Label or lightbox tag of a machine-drafted string nobody has checked: dashed edge, like its string. */
+.unverifiedLabel,
+.unverifiedTag {
+  outline: 1px dashed #c9c2b8;
   outline-offset: -4px;
 }
 
-/* A new string's label appears once the string has finished drawing in. */
+/* The selected string's label fades in. */
 .labelIn {
-  animation: label-in 300ms ease-out 700ms backwards;
+  animation: label-in 150ms ease-out backwards;
 }
 
 @keyframes label-in {
@@ -331,8 +778,8 @@
   }
 }
 
-.pin {
-  filter: drop-shadow(1px 2px 1px rgb(0 0 0 / 0.45));
+.pinShadow {
+  fill: rgb(0 0 0 / 0.45);
 }
 
 /* The pin head moves and grows around its own centre when it's pulled out. */
@@ -348,29 +795,401 @@
 
 /* ---- Lightbox ---- */
 
+/*
+ * The dialog covers the whole window, transparent: the item's panel sits in the middle,
+ * its strings run out behind it, and their tags sit near the window's edges.
+ */
 .lightbox {
-  max-width: min(900px, 92vw);
-  max-height: 92vh;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
   padding: 0;
   border: none;
-  border-radius: 8px;
-  background: #fffaf0;
+  background: transparent;
+  overflow: hidden;
   color: #1f1a14;
 }
 
 .lightbox::backdrop {
-  background: rgb(15 10 5 / 0.75);
+  background: rgb(15 10 5 / 0.8);
 }
 
+.lightboxStrings {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Red yarn, like the board's but thicker: the lightbox is a closer look. */
+.lightboxString {
+  stroke-linecap: round;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.5));
+}
+
+.lightboxYarn {
+  stroke: #b3201c;
+  stroke-width: 6;
+}
+
+.lightboxYarnTwist {
+  stroke-width: 6;
+  opacity: 0.7;
+}
+
+.lightboxStringUnverified line {
+  stroke-dasharray: 16 11;
+}
+
+/* The panel leaves room around it for the strings' tags. */
+/*
+ * The item and its text section, centred on the screen. The panel itself is see-through:
+ * the item sits on the dimmed board the way it sits on the cork. Too tall for the screen,
+ * it scrolls.
+ */
 .lightboxContent {
-  padding: 20px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: min(560px, max(300px, calc(100vw - 340px)));
+  max-height: calc(100vh - 110px);
+  overflow: auto;
+  /* Room for the items' shadows, the close button and the sticky note hanging off a postcard. */
+  padding: 20px 22px 18px;
 }
 
-.lightboxImage {
+/* ---- The item in the lightbox ---- */
+
+/* The picture: as big as fits, leaving room for the text section and the string tags. */
+.specimenImage {
   display: block;
   max-width: 100%;
-  max-height: 70vh;
-  margin: 0 auto 12px;
+  max-height: max(220px, calc(100vh - 420px));
+}
+
+/* A Polaroid: white frame, a deep bottom edge with the title handwritten on it. */
+.specimenPolaroid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 14px 14px 12px;
+  background: #fdfcf8;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.55);
+  rotate: -1deg;
+}
+
+.specimenPolaroidTitle {
+  font:
+    24px/1.15 Kalam,
+    'Comic Sans MS',
+    cursive;
+  color: #1f1a14;
+  text-align: center;
+}
+
+/* A typed sheet or clipping: the paper itself, lifted off the board. */
+.specimenSheet {
+  max-width: 100%;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.55);
+  rotate: 0.6deg;
+}
+
+/* A picture pinned up as it is, with its title on a sticky note stuck to its corner. */
+.specimenPlain {
+  position: relative;
+  max-width: 100%;
+  margin-bottom: 18px;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.55);
+}
+
+.specimenSticky {
+  position: absolute;
+  right: -16px;
+  bottom: -22px;
+  max-width: 45%;
+  padding: 16px 14px 10px;
+  background: linear-gradient(rgb(255 255 255 / 0.25), transparent 30%), var(--note-color, #fff176);
+  rotate: -4deg;
+  font:
+    22px/1.15 Kalam,
+    'Comic Sans MS',
+    cursive;
+  color: #1f1a14;
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.15),
+    0 10px 12px -6px rgb(0 0 0 / 0.45);
+}
+
+/* A note: a big handwritten sticky note. */
+.specimenNote {
+  box-sizing: border-box;
+  width: min(360px, 100%);
+  min-height: 300px;
+  padding: 34px 26px 24px;
+  background: linear-gradient(rgb(255 255 255 / 0.25), transparent 30%), var(--note-color, #fff176);
+  font:
+    20px/1.3 Kalam,
+    'Comic Sans MS',
+    cursive;
+  color: #1f1a14;
+  rotate: -1.5deg;
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.15),
+    0 18px 22px -10px rgb(0 0 0 / 0.6);
+}
+
+.specimenNote p {
+  margin: 0 0 10px;
+}
+
+.specimenNoteTitle {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+/* A person: a big ruled index card, the name typed above the red line. */
+.specimenIndexCard {
+  box-sizing: border-box;
+  width: min(480px, 100%);
+  min-height: 290px;
+  padding: 14px 24px 20px;
+  /* Lines with soft edges, like the board's index cards, so they stay smooth when tilted. */
+  background:
+    linear-gradient(transparent 51.5px, #e06666 52.5px 53.5px, transparent 54.5px),
+    repeating-linear-gradient(transparent 0 28.5px, #b5cbe3 29.25px 29.75px, transparent 30.5px) 0
+      54px / 100% calc(100% - 54px) no-repeat,
+    #fbfaf5;
+  font:
+    18px/30px 'Special Elite',
+    'Courier New',
+    monospace;
+  color: #1f1a14;
+  rotate: 1deg;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.55);
+}
+
+.specimenIndexCard p {
+  margin: 0;
+}
+
+.specimenIndexCard .specimenIndexTitle {
+  height: 40px;
+  /* Puts each line of the notes on a blue rule (the first is 29px below the red line). */
+  margin-bottom: 4px;
+  font-size: 24px;
+  line-height: 40px;
+}
+
+/* The text under the item: caption, when it comes up, credit, report link. */
+.lightboxInfo {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #1f1a14;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+
+.lightboxInfo p {
+  margin: 0 0 8px;
+}
+
+.lightboxInfo > :last-child {
+  margin-bottom: 0;
+}
+
+/*
+ * The text section's index tabs: paper tabs standing up from its top edge, just under the
+ * item. The picked one is the section's own paper colour, so it reads as joined to it.
+ */
+.infoTabs {
+  position: absolute;
+  bottom: 100%;
+  left: 14px;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+/* Room above the text section for its tabs. */
+.lightboxInfo:has(.infoTabs) {
+  margin-top: 14px;
+}
+
+.infoTab {
+  padding: 4px 12px 3px;
+  border: 0;
+  border-radius: 6px 6px 0 0;
+  background: #e3d6bd;
+  color: #5a4d3e;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 -2px 6px rgb(0 0 0 / 0.25);
+}
+
+.infoTab:hover {
+  background: #efe5d2;
+  color: #1f1a14;
+}
+
+.infoTab[aria-selected='true'] {
+  padding-top: 7px;
+  background: #fffaf0;
+  color: #1f1a14;
+  font-weight: 600;
+  cursor: default;
+}
+
+.infoTab:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.infoPanel > :last-child {
+  margin-bottom: 0;
+}
+
+/* The parts share one grid cell, so the section is as tall as the tallest. */
+.infoPanels {
+  display: grid;
+}
+
+.infoPanels > .infoPanel {
+  grid-area: 1 / 1;
+}
+
+/* Laid out (for the height) but not seen, read out or reached with Tab. */
+.infoPanelHidden {
+  visibility: hidden;
+}
+
+/* "Comes up at 31:15", the time a link that jumps there. */
+.lightboxWhen {
+  font-size: 14px;
+  color: #4a4036;
+}
+
+.lightboxJump {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: #8b1c1c;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* The lightbox's links (and the time, shown as one) share one focus ring. */
+.lightboxJump:focus-visible,
+.lightboxReport:focus-visible,
+.lightboxCredit a:focus-visible {
+  outline: 2px solid #8b1c1c;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Where a string leads: the item at its other end, and the string's label. */
+.lightboxStringEnd {
+  position: absolute;
+  translate: -50% -50%;
+  display: grid;
+  gap: 2px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 220px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 6px;
+  background: #111;
+  color: #fff;
+  font:
+    600 14px/1.3 system-ui,
+    sans-serif;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.5);
+}
+
+.lightboxStringEnd:hover {
+  background: #2e2e2e;
+  scale: 1.04;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.55);
+}
+
+/* Tab focus: a white ring, without the white fill that marks the picked tag. */
+.lightboxStringEnd:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/*
+ * The picked tag sits above its neighbours and opens up to show its label and an F key
+ * cap. It keeps its dark colours: the other tags fading is what picks it out.
+ */
+.lightboxStringPicked {
+  z-index: 1;
+}
+
+/* While one tag is picked, the others fade. */
+.lightboxStringFaded {
+  opacity: 0.5;
+}
+
+.lightboxStringFaded:hover,
+.lightboxStringFaded:focus-visible {
+  opacity: 1;
+}
+
+.lightboxStringLabel {
+  font-weight: 400;
+  font-size: 13px;
+  color: #c9c2b8;
+}
+
+/*
+ * A small key cap on a control's bottom-right corner (like the board's O and F key caps),
+ * naming the key that does the same thing: always shown, but small. It takes its control's colours, so it reads as part of the control
+ * and as a key of its own. Hidden on touch screens, which have no keys.
+ */
+.keycap {
+  position: absolute;
+  right: -9px;
+  bottom: -9px;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1.5px solid currentColor;
+  border-radius: 5px;
+  background: inherit;
+  color: inherit;
+  font:
+    700 11px/17px system-ui,
+    sans-serif;
+  text-align: center;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+}
+
+@media (hover: none) {
+  .keycap {
+    display: none;
+  }
 }
 
 .lightboxTitle {
@@ -389,22 +1208,80 @@
   color: #8b1c1c;
 }
 
+.lightboxActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Quieter than Close: most people open the lightbox to look, not to report. */
+.lightboxReport {
+  font-size: 13px;
+  color: #8b1c1c;
+}
+
+/* Holds the item, so the close button can sit on its corner. */
+.specimenFrame {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+}
+
+/* The close button, centred on the top-right corner of the item (or of the text section). */
+.lightboxCloseForm {
+  position: absolute;
+  z-index: 1;
+  top: -14px;
+  right: -14px;
+  margin: 0;
+}
+
+/* A round "×" button in the panel's top-right corner. */
 .lightboxClose {
-  margin-top: 8px;
-  padding: 8px 14px;
-  font:
-    600 14px/1 system-ui,
-    sans-serif;
-  border: 1px solid #2b1d12;
-  border-radius: 6px;
-  background: #fff;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  /* Light enough to read over a picture under it. */
+  background: rgb(255 250 240 / 0.85);
   color: #2b1d12;
   cursor: pointer;
+}
+
+.lightboxClose:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.lightboxClose:hover {
+  background: #ece3d3;
 }
 
 /* ---- Utilities ---- */
 
 /* Hidden on screen but read by screen readers. */
+/* A note card in the middle of an empty board. */
+.emptyBoard {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: 280px;
+  margin: 0;
+  padding: 16px 20px;
+  transform: translate(-50%, -50%) rotate(-1.5deg);
+  background: #fdfcf8;
+  color: #1f1a14;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
+  font:
+    16px/1.4 Georgia,
+    serif;
+  text-align: center;
+  pointer-events: none;
+}
+
 .visuallyHidden {
   position: absolute;
   width: 1px;
@@ -423,4 +1300,8 @@
   .drawIn {
     stroke-dashoffset: 0;
   }
+}
+
+.lightboxStringTitle {
+  display: block;
 }

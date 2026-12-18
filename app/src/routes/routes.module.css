@@ -81,17 +81,51 @@
   white-space: nowrap;
 }
 
+/* The scrubber, with the dev server's cue ticks drawn just above it. */
+.scrubberTrack {
+  position: relative;
+  flex: 1;
+  display: flex;
+}
+
 .scrubber {
   flex: 1;
   margin: 0;
   accent-color: #c62828;
 }
 
-.explore {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
+/*
+ * The ticks line up with the slider's thumb, which travels the track minus its own width:
+ * --thumb is about the width browsers draw it.
+ */
+.ticks {
+  --thumb: 16px;
+  position: absolute;
+  inset: -9px calc(var(--thumb) / 2) auto;
+  height: 8px;
+}
+
+.tick {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  width: 2px;
+  height: 8px;
+  padding: 0;
+  translate: -50% 0;
+  border: none;
+  background: #e0a33a;
+  cursor: pointer;
+}
+
+.tick:hover,
+.tick:focus-visible {
+  background: #fff;
+  scale: 2 1.4;
+}
+
+.tick:focus-visible {
+  outline: 1px solid #fff;
+  outline-offset: 2px;
 }
 
 .back {
@@ -104,6 +138,71 @@
 .back:hover,
 .back:focus-visible {
   text-decoration: underline;
+}
+
+/* "Settings", at the far right of the header. */
+.settingsButton {
+  margin-left: auto;
+  align-self: center;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 14px;
+  color: #f2efea;
+  background: #262422;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.settingsButton:hover {
+  background: #3a3632;
+}
+
+/* The settings panel, under the button at the top right of the window. */
+.settingsPanel {
+  inset: 48px 12px auto auto;
+  width: 220px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #3a3632;
+  border-radius: 8px;
+  background: #161412;
+  color: #f2efea;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+}
+
+/* One group of settings, under a small heading saying what it applies to. */
+.settingsGroup {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.settingsGroup + .settingsGroup {
+  margin-top: 12px;
+}
+
+.settingsHeading {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #a8a29a;
+}
+
+.settingsOption {
+  display: flex;
+  padding: 4px 0;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.settingsOption input {
+  margin-top: 3px;
 }
 
 /* A dev-server-only tagging aid (see EpisodePage). */

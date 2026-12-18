@@ -24,7 +24,8 @@ What it checks:
    `polished`.
 
 Warnings (don't fail CI): focus before the item is pinned, pinning
-the same item twice, connecting the same pair twice, unused images.
+the same item twice, connecting the same pair twice, unused images, and dates written day
+first ("19 January 2010") in a title, caption or label: write "January 19, 2010".
 
 Layout: `rules.ts` holds the rules as pure functions (tested in
 `rules.test.ts`); `validate.ts` reads the files; `cli.ts` prints the report.

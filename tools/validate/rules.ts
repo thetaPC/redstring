@@ -55,6 +55,22 @@ const IMAGE_TYPES = new Set<Evidence['type']>(['photo', 'document', 'map', 'clip
 const TODO = 'TODO';
 
 /**
+ * A date written day first, like "19 January 2010". Text we write uses "January 19, 2010"
+ * instead, the same style the app uses for the dates it shows.
+ */
+const DAY_FIRST_DATE =
+  /\b\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}\b/;
+
+/**
+ * Finds a day-first date in a piece of text we wrote.
+ * @param text A title, caption or label.
+ * @returns The date found, or `undefined`.
+ */
+export function dayFirstDate(text: string | undefined): string | undefined {
+  return text ? DAY_FIRST_DATE.exec(text)?.[0] : undefined;
+}
+
+/**
  * Runs every validation rule on one episode: the schemas first, then the rules that span
  * files (references, pin-before-connect, sorting, image checks…). A file that fails its
  * schema is skipped by the rules that depend on it, so one mistake doesn't cascade.
@@ -125,6 +141,11 @@ export function checkEpisode(
       if (evidenceIds.has(item.id)) error('evidence.json', `${at}: duplicate id "${item.id}"`);
       evidenceIds.add(item.id);
 
+      for (const text of [item.title, item.caption]) {
+        const date = dayFirstDate(text);
+        if (date)
+          warn('evidence.json', `${at}: write "${date}" month first, like "January 19, 2010"`);
+      }
       if (item.license === TODO && !drafted) {
         error('evidence.json', `${at}: license is "TODO"; only allowed while status is "drafted"`);
       }
@@ -240,6 +261,10 @@ export function checkEpisode(
             warn('cues.json', `${at}: "${cue.from}" and "${cue.to}" are already connected`);
           }
           connections.add(pair);
+          const labelDate = dayFirstDate(cue.label);
+          if (labelDate) {
+            warn('cues.json', `${at}: write "${labelDate}" month first, like "January 19, 2010"`);
+          }
           if (cue.label && cue.label.length > config.cues.connectLabelMaxLength) {
             error(
               'cues.json',

@@ -51,6 +51,8 @@ You need Node.js 22.18 or newer.
 npm install
 npm run dev        # start the app locally
 npm run validate   # check all episode data
+npm run cards -- <slug>  # draw an episode's typed document cards (tools/cards/)
+npm run map -- <slug>    # make still OpenStreetMap maps for location cards (tools/maps/)
 npm test           # unit tests
 npm run ci         # everything CI runs
 ```
@@ -59,13 +61,16 @@ npm run ci         # everything CI runs
 to show before real episodes are tagged. It has no audio and runs on a simulated clock.
 
 The dev server also lists episodes that aren't tagged yet (the published site hides them),
-and shows the current time in seconds next to the timeline: click it to copy the value for a
-cue's `t`.
+and shows our own timeline under the board (the published site uses only the official
+player). The timeline has a tick wherever a card turns over (hover for the item, click to
+jump there) and the current time in seconds: click it to copy the value for a cue's `t`.
 
 ## Contributing
 
 A contributing guide (how to claim an episode, the image licensing rules, and the review
-checklist) is coming. Until then, feel free to open an issue.
+checklist) is coming. Until then, feel free to open an issue. If something on a board is
+wrong, open the item and use **Report a problem**: it starts an issue with the episode,
+item and time filled in.
 
 ## License
 

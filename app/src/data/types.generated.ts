@@ -198,6 +198,10 @@ export interface Evidence {
    */
   sourceUrl?: string;
   /**
+   * How a photo, map or location card looks. polaroid (the default): a Polaroid with the title written on its bottom edge. plain: the picture alone, for things that are objects in their own right (a postcard, a flyer), with the title on a sticky note stuck to it. Other types ignore it.
+   */
+  photoStyle?: 'polaroid' | 'plain';
+  /**
    * Where the card sits on the board, and how much it is tilted.
    */
   board: BoardPlacement;
