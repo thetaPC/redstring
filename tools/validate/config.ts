@@ -26,8 +26,11 @@ export interface RedstringConfig {
   };
   /** How values are shown in the app. */
   display: {
-    /** Date format for display, using the tokens `YYYY`, `MM` and `DD`. Data always stores `yyyy-mm-dd`. */
-    dateFormat: string;
+    /**
+     * Locale for dates shown in the app: `en-US` gives "July 20, 2020"; `auto` follows each
+     * visitor's browser language. Data always stores `yyyy-mm-dd`.
+     */
+    dateLocale: string;
   };
   /** Board layout and camera. Sizes are in board units (pixels at zoom 1). */
   board: {
@@ -95,6 +98,14 @@ export interface RedstringConfig {
      * from the expected length before timing is considered off, in seconds.
      */
     durationToleranceSec: number;
+    /**
+     * Players such as Spotify's report their position only about once a second, and the
+     * clock estimates the time in between. A report this far from the estimate means the
+     * listener jumped (with the player's own controls), in seconds.
+     */
+    seekDetectSec: number;
+    /** Height of the Spotify embed in pixels. Spotify's layouts are 80 (compact) and 152. */
+    spotifyEmbedHeight: number;
     /** A `focus` cue moves the camera only if the user hasn't moved it for this long, in seconds. */
     focusIdleSec: number;
     /** In review mode, how far before a cue the video jumps to, in seconds. */
