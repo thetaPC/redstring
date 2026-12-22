@@ -1,6 +1,7 @@
 /*
  * Styles for the app's pages. Episode page: header, board filling the middle (with the
- * player docked in its corner), timeline at the bottom. Episode list: a single column.
+ * player docked in its corner), timeline at the bottom. "Not found": a single column. The
+ * home page's styles are in app/src/home/.
  */
 
 .page {
@@ -291,7 +292,7 @@
   color: #fff;
 }
 
-/* ---- Episode list ---- */
+/* ---- "Not found" page ---- */
 
 .listPage {
   box-sizing: border-box;
@@ -318,57 +319,6 @@
   color: #c9c2b8;
 }
 
-.episodeList {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.episodeLink {
-  display: grid;
-  gap: 4px;
-  padding: 16px 18px;
-  border-radius: 8px;
-  background: #fffaf0;
-  color: #1f1a14;
-  text-decoration: none;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
-}
-
-.episodeLink:hover,
-.episodeLink:focus-visible {
-  outline: 3px solid #e53935;
-  outline-offset: 2px;
-}
-
-.episodeTitle {
-  font:
-    600 20px/1.3 Georgia,
-    serif;
-}
-
-.episodeMeta {
-  font-size: 14px;
-  color: #4a4036;
-}
-
-.status {
-  margin-left: 8px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: #1f1a14;
-  color: #fffaf0;
-  font-size: 12px;
-}
-
 .textLink {
   color: #f2efea;
-}
-
-.footnote {
-  margin-top: 48px;
-  font-size: 13px;
-  color: #8a8279;
 }

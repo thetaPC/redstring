@@ -1,7 +1,7 @@
 /** Tests for formatDate: the configured long US format, other locales, and edge cases. */
 import { describe, expect, it } from 'vitest';
 import config from '../../../redstring.config.json' with { type: 'json' };
-import { formatDate } from './formatDate.ts';
+import { formatDate, formatMonthDay, formatPaddedDate } from './formatDate.ts';
 
 describe('formatDate', () => {
   it('writes dates out as "July 20, 2020" with the configured locale', () => {
@@ -22,5 +22,23 @@ describe('formatDate', () => {
 
   it('returns anything that is not yyyy-mm-dd unchanged', () => {
     expect(formatDate('Jan 31', 'en-US')).toBe('Jan 31');
+  });
+});
+
+describe('formatMonthDay', () => {
+  it('leaves the year out and pads the day', () => {
+    expect(formatMonthDay('2026-01-01', 'en-US')).toBe('Jan 01');
+    expect(formatMonthDay('2020-07-20', 'en-US')).toBe('Jul 20');
+    expect(formatMonthDay('2020-07-20', 'en-GB')).toBe('20 Jul');
+  });
+
+  it('returns anything that is not yyyy-mm-dd unchanged', () => {
+    expect(formatMonthDay('Jan 31', 'en-US')).toBe('Jan 31');
+  });
+});
+
+describe('formatPaddedDate', () => {
+  it('writes the whole date with a two-digit day', () => {
+    expect(formatPaddedDate('2026-01-01', 'en-US')).toBe('January 01, 2026');
   });
 });
