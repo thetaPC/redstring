@@ -20,7 +20,7 @@ export interface ComputerProps {
 }
 
 /** A card on the blurred wall board: left, top, width, height (design pixels) and tilt (degrees). */
-type WallCard = readonly [x: number, y: number, width: number, height: number, tilt: number];
+type WallCard = readonly [left: number, top: number, width: number, height: number, tilt: number];
 
 /** The wall board's cards. */
 const WALL_CARDS: readonly WallCard[] = [
@@ -45,8 +45,8 @@ const WALL_STRINGS: readonly (readonly [from: number, to: number])[] = [
 ];
 
 /** Where a wall card's pin is. */
-function pinOf([x, y, width]: WallCard) {
-  return { x: x + width / 2, y: y + 10 };
+function pinOf([left, top, width]: WallCard) {
+  return { left: left + width / 2, top: top + 10 };
 }
 
 /** A key: how many grid columns wide it is, and whether it's one of the darker keys. */
@@ -95,15 +95,15 @@ function BrightnessSymbol() {
   return (
     <svg className={styles.symbol} viewBox="-8 -8 16 16">
       <circle r="2.6" fill="none" stroke="currentcolor" strokeWidth="1.4" />
-      {Array.from({ length: 8 }, (_, i) => (
+      {Array.from({ length: 8 }, (_, ray) => (
         <line
-          key={i}
+          key={ray}
           y1="-4.4"
           y2="-6.8"
           stroke="currentcolor"
           strokeWidth="1.4"
           strokeLinecap="round"
-          transform={`rotate(${i * 45})`}
+          transform={`rotate(${ray * 45})`}
         />
       ))}
     </svg>
@@ -115,23 +115,31 @@ export function Computer({ children, disk }: ComputerProps) {
   return (
     <div className={styles.room}>
       <div className={styles.wallBoard} aria-hidden="true">
-        {WALL_CARDS.map(([x, y, width, height, tilt]) => (
+        {WALL_CARDS.map(([left, top, width, height, tilt]) => (
           <span
-            key={`${x} ${y}`}
+            key={`${left} ${top}`}
             className={styles.wallCard}
             style={
-              { '--x': x, '--y': y, '--w': width, '--h': height, '--tilt': tilt } as CSSProperties
+              {
+                '--left': left,
+                '--top': top,
+                '--width': width,
+                '--height': height,
+                '--tilt': tilt,
+              } as CSSProperties
             }
           />
         ))}
         {WALL_STRINGS.map(([from, to]) => {
-          const a = pinOf(WALL_CARDS[from]!);
-          const b = pinOf(WALL_CARDS[to]!);
+          const start = pinOf(WALL_CARDS[from]!);
+          const end = pinOf(WALL_CARDS[to]!);
+          const across = end.left - start.left;
+          const down = end.top - start.top;
           const style = {
-            '--x': a.x,
-            '--y': a.y,
-            '--w': Math.hypot(b.x - a.x, b.y - a.y),
-            '--tilt': (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI,
+            '--left': start.left,
+            '--top': start.top,
+            '--width': Math.hypot(across, down),
+            '--tilt': (Math.atan2(down, across) * 180) / Math.PI,
           };
           return (
             <span
@@ -189,9 +197,9 @@ export function Computer({ children, disk }: ComputerProps) {
           <div className={styles.keyboardTop}>
             {KEY_BLOCKS.map(({ name, keys }) => (
               <span key={name} className={`${styles.keys} ${styles[name]}`}>
-                {keys.map(([span, dark], i) => (
+                {keys.map(([span, dark], place) => (
                   <span
-                    key={i}
+                    key={place}
                     className={dark ? `${styles.key} ${styles.darkKey}` : styles.key}
                     style={{ gridColumn: `span ${span}` }}
                   />

@@ -1,6 +1,6 @@
 /*
  * The text on the computer's screen: green on near-black, in a pixel font. The type
- * scales with the scene (--u comes from Computer.module.css), but never gets too small to
+ * scales with the scene (--design-px comes from Computer.module.css), but never gets too small to
  * read. Dimmer text still has at least 4.5:1 contrast with the glass.
  */
 
@@ -17,7 +17,7 @@
   padding: 0.85em 1em 0.65em;
   color: var(--glow);
   font:
-    max(17px, calc(27 * var(--u))) / 1.12 VT323,
+    max(17px, calc(27 * var(--design-px))) / 1.12 VT323,
     ui-monospace,
     monospace;
   text-shadow: 0 0 2px rgb(127 232 154 / 0.35);

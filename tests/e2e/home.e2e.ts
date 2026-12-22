@@ -15,9 +15,9 @@ test.describe('Home page', () => {
   });
 
   test('nothing is highlighted until pointed at or focused', async ({ page }) => {
-    const lit = (n: number) =>
+    const lit = (place: number) =>
       links(page)
-        .nth(n)
+        .nth(place)
         .evaluate((link) => getComputedStyle(link).backgroundColor);
     const unlit = await lit(1);
     expect(await lit(0)).toBe(unlit);
