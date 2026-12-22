@@ -1,4 +1,17 @@
-/* Global page styles: no default margins, and the app fills the window. */
+/* Global page styles: the shared brick wall, no default margins, and the app fills the window. */
+
+/*
+ * The wall behind the board and behind the home page's computer: warm light falling from
+ * above, darker corners, and dark grey bricks (an original SVG tile: two rows of bricks
+ * with mortar between them). Used as `background-image` and `background-size`.
+ */
+:root {
+  --wall:
+    radial-gradient(ellipse 60% 50% at 50% 0%, rgb(255 196 120 / 0.2), transparent 75%),
+    radial-gradient(ellipse at 50% 45%, transparent 35%, rgb(0 0 0 / 0.65) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Crect width='120' height='60' fill='%23242120'/%3E%3Crect x='1' y='1' width='58' height='28' fill='%233d3a38'/%3E%3Crect x='61' y='1' width='58' height='28' fill='%23383533'/%3E%3Crect x='-29' y='31' width='58' height='28' fill='%23413d3a'/%3E%3Crect x='31' y='31' width='58' height='28' fill='%23363331'/%3E%3Crect x='91' y='31' width='58' height='28' fill='%23413d3a'/%3E%3C/svg%3E");
+  --wall-size: 100% 100%, 100% 100%, 120px 60px;
+}
 
 html,
 body,

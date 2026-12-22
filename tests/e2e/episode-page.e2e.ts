@@ -2,12 +2,6 @@
 import { card, expect, openEpisode, test } from './fixtures.ts';
 
 test.describe('Episode page', () => {
-  test('the episode list leads to the episode', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('link', { name: /Larkspur Point Light/ }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Larkspur Point Light');
-  });
-
   test.describe('timeline', () => {
     test('the ticks are one Tab stop, moved through with the arrow keys', async ({ page, tab }) => {
       await openEpisode(page, 0);

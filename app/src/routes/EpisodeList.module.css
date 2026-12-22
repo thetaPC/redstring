@@ -1,0 +1,86 @@
+/* The home page around the computer: the site's name at the top, the small print below. */
+
+.home {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  color: #f3e9d8;
+}
+
+.main {
+  height: 100%;
+}
+
+/* Darkens the wall behind the name, so it's easy to read over the board. */
+.top {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 28px 30px;
+  background: linear-gradient(rgb(0 0 0 / 0.75), transparent);
+  pointer-events: none;
+}
+
+.name {
+  margin: 0;
+  font:
+    26px/1 'Special Elite',
+    monospace;
+}
+
+.string {
+  color: #ff5a50;
+}
+
+.tagline {
+  margin: 0;
+  font-size: 14px;
+}
+
+.footnote {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  padding: 0 16px 9px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.footnote p {
+  margin: 0;
+}
+
+.footnote a {
+  color: inherit;
+}
+
+.footnote a:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
+}
+
+/* Where the screen fills the page (the same sizes as in Computer.module.css). */
+@media (max-width: 899px), (max-height: 559px) {
+  .top {
+    padding: 16px 18px 0;
+    background: none;
+  }
+
+  .tagline {
+    font-size: 12px;
+    text-align: right;
+  }
+
+  .footnote {
+    display: grid;
+    align-items: center;
+    height: 64px;
+    padding-bottom: 0;
+    box-sizing: border-box;
+  }
+}

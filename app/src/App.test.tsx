@@ -6,7 +6,7 @@
  * script is replaced with a fake, so nothing is loaded from the network.
  */
 import '@testing-library/jest-dom/vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -80,6 +80,33 @@ describe('episode list', () => {
     renderAt('/');
     await userEvent.setup().click(screen.getByRole('link', { name: /Larkspur/ }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(sample.episode.title);
+  });
+
+  it('narrows as you type, and Enter opens the first match', async () => {
+    const user = userEvent.setup();
+    renderAt('/');
+    const search = screen.getByRole('textbox', { name: 'Find a case' });
+    await user.type(search, 'light larkspur');
+    expect(within(screen.getByRole('main')).getAllByRole('link')).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent('1 case found');
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(sample.episode.title);
+  });
+
+  it('does nothing on Enter until something is typed', async () => {
+    renderAt('/');
+    await userEvent.setup().type(screen.getByRole('textbox', { name: 'Find a case' }), '{Enter}');
+    expect(screen.getByRole('textbox', { name: 'Find a case' })).toBeInTheDocument();
+  });
+
+  it('says so when nothing matches, and Esc clears the search', async () => {
+    const user = userEvent.setup();
+    renderAt('/');
+    await user.type(screen.getByRole('textbox', { name: 'Find a case' }), 'zzz');
+    expect(screen.getByText('No case matches that.')).toBeInTheDocument();
+    expect(within(screen.getByRole('main')).queryByRole('link')).toBeNull();
+    await user.keyboard('{Escape}');
+    expect(within(screen.getByRole('main')).getAllByRole('link')).toHaveLength(episodes.length);
   });
 });
 
