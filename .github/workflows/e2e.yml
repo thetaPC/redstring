@@ -11,24 +11,53 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run, which is out of date anyway. Runs on
+# main are never cancelled, so every merge gets a full check.
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Which Playwright version package-lock.json installs, so the test job can run in the
+  # image made for that version. A sparse checkout: only the lockfile is needed.
+  playwright-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: package-lock.json
+          sparse-checkout-cone-mode: false
+
+      - id: read
+        run: |
+          version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   e2e:
-    # macOS, because Playwright's WebKit is closest to the real Safari there
-    # (including how its Tab key skips buttons).
-    runs-on: macos-latest
+    needs: playwright-version
+    # Linux, because GitHub's macOS runners can wait in the queue for hours. WebKit on
+    # Linux is a bit further from the real Safari (its Tab key doesn't skip buttons, for
+    # one), so check Safari-only details on a Mac with `npm run test:e2e` before merging.
+    runs-on: ubuntu-latest
+    # Playwright's own image, with the browsers and the libraries they need already in it,
+    # so nothing has to be downloaded or installed. It's the image for the version the
+    # lockfile installs, so updating Playwright updates the image too. User 1001 is the
+    # runner's own user: Firefox won't start as root with the runner's home folder.
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
+      options: --user 1001
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci
-
-      - name: Download the browsers
-        run: npx playwright install chromium firefox webkit
 
       - name: End-to-end tests
         run: npm run test:e2e
