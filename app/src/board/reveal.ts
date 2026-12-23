@@ -29,7 +29,7 @@ export type PinPose = {
   x: number;
   /** Vertical offset, in board units (negative is up, off the cork). */
   y: number;
-  /** Size; bigger looks nearer, as if lifted towards the viewer. */
+  /** Size; bigger looks nearer, as if lifted toward the viewer. */
   scale: number;
 };
 

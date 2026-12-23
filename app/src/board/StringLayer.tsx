@@ -60,7 +60,7 @@ export interface StringLayerProps {
   cards: readonly Rect[];
   /** How label boxes are sized and how much room they keep from cards, from the config. */
   labels: LabelMetrics;
-  /** Pushpin colours; each card's pin gets one, picked by its evidence ID. */
+  /** Pushpin colors; each card's pin gets one, picked by its evidence ID. */
   pinColors: readonly PinColor[];
   /**
    * IDs of `connect` cues already drawn when the board opened. Those strings appear without
@@ -75,15 +75,15 @@ export interface StringLayerProps {
   /** The picked card's strings, numbered from 1 in this order, or `null` when no card is picked. */
   numbered: NumberedStrings | null;
   /** `connect` cue ID of the string whose label is shown (the picked string), or `null`. */
-  labelled: string | null;
+  labeled: string | null;
   /**
-   * Title of the card that following the labelled string leads to, or `undefined` when it
+   * Title of the card that following the labeled string leads to, or `undefined` when it
    * can't be followed (a string picked with no card picked has two ends to choose from).
    */
   followTo: string | undefined;
   /** Called with a string's cue ID when the string or its number is clicked. */
   onStringClick: (cueId: string) => void;
-  /** Called when the labelled string's label is clicked, to follow it. */
+  /** Called when the labeled string's label is clicked, to follow it. */
   onFollow: () => void;
 }
 
@@ -108,7 +108,7 @@ export interface NumberedString {
 /** Room a string number needs on the board, and how far out from its card it sits. */
 const { stringNumberRoom: NUMBER_ROOM, stringNumberGap: NUMBER_GAP } = config.board;
 
-/** A pushpin's colours. */
+/** A pushpin's colors. */
 export interface PinColor {
   /** The top of the pin. */
   head: string;
@@ -119,7 +119,7 @@ export interface PinColor {
 /** Strings, string labels and pushpins for the whole board. */
 export function StringLayer(props: StringLayerProps) {
   const { width, height, pins, pinned, timing, connections, sag, initialConnections } = props;
-  const { highlighted, onStringClick, cards, labels, pinColors, numbered, labelled } = props;
+  const { highlighted, onStringClick, cards, labels, pinColors, numbered, labeled } = props;
   /** Extra classes for a string while something is picked out: bold, or faded. */
   const emphasis = (cueId: string) =>
     highlighted === null ? undefined : highlighted.has(cueId) ? styles.selected : styles.faded;
@@ -156,15 +156,15 @@ export function StringLayer(props: StringLayerProps) {
     return [{ ...string, number: i + 1, at }];
   });
   /* The picked string's label: its own text, or where it leads if it has none. */
-  const labelledString = strings.find(({ connection }) => connection.cueId === labelled);
-  const labelText = labelledString?.connection.label ?? (props.followTo && `To ${props.followTo}`);
+  const labeledString = strings.find(({ connection }) => connection.cueId === labeled);
+  const labelText = labeledString?.connection.label ?? (props.followTo && `To ${props.followTo}`);
   const label =
-    labelledString && labelText
+    labeledString && labelText
       ? {
-          connection: labelledString.connection,
+          connection: labeledString.connection,
           text: labelText,
-          centre: placeLabel(
-            labelledString.shape,
+          center: placeLabel(
+            labeledString.shape,
             labelSize(labelText, labels),
             [...cards, ...spots.map((p) => numberBox(p))],
             labels.labelClearance,
@@ -182,7 +182,7 @@ export function StringLayer(props: StringLayerProps) {
         aria-hidden="true"
       >
         <defs>
-          {/* Each pin colour's top: lit from the upper left, like a real plastic pushpin. */}
+          {/* Each pin color's top: lit from the upper left, like a real plastic pushpin. */}
           {pinColors.map((color, i) => (
             <radialGradient key={color.head} id={`pin-head-${i}`} cx="35%" cy="30%" r="70%">
               <stop offset="0%" stopColor="#fff" stopOpacity="0.55" />
@@ -257,13 +257,13 @@ export function StringLayer(props: StringLayerProps) {
             type="button"
             className={classes(
               styles.stringNumber,
-              labelled !== null && cueId !== labelled && styles.numberFaded,
+              labeled !== null && cueId !== labeled && styles.numberFaded,
             )}
             style={{ left: at.x, top: at.y }}
             tabIndex={-1}
             aria-label={`String ${number}, to ${to}`}
             aria-keyshortcuts={number <= 9 ? String(number) : undefined}
-            aria-pressed={cueId === labelled}
+            aria-pressed={cueId === labeled}
             onClick={() => onStringClick(cueId)}
           >
             {number}
@@ -279,8 +279,8 @@ export function StringLayer(props: StringLayerProps) {
               !label.connection.reviewed && styles.unverifiedLabel,
             )}
             style={{
-              left: label.centre.x,
-              top: label.centre.y,
+              left: label.center.x,
+              top: label.center.y,
               maxWidth: labels.labelMaxWidth,
               padding: `${labels.labelPaddingY}px ${labels.labelPaddingX}px`,
               lineHeight: `${labels.labelLineHeight}px`,
@@ -311,7 +311,7 @@ export function StringLayer(props: StringLayerProps) {
 interface PinProps {
   /** Where the pin goes into the cork. */
   at: Point;
-  /** The pin's colours. */
+  /** The pin's colors. */
   color: PinColor;
   /** ID of the gradient (in the layer's `<defs>`) that shades the pin's top. */
   gradientId: string;
@@ -375,7 +375,7 @@ function Pin({ at, color, gradientId, revealed, timing }: PinProps) {
   );
 }
 
-/** The box a string number covers, centred on `at`. */
+/** The box a string number covers, centered on `at`. */
 function numberBox(at: Point): Rect {
   return {
     x: at.x - NUMBER_ROOM / 2,

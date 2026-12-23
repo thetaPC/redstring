@@ -39,7 +39,7 @@ export interface StringShape {
 }
 
 /**
- * Where a card's pushpin is. The pin sits centred near the card's top edge; cards rotate
+ * Where a card's pushpin is. The pin sits centered near the card's top edge; cards rotate
  * around it, so the pin (and any strings tied to it) stays put whatever the rotation.
  * @param placement The card's `board` position from evidence.json (its top-left corner).
  * @param cardWidth Card width, from the config.
@@ -131,7 +131,7 @@ const LABEL_STOPS = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82];
  * @param size The label box's size.
  * @param obstacles Boxes the label must not cover: every card, and labels already placed.
  * @param clearance Extra space to keep around each obstacle.
- * @returns The centre of the label box.
+ * @returns The center of the label box.
  */
 export function placeLabel(
   shape: StringShape,
@@ -142,17 +142,17 @@ export function placeLabel(
   let best = pointOnString(shape, 0.5);
   let bestOverlap = Infinity;
   for (const t of LABEL_STOPS) {
-    const centre = pointOnString(shape, t);
+    const center = pointOnString(shape, t);
     const box = {
-      x: centre.x - size.width / 2 - clearance,
-      y: centre.y - size.height / 2 - clearance,
+      x: center.x - size.width / 2 - clearance,
+      y: center.y - size.height / 2 - clearance,
       width: size.width + 2 * clearance,
       height: size.height + 2 * clearance,
     };
     const covered = obstacles.reduce((sum, rect) => sum + overlapArea(box, rect), 0);
-    if (covered === 0) return centre;
+    if (covered === 0) return center;
     if (covered < bestOverlap) {
-      best = centre;
+      best = center;
       bestOverlap = covered;
     }
   }
@@ -168,10 +168,10 @@ export function placeLabel(
  * @param fromStart True if the picked card is at the string's start (`shape.from`), false if
  * it's at its end.
  * @param card The picked card's box.
- * @param taken Centres of the numbers already placed.
+ * @param taken Centers of the numbers already placed.
  * @param size Room each number needs: its width, plus a little space around it.
- * @param gap How far out from the card's edge the number's centre sits, at least.
- * @returns The number's centre.
+ * @param gap How far out from the card's edge the number's center sits, at least.
+ * @returns The number's center.
  */
 export function stringNumberSpot(
   shape: StringShape,
@@ -211,8 +211,8 @@ export function stringNumberSpot(
  * less than 1 (as little less as will do).
  */
 export function zoomOutToShow(view: Rect, box: Rect, margin: number): number {
-  const centre = { x: view.x + view.width / 2, y: view.y + view.height / 2 };
-  /** The largest factor that keeps `edge` within `limit` of the centre (on one side). */
+  const center = { x: view.x + view.width / 2, y: view.y + view.height / 2 };
+  /** The largest factor that keeps `edge` within `limit` of the center (on one side). */
   const fit = (edge: number, middle: number, limit: number) => {
     const distance = Math.abs(edge - middle);
     return distance > limit ? limit / distance : 1;
@@ -221,10 +221,10 @@ export function zoomOutToShow(view: Rect, box: Rect, margin: number): number {
   const halfH = view.height / 2 - margin;
   return Math.min(
     1,
-    fit(box.x, centre.x, halfW),
-    fit(box.x + box.width, centre.x, halfW),
-    fit(box.y, centre.y, halfH),
-    fit(box.y + box.height, centre.y, halfH),
+    fit(box.x, center.x, halfW),
+    fit(box.x + box.width, center.x, halfW),
+    fit(box.y, center.y, halfH),
+    fit(box.y + box.height, center.y, halfH),
   );
 }
 
@@ -271,7 +271,7 @@ export interface LightboxStringPlace {
 
 /** Settings for {@link lightboxStringLayout}. From the config, in screen pixels. */
 export interface LightboxStringSettings {
-  /** How far a tag's centre stays from the screen's left/right (x) and top/bottom (y) edges. */
+  /** How far a tag's center stays from the screen's left/right (x) and top/bottom (y) edges. */
   tagMargin: Point;
   /**
    * How far out a tag sits, as a fraction of the way from the panel's edge to the end of
@@ -287,9 +287,9 @@ export interface LightboxStringSettings {
  * directions they leave its card on the board and run to the edge of the screen; each has a
  * tag partway along it, naming where it leads.
  * @param directions Each string's direction on the board, as a vector from this card's pin
- * towards the other end (any length), in the order they're numbered.
+ * toward the other end (any length), in the order they're numbered.
  * @param viewport The screen's size.
- * @param panel The size of the item's panel, centred on the screen.
+ * @param panel The size of the item's panel, centered on the screen.
  * @param settings Tag margins, how far out tags sit, and the gap between tags.
  * @param tagSizes Each tag's size (an estimate is fine), in the same order as `directions`.
  * @returns Each string's end and tag position, in screen pixels, in the same order.
@@ -301,28 +301,28 @@ export function lightboxStringLayout(
   settings: LightboxStringSettings,
   tagSizes: readonly Size[],
 ): LightboxStringPlace[] {
-  const centre = { x: viewport.width / 2, y: viewport.height / 2 };
-  /** How far a ray from the centre travels before leaving a centred box of this half-size. */
+  const center = { x: viewport.width / 2, y: viewport.height / 2 };
+  /** How far a ray from the center travels before leaving a centered box of this half-size. */
   const reach = (dx: number, dy: number, halfW: number, halfH: number) =>
     Math.min(dx ? halfW / Math.abs(dx) : Infinity, dy ? halfH / Math.abs(dy) : Infinity);
   const placeAt = (angle: number): LightboxStringPlace => {
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
-    const toEdge = reach(dx, dy, centre.x, centre.y);
+    const toEdge = reach(dx, dy, center.x, center.y);
     const toPanel = Math.min(reach(dx, dy, panel.width / 2, panel.height / 2), toEdge);
     const along = toPanel + settings.tagAt * (toEdge - toPanel);
     const clamp = (value: number, margin: number, size: number) =>
       Math.min(Math.max(value, margin), Math.max(size - margin, margin));
     return {
-      end: { x: centre.x + dx * toEdge, y: centre.y + dy * toEdge },
+      end: { x: center.x + dx * toEdge, y: center.y + dy * toEdge },
       tag: {
-        x: clamp(centre.x + dx * along, settings.tagMargin.x, viewport.width),
-        y: clamp(centre.y + dy * along, settings.tagMargin.y, viewport.height),
+        x: clamp(center.x + dx * along, settings.tagMargin.x, viewport.width),
+        y: clamp(center.y + dy * along, settings.tagMargin.y, viewport.height),
       },
     };
   };
   const places: LightboxStringPlace[] = [];
-  /** A tag's box, centred on its place, grown by the gap to keep around it. */
+  /** A tag's box, centered on its place, grown by the gap to keep around it. */
   const boxAt = (tag: Point, size: Size): Rect => ({
     x: tag.x - size.width / 2 - settings.minGap / 2,
     y: tag.y - size.height / 2 - settings.minGap / 2,
