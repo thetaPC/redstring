@@ -18,17 +18,35 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Which Playwright version package-lock.json installs, so the test job can run in the
+  # image made for that version. A sparse checkout: only the lockfile is needed.
+  playwright-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: package-lock.json
+          sparse-checkout-cone-mode: false
+
+      - id: read
+        run: |
+          version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   e2e:
+    needs: playwright-version
     # Linux, because GitHub's macOS runners can wait in the queue for hours. WebKit on
     # Linux is a bit further from the real Safari (its Tab key doesn't skip buttons, for
     # one), so check Safari-only details on a Mac with `npm run test:e2e` before merging.
     runs-on: ubuntu-latest
     # Playwright's own image, with the browsers and the libraries they need already in it,
-    # so nothing has to be downloaded or installed. Its version must match @playwright/test
-    # in package.json (pinned exactly for this reason). User 1001 is the runner's own user:
-    # Firefox won't start as root with the runner's home folder.
+    # so nothing has to be downloaded or installed. It's the image for the version the
+    # lockfile installs, so updating Playwright updates the image too. User 1001 is the
+    # runner's own user: Firefox won't start as root with the runner's home folder.
     container:
-      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
       options: --user 1001
     timeout-minutes: 20
     steps:
