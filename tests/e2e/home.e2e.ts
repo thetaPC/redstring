@@ -1,11 +1,39 @@
-/** The home page: the computer's search box and list of episodes. */
+/** The home page: the computer's search box, its list of episodes, and the monitor's knobs. */
 import type { Page } from '@playwright/test';
+import config from '../../redstring.config.json' with { type: 'json' };
+import { contrastRatio } from '../../app/src/home/screenColors.ts';
 import { expect, test } from './fixtures.ts';
 
 /** The search box. */
 const search = (page: Page) => page.getByRole('textbox', { name: 'Find a case' });
 /** Every episode in the list. */
 const links = (page: Page) => page.getByRole('main').getByRole('link');
+/** The monitor's contrast knob. */
+const contrastKnob = (page: Page) => page.getByRole('slider', { name: 'Screen contrast' });
+/** The monitor's brightness knob. */
+const brightnessKnob = (page: Page) => page.getByRole('slider', { name: 'Screen brightness' });
+
+/** Reads a CSS color such as `rgb(18, 38, 26)` as red, green and blue. */
+function rgbOf(color: string): [number, number, number] {
+  const [red, green, blue] = color.match(/[\d.]+/g)!.map(Number);
+  return [red!, green!, blue!];
+}
+
+/** The contrast ratio of the first episode's date (dim text) with the glass behind it. */
+async function dateContrast(page: Page): Promise<number> {
+  const { text, glass } = await page
+    .getByRole('main')
+    .locator('time')
+    .first()
+    .evaluate((date) => {
+      const glassElement = date.closest('[style*="--glass-center"]')!;
+      return {
+        text: getComputedStyle(date).color,
+        glass: getComputedStyle(glassElement).getPropertyValue('--glass-center').trim(),
+      };
+    });
+  return contrastRatio(rgbOf(text), glass);
+}
 
 test.describe('Home page', () => {
   test.beforeEach(async ({ page }) => {
@@ -48,10 +76,16 @@ test.describe('Home page', () => {
       await expect(links(page).first()).toBeFocused();
       await page.keyboard.press('ArrowDown');
       await expect(links(page).nth(1)).toBeFocused();
-      /* The next Tab leaves the list, for the link under the computer. */
+      /* The next Tab leaves the list, for the monitor's knobs, then the link under the computer. */
+      await tab();
+      await expect(contrastKnob(page)).toBeFocused();
+      await tab();
+      await expect(brightnessKnob(page)).toBeFocused();
       await tab();
       await expect(page.getByRole('contentinfo').getByRole('link')).toBeFocused();
       /* Back in, it returns to the episode last focused. */
+      await tab('back');
+      await tab('back');
       await tab('back');
       await expect(links(page).nth(1)).toBeFocused();
     });
@@ -93,6 +127,57 @@ test.describe('Home page', () => {
       await expect(links(page)).toHaveCount(1);
       await search(page).press('Enter');
       await expect(page).toHaveURL(/\/episodes\/sample-case$/);
+    });
+  });
+
+  test.describe('monitor knobs', () => {
+    const middle = String(Math.floor(config.home.knobSteps / 2));
+
+    test('start in the middle, turn with the keys, and are remembered', async ({ page }) => {
+      await expect(contrastKnob(page)).toHaveAttribute('aria-valuenow', middle);
+      await expect(brightnessKnob(page)).toHaveAttribute('aria-valuenow', middle);
+      const glass = () =>
+        contrastKnob(page).evaluate(
+          () =>
+            getComputedStyle(document.querySelector('[style*="--glass-center"]')!).backgroundImage,
+        );
+      const before = await glass();
+      await brightnessKnob(page).focus();
+      await page.keyboard.press('ArrowUp');
+      await expect(brightnessKnob(page)).toHaveAttribute(
+        'aria-valuenow',
+        String(Number(middle) + 1),
+      );
+      expect(await glass()).not.toBe(before);
+      await contrastKnob(page).focus();
+      await page.keyboard.press('Home');
+      await page.reload();
+      await expect(contrastKnob(page)).toHaveAttribute('aria-valuenow', '0');
+      await expect(brightnessKnob(page)).toHaveAttribute(
+        'aria-valuenow',
+        String(Number(middle) + 1),
+      );
+    });
+
+    test('turn up a step with each click', async ({ page }) => {
+      await contrastKnob(page).click();
+      await contrastKnob(page).click();
+      await expect(contrastKnob(page)).toHaveAttribute('aria-valuenow', String(Number(middle) + 2));
+      await expect(contrastKnob(page)).toBeFocused();
+    });
+
+    test('never turn the text below the minimum contrast', async ({ page }) => {
+      for (const brightnessKey of ['Home', 'End']) {
+        await brightnessKnob(page).focus();
+        await page.keyboard.press(brightnessKey);
+        await contrastKnob(page).focus();
+        await page.keyboard.press('Home');
+        await expect(contrastKnob(page)).toHaveAttribute('aria-valuenow', '0');
+        const lowest = await dateContrast(page);
+        expect(lowest).toBeGreaterThanOrEqual(config.home.minTextContrast);
+        await page.keyboard.press('End');
+        await expect.poll(() => dateContrast(page)).toBeGreaterThan(lowest);
+      }
     });
   });
 

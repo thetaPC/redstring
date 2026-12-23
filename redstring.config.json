@@ -113,6 +113,12 @@
     "nudgeSmallSec": 0.5,
     "nudgeLargeSec": 5
   },
+  "home": {
+    "$comment": "The old computer on the home page. Its monitor's contrast and brightness knobs turn in steps; minTextContrast is the WCAG contrast ratio no text on its screen may go below, however the knobs are turned.",
+    "knobSteps": 10,
+    "knobTurnDegrees": 270,
+    "minTextContrast": 4.5
+  },
   "propose": {
     "sceneSnapWindowSec": 5,
     "contextWindowSec": 30,

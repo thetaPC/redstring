@@ -1,8 +1,8 @@
 /**
  * @vitest-environment happy-dom
  *
- * Tests for the viewer's settings: defaults, saving, ignoring a broken saved entry, and
- * components updating when a setting changes.
+ * Tests for the viewer's settings: defaults, saving, ignoring a broken saved entry or a knob
+ * step out of range, and components updating when a setting changes.
  */
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -13,6 +13,7 @@ import {
   updateSettings,
   useSettings,
 } from './settings.ts';
+import config from '../../../redstring.config.json';
 
 afterEach(() => window.localStorage.clear());
 
@@ -24,7 +25,10 @@ describe('settings', () => {
   it('saves a change and reads it back', () => {
     updateSettings({ showKeyHints: true });
     expect(readSettings().showKeyHints).toBe(true);
-    expect(JSON.parse(window.localStorage.getItem(SETTINGS_KEY)!)).toEqual({ showKeyHints: true });
+    expect(JSON.parse(window.localStorage.getItem(SETTINGS_KEY)!)).toEqual({
+      ...DEFAULT_SETTINGS,
+      showKeyHints: true,
+    });
   });
 
   it('ignores a broken or wrong-typed saved entry', () => {
@@ -32,6 +36,18 @@ describe('settings', () => {
     expect(readSettings()).toEqual(DEFAULT_SETTINGS);
     window.localStorage.setItem(SETTINGS_KEY, '{"showKeyHints":"no"}');
     expect(readSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('keeps a saved knob step only if the knob can reach it', () => {
+    updateSettings({ screenContrast: 0, screenBrightness: config.home.knobSteps });
+    expect(readSettings()).toMatchObject({
+      screenContrast: 0,
+      screenBrightness: config.home.knobSteps,
+    });
+    for (const step of [-1, config.home.knobSteps + 1, 2.5, '3', null]) {
+      window.localStorage.setItem(SETTINGS_KEY, JSON.stringify({ screenContrast: step }));
+      expect(readSettings().screenContrast).toBe(DEFAULT_SETTINGS.screenContrast);
+    }
   });
 
   it('updates components when a setting changes', () => {

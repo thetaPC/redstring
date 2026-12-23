@@ -1,0 +1,94 @@
+/*
+ * A monitor knob: round, with a ridged grip around the edge and a domed face, lit from the
+ * upper left like the rest of the computer. The grip turns (--turn, set by Knob.tsx) and has
+ * a notch showing where it points; the face, its symbol and the light on them stay put.
+ * Sizes use --design-px from Computer.module.css.
+ */
+
+.knob {
+  display: grid;
+  place-items: center;
+  width: calc(34 * var(--design-px));
+  height: calc(34 * var(--design-px));
+  border-radius: 50%;
+  box-shadow:
+    calc(3 * var(--design-px)) calc(5 * var(--design-px)) calc(5 * var(--design-px))
+      rgb(0 0 0 / 0.45),
+    0 0 0 calc(1.5 * var(--design-px)) #6f6853;
+  cursor: pointer;
+  /* Quick clicks turn it; they shouldn't select anything or zoom in on a phone. */
+  user-select: none;
+  touch-action: manipulation;
+}
+
+/* A dark ring a little outside the knob, clear against the light panel. */
+.knob:focus-visible {
+  outline: max(2px, calc(2.5 * var(--design-px))) solid #161616;
+  outline-offset: max(2px, calc(3 * var(--design-px)));
+}
+
+.knob > * {
+  grid-area: 1 / 1;
+}
+
+/* The ridged grip, shaded darker at the rim, and the notch at the top of it. */
+.grip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 58%, rgb(0 0 0 / 0.55) 72%),
+    repeating-conic-gradient(#3a3a3a 0 6deg, #1a1a1a 6deg 12deg);
+  rotate: var(--turn);
+  transition: rotate 120ms ease-out;
+}
+
+.grip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: calc(2.5 * var(--design-px));
+  height: calc(5 * var(--design-px));
+  translate: -50% 0;
+  border-radius: calc(1 * var(--design-px));
+  background: #ece6d6;
+}
+
+/* The domed face, a little smaller than the grip. */
+.face {
+  width: calc(26 * var(--design-px));
+  height: calc(26 * var(--design-px));
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #5a5a5a, #222 60%, #111);
+  box-shadow:
+    inset 0 calc(1 * var(--design-px)) calc(1 * var(--design-px)) rgb(255 255 255 / 0.25),
+    inset 0 calc(-2 * var(--design-px)) calc(3 * var(--design-px)) rgb(0 0 0 / 0.6);
+}
+
+/* The symbol: the half-filled circle for contrast, the sun for brightness. */
+.knob > svg {
+  position: relative;
+  width: calc(16 * var(--design-px));
+  height: calc(16 * var(--design-px));
+  color: #ece6d6;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grip {
+    transition: none;
+  }
+}
+
+/* High contrast mode draws no backgrounds, so give the knob and its notch an outline. */
+@media (forced-colors: active) {
+  .knob {
+    border: 1px solid CanvasText;
+  }
+
+  .grip::after {
+    background: CanvasText;
+  }
+}

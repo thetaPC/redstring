@@ -1,10 +1,15 @@
 /**
- * The viewer's settings (for now, whether to show keyboard hints), kept in the browser's
+ * The viewer's settings (whether to show keyboard hints, and where the home page's monitor
+ * knobs are turned), kept in the browser's
  * localStorage so they last between visits. Nothing is sent anywhere: the site has no
  * backend. Every part of the page that reads them updates when they change, including in
  * other tabs.
  */
 import { useCallback, useSyncExternalStore } from 'react';
+import config from '../../../redstring.config.json';
+
+/** How many steps the monitor knobs turn through (`home.knobSteps`). */
+const KNOB_STEPS = config.home.knobSteps;
 
 /** Everything the viewer can set. */
 export interface Settings {
@@ -13,13 +18,22 @@ export interface Settings {
    * numbers). The keys work either way.
    */
   showKeyHints: boolean;
+  /** The home page monitor's contrast knob, in steps from 0 to `home.knobSteps`. */
+  screenContrast: number;
+  /** The home page monitor's brightness knob, in steps from 0 to `home.knobSteps`. */
+  screenBrightness: number;
 }
 
 /**
  * Settings for someone who hasn't changed anything. Keyboard hints start off, so a first
- * visit isn't crowded with key caps; viewers who want them turn them on.
+ * visit isn't crowded with key caps; viewers who want them turn them on. The knobs start
+ * halfway (rounded down if the steps are odd).
  */
-export const DEFAULT_SETTINGS: Settings = { showKeyHints: false };
+export const DEFAULT_SETTINGS: Settings = {
+  showKeyHints: false,
+  screenContrast: Math.floor(KNOB_STEPS / 2),
+  screenBrightness: Math.floor(KNOB_STEPS / 2),
+};
 
 /** The localStorage key the settings are saved under. */
 export const SETTINGS_KEY = 'redstring:settings';
@@ -52,9 +66,18 @@ export function readSettings(): Settings {
   const settings: Settings = {
     showKeyHints:
       typeof saved.showKeyHints === 'boolean' ? saved.showKeyHints : DEFAULT_SETTINGS.showKeyHints,
+    screenContrast: knobStep(saved.screenContrast, DEFAULT_SETTINGS.screenContrast),
+    screenBrightness: knobStep(saved.screenBrightness, DEFAULT_SETTINGS.screenBrightness),
   };
   cache = { raw, settings };
   return settings;
+}
+
+/** A saved knob step if it's a whole number of steps the knob can reach, or else `fallback`. */
+function knobStep(saved: unknown, fallback: number): number {
+  return Number.isInteger(saved) && (saved as number) >= 0 && (saved as number) <= KNOB_STEPS
+    ? (saved as number)
+    : fallback;
 }
 
 /**
