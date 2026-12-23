@@ -13,9 +13,10 @@ permissions:
 
 jobs:
   e2e:
-    # macOS, because Playwright's WebKit is closest to the real Safari there
-    # (including how its Tab key skips buttons).
-    runs-on: macos-latest
+    # Linux, because GitHub's macOS runners can wait in the queue for hours. WebKit on
+    # Linux is a bit further from the real Safari (its Tab key doesn't skip buttons, for
+    # one), so check Safari-only details on a Mac with `npm run test:e2e` before merging.
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -27,8 +28,9 @@ jobs:
 
       - run: npm ci
 
+      # --with-deps also installs the system libraries the browsers need on Linux.
       - name: Download the browsers
-        run: npx playwright install chromium firefox webkit
+        run: npx playwright install --with-deps chromium firefox webkit
 
       - name: End-to-end tests
         run: npm run test:e2e
