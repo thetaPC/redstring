@@ -122,7 +122,8 @@ test.describe('Board', () => {
       const before = await boxOf(card(page, 'keeper'));
       await tab();
       await expect(map).toBeFocused();
-      await expect(map).toBeInViewport({ ratio: 1 });
+      /* All of it, give or take rounding. */
+      await expect(map).toBeInViewport({ ratio: 0.99 });
       expect((await boxOf(card(page, 'keeper'))).width).toBeCloseTo(before.width, 0);
     });
 
@@ -132,7 +133,10 @@ test.describe('Board', () => {
       await zoomInOn(page, 'keeper');
       const before = await boxOf(card(page, 'keeper'));
       await page.keyboard.press('1');
-      await expect(page.getByRole('button', { name: /^Follow to/ })).toBeInViewport({ ratio: 1 });
+      /* All of it, give or take rounding: scaled sizes land between pixels. */
+      await expect(page.getByRole('button', { name: /^Follow to/ })).toBeInViewport({
+        ratio: 0.99,
+      });
       expect((await boxOf(card(page, 'keeper'))).width).toBeLessThan(before.width);
     });
   });
