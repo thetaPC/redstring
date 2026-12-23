@@ -11,12 +11,25 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run, which is out of date anyway. Runs on
+# main are never cancelled, so every merge gets a full check.
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   e2e:
     # Linux, because GitHub's macOS runners can wait in the queue for hours. WebKit on
     # Linux is a bit further from the real Safari (its Tab key doesn't skip buttons, for
     # one), so check Safari-only details on a Mac with `npm run test:e2e` before merging.
     runs-on: ubuntu-latest
+    # Playwright's own image, with the browsers and the libraries they need already in it,
+    # so nothing has to be downloaded or installed. Its version must match @playwright/test
+    # in package.json (pinned exactly for this reason). User 1001 is the runner's own user:
+    # Firefox won't start as root with the runner's home folder.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --user 1001
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -27,10 +40,6 @@ jobs:
           cache: npm
 
       - run: npm ci
-
-      # --with-deps also installs the system libraries the browsers need on Linux.
-      - name: Download the browsers
-        run: npx playwright install --with-deps chromium firefox webkit
 
       - name: End-to-end tests
         run: npm run test:e2e
