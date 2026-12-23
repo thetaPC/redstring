@@ -4,15 +4,15 @@
 import { Link } from 'react-router';
 import styles from './routes.module.css';
 
-/** A short "not found" message with a way back. */
+/** A short "not found" message (a loose end, after the case-file wording) with a way back. */
 export function NotFound() {
   return (
     <main className={styles.listPage}>
-      <h1 className={styles.siteTitle}>Nothing pinned here</h1>
-      <p className={styles.tagline}>There's no board at this address.</p>
+      <h1 className={styles.siteTitle}>A loose end.</h1>
+      <p className={styles.tagline}>We couldn't find a case at this link.</p>
       <p>
         <Link className={styles.textLink} to="/">
-          See all episodes
+          Back to the case list
         </Link>
       </p>
     </main>

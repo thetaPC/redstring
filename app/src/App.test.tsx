@@ -174,10 +174,16 @@ describe('episode page', () => {
   });
 });
 
-it('shows "not found" for an unknown episode or address', () => {
-  renderAt('/episodes/no-such-episode');
-  expect(screen.getByRole('heading', { name: 'Nothing pinned here' })).toBeInTheDocument();
-  cleanup();
-  renderAt('/nowhere');
-  expect(screen.getByRole('heading', { name: 'Nothing pinned here' })).toBeInTheDocument();
+describe('not found page', () => {
+  it('shows for an unknown episode or address, with a way back to the list', () => {
+    for (const address of ['/episodes/no-such-episode', '/nowhere']) {
+      renderAt(address);
+      expect(screen.getByRole('heading', { name: 'A loose end.' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Back to the case list' })).toHaveAttribute(
+        'href',
+        '/',
+      );
+      cleanup();
+    }
+  });
 });
