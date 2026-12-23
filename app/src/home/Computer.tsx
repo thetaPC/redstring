@@ -3,12 +3,17 @@
  * it, with the evidence board out of focus on the wall behind. Whatever is passed as
  * children shows on the computer's screen.
  *
- * It's all drawn in CSS (Computer.module.css) and is only decoration, so screen readers
- * skip everything but the screen. On small windows the computer steps aside and the screen
- * fills the page.
+ * It's all drawn in CSS (Computer.module.css). The monitor's contrast and brightness knobs
+ * work (Knob.tsx) and are saved with the viewer's other settings; the rest is decoration, so
+ * screen readers skip it. On small windows the computer steps aside and the screen fills the
+ * page, in the colors the knobs were last set to.
  */
 import type { CSSProperties, ReactNode } from 'react';
+import config from '../../../redstring.config.json';
+import { useSettings } from '../routes/settings.ts';
 import styles from './Computer.module.css';
+import { Knob } from './Knob.tsx';
+import { screenColors } from './screenColors.ts';
 
 /** Props for {@link Computer}. */
 export interface ComputerProps {
@@ -83,7 +88,7 @@ const KEY_BLOCKS: readonly { name: 'functionKeys' | 'mainKeys' | 'numberPad'; ke
 /** The contrast knob's symbol, as on old monitors: a circle, half filled. */
 function ContrastSymbol() {
   return (
-    <svg className={styles.symbol} viewBox="-8 -8 16 16">
+    <svg viewBox="-8 -8 16 16" aria-hidden="true">
       <circle r="6" fill="none" stroke="currentcolor" strokeWidth="1.6" />
       <path d="M0 -6 A6 6 0 0 0 0 6 Z" fill="currentcolor" />
     </svg>
@@ -93,7 +98,7 @@ function ContrastSymbol() {
 /** The brightness knob's symbol: a small sun. */
 function BrightnessSymbol() {
   return (
-    <svg className={styles.symbol} viewBox="-8 -8 16 16">
+    <svg viewBox="-8 -8 16 16" aria-hidden="true">
       <circle r="2.6" fill="none" stroke="currentcolor" strokeWidth="1.4" />
       {Array.from({ length: 8 }, (_, ray) => (
         <line
@@ -112,6 +117,22 @@ function BrightnessSymbol() {
 
 /** The computer on its desk, with `children` on the screen. */
 export function Computer({ children, disk }: ComputerProps) {
+  const [settings, updateSettings] = useSettings();
+  const { knobSteps, minTextContrast } = config.home;
+  const colors = screenColors(
+    {
+      contrast: settings.screenContrast / knobSteps,
+      brightness: settings.screenBrightness / knobSteps,
+    },
+    minTextContrast,
+  );
+  const glassStyle = {
+    '--glass-center': colors.glassCenter,
+    '--glass-edge': colors.glassEdge,
+    '--glow': colors.glow,
+    '--dim': colors.dim,
+    '--lit': colors.lit,
+  } as CSSProperties;
   return (
     <div className={styles.room}>
       <div className={styles.wallBoard} aria-hidden="true">
@@ -178,18 +199,30 @@ export function Computer({ children, disk }: ComputerProps) {
 
         <div className={styles.monitor}>
           <div className={styles.bezel}>
-            <div className={styles.glass}>{children}</div>
+            <div className={styles.glass} style={glassStyle}>
+              {children}
+            </div>
           </div>
-          <div className={styles.controls} aria-hidden="true">
-            <span className={`${styles.nameplate} ${styles.monitorBadge}`}>
+          <div className={styles.controls}>
+            <span className={`${styles.nameplate} ${styles.monitorBadge}`} aria-hidden="true">
               Loose Ends <span className={styles.model}>81</span>
             </span>
-            <span className={styles.knob}>
+            <Knob
+              label="Screen contrast"
+              step={settings.screenContrast}
+              onTurn={(step) => updateSettings({ screenContrast: step })}
+              className={styles.knobPlace}
+            >
               <ContrastSymbol />
-            </span>
-            <span className={styles.knob}>
+            </Knob>
+            <Knob
+              label="Screen brightness"
+              step={settings.screenBrightness}
+              onTurn={(step) => updateSettings({ screenBrightness: step })}
+              className={styles.knobPlace}
+            >
               <BrightnessSymbol />
-            </span>
+            </Knob>
           </div>
         </div>
 

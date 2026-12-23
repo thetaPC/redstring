@@ -214,6 +214,18 @@ export interface RedstringConfig {
     /** Editor nudge step for Shift+←/→, in seconds. */
     nudgeLargeSec: number;
   };
+  /** The old computer on the home page. */
+  home: {
+    /** How many steps each monitor knob turns through, from all the way down (0) to all the way up. */
+    knobSteps: number;
+    /** How far a knob turns from all the way down to all the way up, in degrees. */
+    knobTurnDegrees: number;
+    /**
+     * The lowest WCAG contrast ratio any text on the screen may have with what's behind it,
+     * however the knobs are turned. 4.5 is WCAG's AA level for normal text.
+     */
+    minTextContrast: number;
+  };
   /** Settings for the `propose` tool that drafts cues. */
   propose: {
     /** A candidate snaps to a scene cut at most this far away, in seconds. */
