@@ -5,7 +5,7 @@
  * - `typed` (the default): a sheet of typing paper with a heading and a few paragraphs, in
  *   the board's typewriter font.
  * - `clipping`: a newspaper clipping with a dateline, a headline and a short story, set in
- *   a newspaper serif (Old Standard TT) on grey newsprint. It carries no newspaper's name,
+ *   a newspaper serif (Old Standard TT) on gray newsprint. It carries no newspaper's name,
  *   and its footer says it isn't a real newspaper.
  *
  * Like a real typewriter, every letter takes the same width (`charWidthEm`), so lines can
@@ -77,7 +77,7 @@ const CLIPPING = {
   bodyCharEm: 0.5,
 };
 
-/** Ink colour. */
+/** Ink color. */
 const INK = '#26221d';
 
 /**

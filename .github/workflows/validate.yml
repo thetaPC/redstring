@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 # A new push to a pull request cancels its older run, which is out of date anyway. Runs on
-# main are never cancelled, so every merge gets a full check.
+# main are never canceled, so every merge gets a full check.
 concurrency:
   group: validate-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

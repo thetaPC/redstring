@@ -1,6 +1,6 @@
 /*
  * Board styles: cork surface, cards, strings, pins and the lightbox.
- * Original styling only (no textures, artwork or room details from the show). Colours keep text at
+ * Original styling only (no textures, artwork or room details from the show). Colors keep text at
  * WCAG AA contrast on its background. Every animation is switched off for users who
  * prefer reduced motion (see the media query at the end).
  */
@@ -19,7 +19,7 @@
 }
 
 /*
- * Lighting over the whole view, like a photo of the board: darker towards the window's
+ * Lighting over the whole view, like a photo of the board: darker toward the window's
  * edges and corners. It stays put while the board pans underneath, and ignores the mouse.
  */
 .board::after {
@@ -214,7 +214,7 @@
     radial-gradient(circle at 85% 10%, rgb(140 120 80 / 0.08), transparent 40%);
 }
 
-/* Clippings: grey newsprint with a fine grain, cut a little unevenly. */
+/* Clippings: gray newsprint with a fine grain, cut a little unevenly. */
 .clippingCard {
   background-color: #e3ded1;
   background-image: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.025) 0 1px, transparent 1px 3px);
@@ -226,7 +226,7 @@
 }
 
 /*
- * A sticky note in handwriting. Its colour is picked per note (see EvidenceCard); the
+ * A sticky note in handwriting. Its color is picked per note (see EvidenceCard); the
  * bottom edge lifts off the cork a little, so the shadow is deeper there.
  */
 .noteCard {
@@ -274,7 +274,7 @@
 }
 
 /* The image fills the space above the title, cropped to fit; the lightbox shows it whole. */
-/* Where an image will go once it's found: the same space as the image, grey with a drawing. */
+/* Where an image will go once it's found: the same space as the image, gray with a drawing. */
 .imagePlaceholder {
   display: flex;
   flex: 1 1 0;
@@ -375,7 +375,7 @@
 
 .stringLayer {
   position: absolute;
-  /* Above every card, even a picked one (which is lifted above its neighbours). */
+  /* Above every card, even a picked one (which is lifted above its neighbors). */
   z-index: 2;
   inset: 0;
   pointer-events: none;
@@ -483,7 +483,7 @@
   box-shadow: 0 0 18px 6px rgb(255 255 255 / 0.45);
 }
 
-/* The picked card sits above its neighbours (not the strings) so its key cap shows. */
+/* The picked card sits above its neighbors (not the strings) so its key cap shows. */
 .cardSlot.selectedCard {
   z-index: 1;
 }
@@ -491,7 +491,7 @@
 /*
  * The sticky page flag on a picked card, or one focused with Tab: a clear sticky end on the
  * card's left edge and a purple end out on the cork, with the item's number handwritten on
- * it. Dark purple stands out from the cork and from every paper colour. The slot holds it,
+ * it. Dark purple stands out from the cork and from every paper color. The slot holds it,
  * so it tilts and lifts with the card.
  *
  * It's life-size next to the sticky notes: a 3-inch note is 180 units wide, so a small flag
@@ -536,7 +536,7 @@
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
 }
 
-/* High-contrast modes can drop the flag's colours, so the card gets a plain outline there. */
+/* High-contrast modes can drop the flag's colors, so the card gets a plain outline there. */
 @media (forced-colors: active) {
   .cardSlot.selectedCard,
   .cardSlot:has(.card:focus-visible) {
@@ -701,7 +701,7 @@
 
 /*
  * While one string is picked, the other strings' numbers fade with their strings. That's
- * what picks out the picked one: it keeps its dark colours, as the picked tag does in the
+ * what picks out the picked one: it keeps its dark colors, as the picked tag does in the
  * lightbox.
  */
 .stringNumber.numberFaded {
@@ -727,7 +727,7 @@
   pointer-events: none;
 }
 
-/* A caption box centred on the lowest point of its string. */
+/* A caption box centered on the lowest point of its string. */
 .stringLabel {
   position: absolute;
   pointer-events: auto;
@@ -773,7 +773,7 @@
   fill: rgb(0 0 0 / 0.45);
 }
 
-/* The pin head moves and grows around its own centre when it's pulled out. */
+/* The pin head moves and grows around its own center when it's pulled out. */
 .pinHead {
   transform-box: fill-box;
   transform-origin: center;
@@ -837,7 +837,7 @@
 
 /* The panel leaves room around it for the strings' tags. */
 /*
- * The item and its text section, centred on the screen. The panel itself is see-through:
+ * The item and its text section, centered on the screen. The panel itself is see-through:
  * the item sits on the dimmed board the way it sits on the cork. Too tall for the screen,
  * it scrolls.
  */
@@ -1006,7 +1006,7 @@
 
 /*
  * The text section's index tabs: paper tabs standing up from its top edge, just under the
- * item. The picked one is the section's own paper colour, so it reads as joined to it.
+ * item. The picked one is the section's own paper color, so it reads as joined to it.
  */
 .infoTabs {
   position: absolute;
@@ -1130,8 +1130,8 @@
 }
 
 /*
- * The picked tag sits above its neighbours and opens up to show its label and an F key
- * cap. It keeps its dark colours: the other tags fading is what picks it out.
+ * The picked tag sits above its neighbors and opens up to show its label and an F key
+ * cap. It keeps its dark colors: the other tags fading is what picks it out.
  */
 .lightboxStringPicked {
   z-index: 1;
@@ -1155,7 +1155,7 @@
 
 /*
  * A small key cap on a control's bottom-right corner (like the board's O and F key caps),
- * naming the key that does the same thing: always shown, but small. It takes its control's colours, so it reads as part of the control
+ * naming the key that does the same thing: always shown, but small. It takes its control's colors, so it reads as part of the control
  * and as a key of its own. Hidden on touch screens, which have no keys.
  */
 .keycap {
@@ -1218,7 +1218,7 @@
   max-width: 100%;
 }
 
-/* The close button, centred on the top-right corner of the item (or of the text section). */
+/* The close button, centered on the top-right corner of the item (or of the text section). */
 .lightboxCloseForm {
   position: absolute;
   z-index: 1;

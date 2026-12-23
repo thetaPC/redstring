@@ -1,5 +1,5 @@
 /**
- * Stands in for an evidence image that hasn't been found yet: a plain grey panel with a
+ * Stands in for an evidence image that hasn't been found yet: a plain gray panel with a
  * simple line drawing of what kind of image belongs there (a camera for a photo, a page
  * for a document, and so on).
  *
@@ -16,7 +16,7 @@ export interface ImagePlaceholderProps {
   type: Evidence['type'];
 }
 
-/** A grey panel with a line drawing, where an item's image will go. */
+/** A gray panel with a line drawing, where an item's image will go. */
 export function ImagePlaceholder({ type }: ImagePlaceholderProps) {
   return (
     <span className={styles.imagePlaceholder} data-testid="image-placeholder" aria-hidden="true">
@@ -27,7 +27,7 @@ export function ImagePlaceholder({ type }: ImagePlaceholderProps) {
   );
 }
 
-/** The line drawing for each kind of item. Stroke and colour come from the CSS. */
+/** The line drawing for each kind of item. Stroke and color come from the CSS. */
 const ICONS: Partial<Record<Evidence['type'], ReactNode>> = {
   /* A camera: body, lens and viewfinder bump. */
   photo: (

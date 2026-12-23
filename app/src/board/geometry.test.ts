@@ -30,7 +30,7 @@ import {
 const sag: SagSettings = { stringSagRatio: 0.1, stringSagMin: 20, stringSagMax: 100 };
 
 describe('pinPoint', () => {
-  it('centres the pin near the top of the card', () => {
+  it('centers the pin near the top of the card', () => {
     expect(pinPoint({ x: 100, y: 50 }, 200, 14)).toEqual({ x: 200, y: 64 });
   });
 
@@ -189,9 +189,9 @@ describe('placeLabel', () => {
 
   it('moves along the string to get clear of a card in the middle', () => {
     const card = { x: 400, y: 0, width: 200, height: 200 };
-    const centre = placeLabel(shape, size, [card], 4);
-    expect(centre).not.toEqual(shape.mid);
-    const box = { x: centre.x - 54, y: centre.y - 19, width: 108, height: 38 };
+    const center = placeLabel(shape, size, [card], 4);
+    expect(center).not.toEqual(shape.mid);
+    const box = { x: center.x - 54, y: center.y - 19, width: 108, height: 38 };
     expect(overlapArea(box, card)).toBe(0);
   });
 

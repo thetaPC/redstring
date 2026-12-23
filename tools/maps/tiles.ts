@@ -1,5 +1,5 @@
 /**
- * Map tile arithmetic for the map tool: which OpenStreetMap tiles cover a picture centred
+ * Map tile arithmetic for the map tool: which OpenStreetMap tiles cover a picture centered
  * on a point, and where each one goes in the picture.
  *
  * OpenStreetMap's tiles use the "slippy map" scheme: at zoom z the world is a square of
@@ -50,9 +50,9 @@ export function worldPixel(lat: number, lon: number, zoom: number): WorldPixel {
 }
 
 /**
- * The tiles covering a picture centred on a place.
- * @param lat Latitude of the centre, in degrees.
- * @param lon Longitude of the centre, in degrees.
+ * The tiles covering a picture centered on a place.
+ * @param lat Latitude of the center, in degrees.
+ * @param lon Longitude of the center, in degrees.
  * @param zoom Zoom level.
  * @param width Picture width, in pixels.
  * @param height Picture height, in pixels.
@@ -65,9 +65,9 @@ export function tilesFor(
   width: number,
   height: number,
 ): TilePlacement[] {
-  const centre = worldPixel(lat, lon, zoom);
-  const left = centre.x - width / 2;
-  const top = centre.y - height / 2;
+  const center = worldPixel(lat, lon, zoom);
+  const left = center.x - width / 2;
+  const top = center.y - height / 2;
   const tiles: TilePlacement[] = [];
   for (let y = Math.floor(top / TILE_SIZE); y * TILE_SIZE < top + height; y++) {
     for (let x = Math.floor(left / TILE_SIZE); x * TILE_SIZE < left + width; x++) {

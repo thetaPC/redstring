@@ -97,11 +97,11 @@ export interface RedstringConfig {
     /** Distance from a card's top edge to its pushpin. Strings attach at the pin. */
     pinOffset: number;
     /**
-     * Pushpin colours: each card's pin gets one, picked by its evidence ID. `head` is the
+     * Pushpin colors: each card's pin gets one, picked by its evidence ID. `head` is the
      * top of the pin, `side` the darker side seen at an angle.
      */
     pinColors: { head: string; side: string }[];
-    /** Sticky-note colours for `note` cards, picked by evidence ID. */
+    /** Sticky-note colors for `note` cards, picked by evidence ID. */
     stickyNoteColors: string[];
     /** How long the pushpin takes to come out before a card turns over, in milliseconds. */
     pinOutMs: number;
@@ -209,9 +209,9 @@ export interface RedstringConfig {
     focusIdleSec: number;
     /** In review mode, how far before a cue the video jumps to, in seconds. */
     reviewPrerollSec: number;
-    /** Editor nudge step for ←/→, in seconds. */
+    /** Editor nudge step for the Left and Right arrow keys, in seconds. */
     nudgeSmallSec: number;
-    /** Editor nudge step for Shift+←/→, in seconds. */
+    /** Editor nudge step for Shift with the Left and Right arrow keys, in seconds. */
     nudgeLargeSec: number;
   };
   /** The old computer on the home page. */

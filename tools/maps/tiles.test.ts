@@ -31,7 +31,7 @@ describe('tilesFor', () => {
     expect(rows * TILE_SIZE).toBeGreaterThanOrEqual(1000);
   });
 
-  it('centres the place in the picture', () => {
+  it('centers the place in the picture', () => {
     const [first] = tilesFor(10, 20, 12, 600, 400);
     const place = worldPixel(10, 20, 12);
     expect(first!.x * TILE_SIZE - first!.left).toBeCloseTo(place.x - 300, 0);

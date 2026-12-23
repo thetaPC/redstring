@@ -1,7 +1,7 @@
 /**
  * Small, stable variety for the board, so it looks like a real corkboard rather than a
- * grid of identical pieces: each card gets its own pin colour (and each note its own
- * sticky-note colour), picked from a palette by its evidence ID. The same ID always gets
+ * grid of identical pieces: each card gets its own pin color (and each note its own
+ * sticky-note color), picked from a palette by its evidence ID. The same ID always gets
  * the same pick, so the board looks the same on every visit.
  */
 

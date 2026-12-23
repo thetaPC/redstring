@@ -52,7 +52,7 @@ export interface LightboxString {
   label?: string;
   /** False for a machine-drafted string nobody has checked yet (drawn dashed). */
   reviewed: boolean;
-  /** Which way the string leaves the card on the board: a vector towards the other end. */
+  /** Which way the string leaves the card on the board: a vector toward the other end. */
   direction: Point;
 }
 
@@ -156,7 +156,7 @@ export function Lightbox(props: LightboxProps) {
     },
     strings.map((string) => tagSize(string.to.title)),
   );
-  const centre = { x: viewport.width / 2, y: viewport.height / 2 };
+  const center = { x: viewport.width / 2, y: viewport.height / 2 };
 
   return (
     <dialog
@@ -190,7 +190,7 @@ export function Lightbox(props: LightboxProps) {
           </pattern>
         </defs>
         {strings.map((string, i) => {
-          const ends = { x1: centre.x, y1: centre.y, x2: places[i]!.end.x, y2: places[i]!.end.y };
+          const ends = { x1: center.x, y1: center.y, x2: places[i]!.end.x, y2: places[i]!.end.y };
           return (
             <g
               key={string.cueId}

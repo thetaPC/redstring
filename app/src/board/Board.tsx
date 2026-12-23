@@ -344,9 +344,9 @@ export function Board(props: BoardProps) {
    * `data-covers-board`, like the docked player), zoom out around the middle of the view
    * just enough to show it.
    */
-  const labelledCue = openItem ? null : (selected?.cueId ?? null);
+  const labeledCue = openItem ? null : (selected?.cueId ?? null);
   useEffect(() => {
-    if (!labelledCue) return;
+    if (!labeledCue) return;
     /* Wait a frame, so the label is in the page and laid out. */
     const frame = requestAnimationFrame(() => {
       const transform = transformRef.current;
@@ -384,7 +384,7 @@ export function Board(props: BoardProps) {
       );
     });
     return () => cancelAnimationFrame(frame);
-  }, [labelledCue, animationTime]);
+  }, [labeledCue, animationTime]);
 
   /** Records that the user moved the camera themselves. */
   const noteUserMove = () => {
@@ -618,7 +618,7 @@ export function Board(props: BoardProps) {
                         }
                       : null
                   }
-                  labelled={selected?.cueId ?? null}
+                  labeled={selected?.cueId ?? null}
                   followTo={followItem?.title}
                   onStringClick={clickString}
                   onFollow={() => followItem && selectCard(followItem)}
@@ -721,7 +721,7 @@ function rectOf(box: DOMRect): Rect {
 }
 
 /**
- * Pans so a card is centred, keeping the current zoom: zooming in on its own is
+ * Pans so a card is centered, keeping the current zoom: zooming in on its own is
  * disorienting. Does nothing if the card is already fully in view.
  * @param transform The pan-and-zoom controller.
  * @param board The board element, whose box is the visible area.
