@@ -130,7 +130,7 @@ export function Terminal({ episodes }: TerminalProps) {
           if (query.trim() && found[0]) void navigate(pathOf(found[0]));
         }}
       >
-        <label className={styles.search}>
+        <label className={styles.search} data-tour="search">
           <span className={styles.prompt}>
             Find <span aria-hidden="true">▶</span>
           </span>
@@ -169,7 +169,7 @@ export function Terminal({ episodes }: TerminalProps) {
         </label>
       </form>
 
-      <div className={styles.list} onKeyDown={onListKeyDown}>
+      <div className={styles.list} onKeyDown={onListKeyDown} data-tour="list">
         {groupByYear(found).map(({ year, episodes: inYear }) => (
           <section key={year} aria-labelledby={`year-${year}`}>
             <h2 id={`year-${year}`} className={styles.year}>

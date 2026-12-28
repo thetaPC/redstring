@@ -1,8 +1,8 @@
 /**
  * @vitest-environment happy-dom
  *
- * Tests for the viewer's settings: defaults, saving, ignoring a broken saved entry, a player that doesn't exist or a knob
- * step out of range, and components updating when a setting changes.
+ * Tests for the viewer's settings: defaults, saving, ignoring a broken saved entry, a player that doesn't exist, a knob
+ * step out of range or a tour that doesn't exist, and components updating when a setting changes.
  */
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -57,6 +57,21 @@ describe('settings', () => {
     for (const step of [-1, config.home.knobSteps + 1, 2.5, '3', null]) {
       window.localStorage.setItem(SETTINGS_KEY, JSON.stringify({ screenContrast: step }));
       expect(readSettings().screenContrast).toBe(DEFAULT_SETTINGS.screenContrast);
+    }
+  });
+
+  it('keeps only the seen tours that exist, each once', () => {
+    expect(readSettings().toursSeen).toEqual([]);
+    updateSettings({ toursSeen: ['home'] });
+    expect(readSettings().toursSeen).toEqual(['home']);
+    window.localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ toursSeen: ['home', 'home', 'attic', 3] }),
+    );
+    expect(readSettings().toursSeen).toEqual(['home']);
+    for (const saved of ['home', null, { home: true }]) {
+      window.localStorage.setItem(SETTINGS_KEY, JSON.stringify({ toursSeen: saved }));
+      expect(readSettings().toursSeen).toEqual([]);
     }
   });
 
