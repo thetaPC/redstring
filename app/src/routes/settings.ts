@@ -1,12 +1,13 @@
 /**
- * The viewer's settings (whether to show keyboard hints, and where the home page's monitor
- * knobs are turned), kept in the browser's
+ * The viewer's settings (whether to show keyboard hints, which version of an episode to play,
+ * and where the home page's monitor knobs are turned), kept in the browser's
  * localStorage so they last between visits. Nothing is sent anywhere: the site has no
  * backend. Every part of the page that reads them updates when they change, including in
  * other tabs.
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import config from '../../../redstring.config.json';
+import type { Source } from '../data/types.generated.ts';
 
 /** How many steps the monitor knobs turn through (`home.knobSteps`). */
 const KNOB_STEPS = config.home.knobSteps;
@@ -18,6 +19,12 @@ export interface Settings {
    * numbers). The keys work either way.
    */
   showKeyHints: boolean;
+  /**
+   * Which kind of player to play episodes on, where an episode has that version: the one
+   * last picked in an episode's "Playing on" menu. Episodes without it play their main
+   * version.
+   */
+  playOn: Source['kind'];
   /** The home page monitor's contrast knob, in steps from 0 to `home.knobSteps`. */
   screenContrast: number;
   /** The home page monitor's brightness knob, in steps from 0 to `home.knobSteps`. */
@@ -26,14 +33,19 @@ export interface Settings {
 
 /**
  * Settings for someone who hasn't changed anything. Keyboard hints start off, so a first
- * visit isn't crowded with key caps; viewers who want them turn them on. The knobs start
+ * visit isn't crowded with key caps; viewers who want them turn them on. Episodes play on
+ * Spotify, where every episode is (early ones aren't on YouTube). The knobs start
  * halfway (rounded down if the steps are odd).
  */
 export const DEFAULT_SETTINGS: Settings = {
   showKeyHints: false,
+  playOn: 'spotify',
   screenContrast: Math.floor(KNOB_STEPS / 2),
   screenBrightness: Math.floor(KNOB_STEPS / 2),
 };
+
+/** Every kind of player an episode can play on, to check a saved `playOn` against. */
+const PLAYER_KINDS: readonly Source['kind'][] = ['spotify', 'youtube'];
 
 /** The localStorage key the settings are saved under. */
 export const SETTINGS_KEY = 'redstring:settings';
@@ -66,6 +78,9 @@ export function readSettings(): Settings {
   const settings: Settings = {
     showKeyHints:
       typeof saved.showKeyHints === 'boolean' ? saved.showKeyHints : DEFAULT_SETTINGS.showKeyHints,
+    playOn: PLAYER_KINDS.includes(saved.playOn as Source['kind'])
+      ? (saved.playOn as Source['kind'])
+      : DEFAULT_SETTINGS.playOn,
     screenContrast: knobStep(saved.screenContrast, DEFAULT_SETTINGS.screenContrast),
     screenBrightness: knobStep(saved.screenBrightness, DEFAULT_SETTINGS.screenBrightness),
   };
