@@ -266,7 +266,7 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
                 <a href={sourceUrl(source)}>
                   {source.kind === 'spotify' ? 'listen' : 'watch'} on {SOURCE_NAME[source.kind]}
                 </a>{' '}
-                and use “Show whole board” in Settings.
+                and use "Show whole board" in Settings.
               </p>
             ) : (
               /* Hidden, not removed: removing the player would stop the episode. */

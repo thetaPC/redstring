@@ -119,6 +119,10 @@
     "knobTurnDegrees": 270,
     "minTextContrast": 4.5
   },
+  "guide": {
+    "$comment": "The first-visit tours. A tour waits startDelayMs after the page appears, so it starts once the page has settled (the home screen's warm-up takes 700 ms).",
+    "startDelayMs": 900
+  },
   "propose": {
     "sceneSnapWindowSec": 5,
     "contextWindowSec": 30,

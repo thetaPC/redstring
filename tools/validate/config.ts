@@ -228,6 +228,14 @@ export interface RedstringConfig {
      */
     minTextContrast: number;
   };
+  /** The first-visit tours that show how each page works. */
+  guide: {
+    /**
+     * How long a tour waits after its page appears before it starts, in milliseconds, so
+     * the page has settled first (the home screen warms up for 700 ms).
+     */
+    startDelayMs: number;
+  };
   /** Settings for the `propose` tool that drafts cues. */
   propose: {
     /** A candidate snaps to a scene cut at most this far away, in seconds. */

@@ -203,7 +203,7 @@ export function Computer({ children, disk }: ComputerProps) {
               {children}
             </div>
           </div>
-          <div className={styles.controls}>
+          <div className={styles.controls} data-tour="knobs">
             <span className={`${styles.nameplate} ${styles.monitorBadge}`} aria-hidden="true">
               Loose Ends <span className={styles.model}>81</span>
             </span>

@@ -4,9 +4,13 @@
  * Episodes still `untagged` have an empty board, so the published site leaves them out.
  * The dev server (`npm run dev`) lists them, so contributors can open the one they're
  * tagging.
+ *
+ * A first visit gets a short tour; "Take the tour" in the small print shows it again.
  */
 import { episodes, listedEpisodes } from '../data/episodes.ts';
+import { takeTourAgain } from '../guide/toursSeen.ts';
 import { Computer } from '../home/Computer.tsx';
+import { HomeTour } from '../home/HomeTour.tsx';
 import { Terminal } from '../home/Terminal.tsx';
 import styles from './EpisodeList.module.css';
 
@@ -34,9 +38,13 @@ export function EpisodeList() {
           <a href={SHOW.url} target="_blank" rel="noreferrer">
             {SHOW.name} podcast
           </a>
-          . Not affiliated with the show.
+          . Not affiliated with the show.{' '}
+          <button type="button" className={styles.tourLink} onClick={() => takeTourAgain('home')}>
+            Take the tour
+          </button>
         </p>
       </footer>
+      <HomeTour />
     </div>
   );
 }

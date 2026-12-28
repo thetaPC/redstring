@@ -1,0 +1,111 @@
+/* A tour's note: cream paper pinned beside the part of the page it explains. */
+
+.note {
+  position: relative;
+  box-sizing: border-box;
+  width: 330px;
+  max-width: calc(100vw - 24px);
+  padding: 18px 20px 14px;
+  border-radius: 4px;
+  background: #fbf8f1;
+  color: #2a2622;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.45);
+  font:
+    14.5px/1.45 system-ui,
+    sans-serif;
+}
+
+/* The red pin that holds the note up, like the board's. */
+.note::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff7a6b, #b3261e 60%, #6e1510);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.4);
+}
+
+.title {
+  margin: 0 0 8px;
+  font:
+    19px/1.2 'Special Elite',
+    'Courier New',
+    monospace;
+}
+
+.body p {
+  margin: 0 0 8px;
+}
+
+.body p:last-child {
+  margin-bottom: 0;
+}
+
+/* A line set apart from the rest, such as how to take the tour again. */
+.body .aside {
+  color: #6b645b;
+  font-size: 12.5px;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* One dot a stop; the current one is red. */
+.dots {
+  display: flex;
+  gap: 5px;
+  margin-right: auto;
+}
+
+.dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d8d1c5;
+}
+
+.dots .here {
+  background: #c8372d;
+}
+
+.quiet,
+.next {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.quiet {
+  background: none;
+  color: #6b645b;
+}
+
+.quiet:hover {
+  color: #2a2622;
+}
+
+.next {
+  background: #262422;
+  color: #f2efea;
+}
+
+.next:hover {
+  background: #3a3632;
+}
+
+.quiet:focus-visible,
+.next:focus-visible {
+  outline: 2px solid #c8372d;
+  outline-offset: 2px;
+}

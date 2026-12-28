@@ -84,3 +84,14 @@
     box-sizing: border-box;
   }
 }
+
+/* Looks like the link beside it: it's in the small print, not a main control. */
+.tourLink {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
