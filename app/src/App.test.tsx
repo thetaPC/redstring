@@ -2,8 +2,9 @@
  * @vitest-environment happy-dom
  *
  * Tests for the app's pages: the episode list, an episode page on the mock clock, an
- * episode page waiting for and then driving the Spotify player, and "not found". Spotify's
- * script is replaced with a fake, so nothing is loaded from the network.
+ * episode page waiting for and then driving the Spotify player, switching to the YouTube
+ * version on the dev server, the warning when a version's length is off, and "not found". Spotify's and YouTube's scripts are replaced
+ * with fakes, so nothing is loaded from the network.
  */
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
@@ -14,6 +15,7 @@ import { App } from './App.tsx';
 import { episodes, listedEpisodes } from './data/episodes.ts';
 import type { SpotifyIframeApi } from './player/spotifyApi.ts';
 import type { SpotifyEmbedController } from './player/spotifyTypes.ts';
+import type { YouTubeEmbedPlayer } from './player/youtubeTypes.ts';
 
 /** The fake Spotify player the current test's page created, once it has. */
 let controller: SpotifyEmbedController | undefined;
@@ -37,9 +39,38 @@ vi.mock('./player/spotifyApi.ts', () => ({
     }),
 }));
 
+/** The fake YouTube player the current test's page created, once it has. */
+let youTubePlayer: YouTubeEmbedPlayer | undefined;
+/** Finishes creating the fake YouTube player, as YouTube does once its iframe has loaded. */
+let finishYouTube: (() => void) | undefined;
+
+vi.mock('./player/youtubeApi.ts', () => ({
+  loadYouTubeIframeApi: () =>
+    Promise.resolve({
+      Player: class {
+        constructor(_element: HTMLElement, options: YT.PlayerOptions) {
+          youTubePlayer = {
+            getCurrentTime: () => 0,
+            getDuration: () => 5396,
+            getPlayerState: () => 5,
+            playVideo: vi.fn(),
+            pauseVideo: vi.fn(),
+            seekTo: vi.fn(),
+            addEventListener: vi.fn(),
+            destroy: vi.fn(),
+          };
+          const onReady = options.events?.onReady as (event: { target: unknown }) => void;
+          finishYouTube = () => onReady({ target: youTubePlayer });
+        }
+      },
+    }),
+}));
+
 beforeEach(() => {
   controller = undefined;
   finishLoading = undefined;
+  youTubePlayer = undefined;
+  finishYouTube = undefined;
 });
 afterEach(cleanup);
 
@@ -57,6 +88,13 @@ const sample = episodes.find((bundle) => bundle.episode.sources.length === 0)!;
 /** An episode on Spotify. */
 const onSpotify = episodes.find((bundle) =>
   bundle.episode.sources.some((source) => source.kind === 'spotify'),
+)!;
+
+/** An episode with more than one version: on Spotify (its main version) and YouTube. */
+const onBoth = episodes.find(
+  (bundle) =>
+    bundle.episode.sources[0]?.kind === 'spotify' &&
+    bundle.episode.sources.some((source) => source.kind === 'youtube'),
 )!;
 
 describe('episode list', () => {
@@ -165,12 +203,83 @@ describe('episode page', () => {
     expect(controller!.destroy).toHaveBeenCalledOnce();
   });
 
+  it('switches to the YouTube version on the dev server, then drives it', async () => {
+    const user = userEvent.setup();
+    renderAt(`/episodes/${onBoth.episode.slug}`);
+    await vi.waitFor(() => expect(finishLoading).toBeDefined());
+    act(() => finishLoading!());
+    await screen.findByRole('button', { name: 'Play' });
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Playing on' }), 'YouTube');
+    /* The Spotify player goes, and the board waits for YouTube's. */
+    expect(controller!.destroy).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Loading…' })).toBeDisabled();
+    await vi.waitFor(() => expect(finishYouTube).toBeDefined());
+    act(() => finishYouTube!());
+
+    await user.click(await screen.findByRole('button', { name: 'Play' }));
+    expect(youTubePlayer!.playVideo).toHaveBeenCalledOnce();
+  });
+
   it('can hide the player without stopping it', async () => {
     renderAt(`/episodes/${onSpotify.episode.slug}`);
     const toggle = screen.getByRole('button', { name: 'Hide player' });
     await userEvent.setup().click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(toggle).toHaveTextContent('Show player');
+  });
+});
+
+describe('length warning', () => {
+  /** The warning in the player's dock, if it shows. */
+  const warning = () =>
+    within(screen.getByRole('complementary', { name: 'Episode player' })).queryByRole('status');
+
+  /** Sends a Spotify progress report while playing, as its player does about once a second. */
+  function reportSpotify(durationSec: number) {
+    const listener = vi
+      .mocked(controller!.addListener)
+      .mock.calls.find(([event]) => event === 'playback_update')![1];
+    act(() =>
+      listener({
+        data: { isPaused: false, isBuffering: false, duration: durationSec * 1000, position: 0 },
+      }),
+    );
+  }
+
+  it('stays away while the main version is the length the board was timed on', async () => {
+    renderAt(`/episodes/${onBoth.episode.slug}`);
+    await vi.waitFor(() => expect(finishLoading).toBeDefined());
+    act(() => finishLoading!());
+    await screen.findByRole('button', { name: 'Play' });
+    reportSpotify(onBoth.episode.durationSec);
+    expect(warning()).not.toBeInTheDocument();
+  });
+
+  it("says the main version's length has changed when it differs", async () => {
+    renderAt(`/episodes/${onBoth.episode.slug}`);
+    await vi.waitFor(() => expect(finishLoading).toBeDefined());
+    act(() => finishLoading!());
+    await screen.findByRole('button', { name: 'Play' });
+    reportSpotify(onBoth.episode.durationSec + 90);
+    expect(warning()).toHaveTextContent(
+      "Cards may turn over early or late: this episode's length has changed since the board was timed.",
+    );
+  });
+
+  it('stays away on a version lined up with anchors, though it is shorter', async () => {
+    const user = userEvent.setup();
+    renderAt(`/episodes/${onBoth.episode.slug}`);
+    await vi.waitFor(() => expect(finishLoading).toBeDefined());
+    act(() => finishLoading!());
+    await user.selectOptions(
+      await screen.findByRole('combobox', { name: 'Playing on' }),
+      'YouTube',
+    );
+    await vi.waitFor(() => expect(finishYouTube).toBeDefined());
+    act(() => finishYouTube!());
+    await screen.findByRole('button', { name: 'Play' });
+    expect(warning()).not.toBeInTheDocument();
   });
 });
 

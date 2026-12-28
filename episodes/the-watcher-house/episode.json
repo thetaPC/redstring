@@ -1,0 +1,22 @@
+{
+  "slug": "the-watcher-house",
+  "title": "The Watcher House",
+  "publishedAt": "2021-07-12",
+  "durationSec": 5530,
+  "sources": [
+    { "kind": "spotify", "id": "3DvVhocrKrJqG0EInd73Cg", "durationSec": 5530 },
+    {
+      "kind": "youtube",
+      "id": "0NtZOI0AUZA",
+      "durationSec": 5396,
+      "anchors": [
+        { "main": 18.3, "source": 18.1 },
+        { "main": 2860.4, "source": 2860.1 },
+        { "main": 5259.8, "source": 5259.6 }
+      ]
+    }
+  ],
+  "status": "drafted",
+  "contributors": ["thetaPC"],
+  "board": { "width": 3000, "height": 2000 }
+}

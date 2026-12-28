@@ -1,0 +1,67 @@
+{
+  "$comment": "Text for the card images (npm run cards -- the-watcher-house): typed sheets for the letters. Short quotes as read on the episode, or our own summary.",
+  "cards": [
+    {
+      "id": "first-letter",
+      "from": "The Watcher",
+      "heading": "June 5, 2014",
+      "body": [
+        "\"Dearest new neighbor at 657 Boulevard, allow me to welcome you to the neighborhood.\"",
+        "\"My grandfather watched the house in the 1920s and my father watched it in the 1960s. It is now my time.\"",
+        "Signed: the Watcher"
+      ],
+      "alt": "Typed sheet dated June 5, 2014, quoting the first letter: \"My grandfather watched the house in the 1920s\""
+    },
+    {
+      "id": "second-letter",
+      "from": "The Watcher",
+      "heading": "June 18, 2014",
+      "body": [
+        "\"657 Boulevard is anxious for you to move in.\"",
+        "\"Will the young blood play in the basement or are they too afraid to go down there alone?\""
+      ],
+      "alt": "Typed sheet dated June 18, 2014, quoting the second letter: \"657 Boulevard is anxious for you to move in\""
+    },
+    {
+      "id": "third-letter",
+      "from": "The Watcher",
+      "heading": "July 18, 2014",
+      "body": [
+        "\"Where have you gone to?\"",
+        "\"657 Boulevard is missing you.\""
+      ],
+      "alt": "Typed sheet dated July 18, 2014, quoting the third letter: \"657 Boulevard is missing you\""
+    },
+    {
+      "id": "last-letter",
+      "from": "The Watcher",
+      "heading": "The last letter",
+      "body": [
+        "\"You wonder who the watcher is? Turn around, idiots.\"",
+        "\"My soldiers of the boulevard followed my orders to a T.\"",
+        "\"All hail the watcher.\""
+      ],
+      "alt": "Typed sheet quoting the last letter: \"You wonder who the watcher is? Turn around, idiots.\""
+    },
+    {
+      "id": "house-crying",
+      "from": "The Watcher",
+      "heading": "From one of the letters",
+      "body": [
+        "\"The house is crying from all the pain that it's going through.\"",
+        "\"The 1960s were a good time for 657 Boulevard.\""
+      ],
+      "alt": "Typed sheet quoting a letter: \"The house is crying from all the pain that it's going through\""
+    },
+    {
+      "id": "friends-letters",
+      "from": "Friends of the Broaddus family",
+      "heading": "To the neighbors",
+      "body": [
+        "Typed letters, angry at the neighbors who opposed tearing the house down.",
+        "Signed: friends of the Broaddus family"
+      ],
+      "alt": "Typed sheet describing the letters to neighbors, signed \"friends of the Broaddus family\""
+    }
+  ]
+}

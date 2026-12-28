@@ -10,27 +10,31 @@
  *
  * Time comes from a {@link PlaybackClock}:
  *
- *   - the Spotify player's clock, when the episode is on Spotify. Until the player has
- *     loaded, the board waits at the start with the controls turned off.
+ *   - the Spotify or YouTube player's clock, for the version being played. Until the player
+ *     has loaded, the board waits at the start with the controls turned off.
  *   - the mock clock, when the episode has nothing playable (like the sample episode).
  *
- * The YouTube player isn't built yet, so for now an episode plays through its Spotify
- * version. Either way the clock speaks main-version time (the time cues use), converting
- * through the version's anchors.
+ * An episode plays its main version (the first source). On the dev server, an episode with
+ * more than one version has a switch in the player's corner, for comparing them and
+ * finding anchors. Either way the clock speaks main-version time (the time cues use),
+ * converting through the version's anchors.
  */
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import config from '../../../redstring.config.json';
 import { Board } from '../board/Board.tsx';
 import { episodes, type EpisodeBundle } from '../data/episodes.ts';
+import type { Source } from '../data/types.generated.ts';
 import { formatClock } from '../data/formatClock.ts';
 import { formatDate } from '../data/formatDate.ts';
 import type { PlaybackClock } from '../player/clock.ts';
 import { boardStateAt, createTimeline } from '../player/cueEngine.ts';
 import { createMockClock } from '../player/mockClock.ts';
+import { lengthWarning, type LengthWarning } from '../player/lengthWarning.ts';
 import { withAnchors } from '../player/sourceClock.ts';
 import { SpotifyPlayer } from '../player/SpotifyPlayer.tsx';
 import { useClockTime } from '../player/useClockTime.ts';
+import { YouTubePlayer } from '../player/YouTubePlayer.tsx';
 import { useSettings } from './settings.ts';
 import { NotFound } from './NotFound.tsx';
 import { CueTicks } from './CueTicks.tsx';
@@ -46,6 +50,19 @@ export function EpisodePage() {
   return <EpisodeView key={bundle.episode.slug} bundle={bundle} />;
 }
 
+/** Each kind of version's name, as shown to the listener. */
+const SOURCE_NAME: Record<Source['kind'], string> = { spotify: 'Spotify', youtube: 'YouTube' };
+
+/** What each kind of version is called in a sentence: "this video's length". */
+const SOURCE_THING: Record<Source['kind'], string> = { spotify: 'episode', youtube: 'video' };
+
+/** A version's own page, for when its player can't load: listen or watch there instead. */
+function sourceUrl(source: Source): string {
+  return source.kind === 'spotify'
+    ? `https://open.spotify.com/episode/${source.id}`
+    : `https://www.youtube.com/watch?v=${source.id}`;
+}
+
 /** Props for {@link EpisodeView}. */
 interface EpisodeViewProps {
   /** The episode to show. */
@@ -56,8 +73,9 @@ interface EpisodeViewProps {
 function EpisodeView({ bundle }: EpisodeViewProps) {
   const { episode, evidence, cues, imageUrl } = bundle;
   const [settings] = useSettings();
-  /** The version to play: the Spotify one, until there's a YouTube player too. */
-  const source = episode.sources.find((item) => item.kind === 'spotify');
+  /** Which version plays: the main one, unless switched on the dev server. */
+  const [sourceIndex, setSourceIndex] = useState(0);
+  const source: Source | undefined = episode.sources[sourceIndex];
 
   /** Drives the board when there's nothing to play, and holds it at 0 while a player loads. */
   const mockClock = useMemo(() => createMockClock({ durationSec: episode.durationSec }), [episode]);
@@ -123,16 +141,20 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
     clock.seek(Math.max(0, t - config.player.jumpLeadSec));
   };
 
-  /**
-   * How many seconds longer (+) or shorter (−) the player says this version is than the
-   * cues expect, if that's beyond the tolerance. Ads inserted per listener would do this.
-   */
-  const durationOff =
-    playerClock &&
-    Number.isFinite(duration) &&
-    Math.abs(duration - episode.durationSec) > config.player.durationToleranceSec
-      ? duration - episode.durationSec
-      : 0;
+  /** Why cards may turn over at the wrong moments on this version, if they may. */
+  let warning: LengthWarning = null;
+  /* Only once a real player is up: the mock clock always has the expected length. */
+  if (source && playerClock) {
+    warning = lengthWarning({
+      source,
+      isMain: sourceIndex === 0,
+      mainDurationSec: episode.durationSec,
+      reportedDurationSec: duration,
+      toleranceSec: config.player.durationToleranceSec,
+    });
+  }
+  /** The main version's name: the cue times were taken from it. */
+  const mainName = episode.sources[0] ? SOURCE_NAME[episode.sources[0].kind] : '';
 
   return (
     /* The board's key caps hide while the viewer has turned keyboard hints off. */
@@ -163,7 +185,28 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
         {source && (
           <aside className={styles.dock} aria-label="Episode player" data-covers-board>
             <div className={styles.dockHeader}>
-              <span>Playing on Spotify</span>
+              {import.meta.env.DEV && episode.sources.length > 1 ? (
+                /* A tagging aid on the dev server only: compare versions, to find anchors. */
+                <label className={styles.sourceSwitch}>
+                  Playing on{' '}
+                  <select
+                    value={sourceIndex}
+                    onChange={(event) => {
+                      setPlayerError(null);
+                      setSourceIndex(Number(event.target.value));
+                    }}
+                  >
+                    {episode.sources.map((item, place) => (
+                      <option key={`${item.kind}:${item.id}`} value={place}>
+                        {SOURCE_NAME[item.kind]}
+                        {place === 0 ? ' (main)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <span>Playing on {SOURCE_NAME[source.kind]}</span>
+              )}
               <button
                 type="button"
                 className={styles.dockToggle}
@@ -173,28 +216,41 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
                 {playerHidden ? 'Show player' : 'Hide player'}
               </button>
             </div>
-            {durationOff !== 0 && (
+            {warning && (
               <p className={styles.warning} role="status">
-                Spotify's version is {Math.abs(Math.round(durationOff))} s{' '}
-                {durationOff > 0 ? 'longer' : 'shorter'} than the one this board was timed on, so
-                cards may turn over at the wrong moments.
+                Cards may turn over early or late:{' '}
+                {warning === 'not-lined-up'
+                  ? `this board was timed on ${mainName}.`
+                  : `this ${SOURCE_THING[source.kind]}'s length has changed since the board was timed.`}
               </p>
             )}
             {playerError ? (
               <p className={styles.warning} role="alert">
-                The Spotify player couldn't load. Check your connection or any content blocker, then
-                reload. You can still{' '}
-                <a href={`https://open.spotify.com/episode/${source.id}`}>listen on Spotify</a> and
-                use “Show whole board” in Settings.
+                The {SOURCE_NAME[source.kind]} player couldn't load. Check your connection or any
+                content blocker, then reload. You can still{' '}
+                <a href={sourceUrl(source)}>
+                  {source.kind === 'spotify' ? 'listen' : 'watch'} on {SOURCE_NAME[source.kind]}
+                </a>{' '}
+                and use “Show whole board” in Settings.
               </p>
             ) : (
               /* Hidden, not removed: removing the player would stop the episode. */
               <div className={playerHidden ? styles.dockBodyHidden : undefined}>
-                <SpotifyPlayer
-                  episodeId={source.id}
-                  onClock={setPlayerClock}
-                  onError={setPlayerError}
-                />
+                {source.kind === 'spotify' ? (
+                  <SpotifyPlayer
+                    key={source.id}
+                    episodeId={source.id}
+                    onClock={setPlayerClock}
+                    onError={setPlayerError}
+                  />
+                ) : (
+                  <YouTubePlayer
+                    key={source.id}
+                    videoId={source.id}
+                    onClock={setPlayerClock}
+                    onError={setPlayerError}
+                  />
+                )}
               </div>
             )}
           </aside>

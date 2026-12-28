@@ -1,0 +1,11 @@
+/* The YouTube player: as wide as the dock, in the video's own 16:9 shape. */
+
+.player {
+  aspect-ratio: 16 / 9;
+}
+
+.player > iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

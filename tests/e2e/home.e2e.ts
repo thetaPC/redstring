@@ -49,7 +49,7 @@ test.describe('Home page', () => {
         .evaluate((link) => getComputedStyle(link).backgroundColor);
     const unlit = await lit(1);
     expect(await lit(0)).toBe(unlit);
-    await expect(page.getByText('2 cases on file')).toBeVisible();
+    await expect(page.getByText(`${await links(page).count()} cases on file`)).toBeVisible();
     await links(page).first().hover();
     expect(await lit(0)).not.toBe(unlit);
     await expect(page.getByText('January 01, 2026')).toBeVisible();
