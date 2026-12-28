@@ -1,0 +1,19 @@
+{
+  "$comment": "Still maps for location cards (npm run map -- the-watcher-house), from OpenStreetMap.",
+  "maps": [
+    {
+      "id": "house-657-boulevard",
+      "lat": 40.6589,
+      "lon": -74.3474,
+      "zoom": 13,
+      "alt": "Street map of Westfield, New Jersey, with a red pin on the town center"
+    },
+    {
+      "id": "kearny-postmark",
+      "lat": 40.7684,
+      "lon": -74.1454,
+      "zoom": 13,
+      "alt": "Street map of Kearny, New Jersey, with a red pin on the town center"
+    }
+  ]
+}

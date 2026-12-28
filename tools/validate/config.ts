@@ -198,9 +198,11 @@ export interface RedstringConfig {
      */
     jumpLeadSec: number;
     /**
-     * Players such as Spotify's report their position only about once a second, and the
-     * clock estimates the time in between. A report this far from the estimate means the
-     * listener jumped (with the player's own controls), in seconds.
+     * How far off the position must be to count as the listener jumping with the player's
+     * own controls, in seconds. Spotify reports its position only about once a second, and
+     * the clock estimates the time in between: a report this far from the estimate is a
+     * jump. YouTube reports it on every read: the position moving this far from where it
+     * should be is a jump.
      */
     seekDetectSec: number;
     /** Height of the Spotify embed in pixels. Spotify's layouts are 80 (compact) and 152. */

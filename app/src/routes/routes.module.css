@@ -262,6 +262,15 @@
   padding: 8px 12px;
 }
 
+.sourceSwitch select {
+  font: inherit;
+  color: #f2efea;
+  background: #262422;
+  border: none;
+  border-radius: 6px;
+  padding: 2px 4px;
+}
+
 .dockToggle {
   padding: 4px 8px;
   font: inherit;
@@ -273,7 +282,7 @@
 }
 
 /*
- * Collapsed but still in the page, so the episode keeps playing; Spotify's iframe stops
+ * Collapsed but still in the page, so the episode keeps playing; the players' iframes stop
  * if it's removed or set to display: none.
  */
 .dockBodyHidden {
