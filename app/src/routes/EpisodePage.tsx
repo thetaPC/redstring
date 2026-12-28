@@ -14,12 +14,13 @@
  *     has loaded, the board waits at the start with the controls turned off.
  *   - the mock clock, when the episode has nothing playable (like the sample episode).
  *
- * An episode plays its main version (the first source). On the dev server, an episode with
- * more than one version has a switch in the player's corner, for comparing them and
- * finding anchors. Either way the clock speaks main-version time (the time cues use),
- * converting through the version's anchors.
+ * An episode plays the version on the player last chosen in "Playing on" (Spotify at
+ * first), or its main version (the first source) if it isn't on that player. An episode with more
+ * than one version has a "Playing on" menu in the player's corner; switching keeps the
+ * place and saves the choice for every episode. Either way the clock speaks main-version
+ * time (the time cues use), converting through the version's anchors.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import config from '../../../redstring.config.json';
 import { Board } from '../board/Board.tsx';
@@ -34,6 +35,7 @@ import { lengthWarning, type LengthWarning } from '../player/lengthWarning.ts';
 import { withAnchors } from '../player/sourceClock.ts';
 import { SpotifyPlayer } from '../player/SpotifyPlayer.tsx';
 import { useClockTime } from '../player/useClockTime.ts';
+import { versionIndex } from '../player/versionIndex.ts';
 import { YouTubePlayer } from '../player/YouTubePlayer.tsx';
 import { useSettings } from './settings.ts';
 import { NotFound } from './NotFound.tsx';
@@ -72,14 +74,19 @@ interface EpisodeViewProps {
 /** One episode's board, player and timeline. */
 function EpisodeView({ bundle }: EpisodeViewProps) {
   const { episode, evidence, cues, imageUrl } = bundle;
-  const [settings] = useSettings();
-  /** Which version plays: the main one, unless switched on the dev server. */
-  const [sourceIndex, setSourceIndex] = useState(0);
+  const [settings, updateSettings] = useSettings();
+  /** Which version plays: the one on the viewer's chosen player, or else the main one. */
+  const [sourceIndex, setSourceIndex] = useState(() =>
+    versionIndex(episode.sources, settings.playOn),
+  );
   const source: Source | undefined = episode.sources[sourceIndex];
 
   /** Drives the board when there's nothing to play, and holds it at 0 while a player loads. */
   const mockClock = useMemo(() => createMockClock({ durationSec: episode.durationSec }), [episode]);
+  /** The player's clock, already speaking main-version time (through its version's anchors). */
   const [playerClock, setPlayerClock] = useState<PlaybackClock | null>(null);
+  /** Where to send the next player once it's ready: the place the viewer switched versions at. */
+  const resumeAt = useRef<number | null>(null);
   const [playerError, setPlayerError] = useState<Error | null>(null);
   const [playerHidden, setPlayerHidden] = useState(false);
   /** True to show every cue applied (free-explore mode) instead of following the clock. */
@@ -87,10 +94,7 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
   /** True for a moment after the dev server's "copy t" button copied the time. */
   const [copied, setCopied] = useState(false);
 
-  const clock = useMemo(
-    () => (playerClock ? withAnchors(playerClock, source?.anchors) : mockClock),
-    [playerClock, source, mockClock],
-  );
+  const clock = playerClock ?? mockClock;
   const { time, playing, duration } = useClockTime(clock, config.player.clockSampleHz);
   /**
    * Waiting for the player: the controls stay off until it can be driven. If it fails to
@@ -116,6 +120,42 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
   const titles = useMemo(() => new Map(evidence.map((item) => [item.id, item.title])), [evidence]);
   /** Our own timeline: on the dev server, or wherever there's no official player to use. */
   const showTimeline = import.meta.env.DEV || !source || playerError !== null;
+
+  /* Once the new player is ready after a switch, send it to where the viewer was. */
+  useEffect(() => {
+    if (!playerClock || resumeAt.current === null) return;
+    playerClock.seek(resumeAt.current);
+    resumeAt.current = null;
+  }, [playerClock]);
+
+  /**
+   * Plays the episode on another kind of player (from the "Playing on" menu), keeping the
+   * place: the board holds where it was while the new player loads, and the new player
+   * starts there. The choice is saved for every episode.
+   */
+  const playOn = (kind: Source['kind']) => {
+    updateSettings({ playOn: kind });
+    const next = versionIndex(episode.sources, kind);
+    if (next === sourceIndex) return;
+    const place = clock.now().time;
+    resumeAt.current = place;
+    mockClock.seek(place);
+    setPlayerClock(null);
+    setPlayerError(null);
+    setSourceIndex(next);
+  };
+
+  /**
+   * Gives a player's clock to the page in main-version time, through the anchors of the
+   * version it plays, or `null` when the player goes.
+   */
+  const receiveClock = (version: Source) => (next: PlaybackClock | null) => {
+    if (!next) {
+      setPlayerClock(null);
+      return;
+    }
+    setPlayerClock(withAnchors(next, version.anchors));
+  };
 
   /** Turns free-explore mode on or off. Playback pauses, since the board stops following it. */
   const showWholeBoard = (on: boolean) => {
@@ -185,21 +225,16 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
         {source && (
           <aside className={styles.dock} aria-label="Episode player" data-covers-board>
             <div className={styles.dockHeader}>
-              {import.meta.env.DEV && episode.sources.length > 1 ? (
-                /* A tagging aid on the dev server only: compare versions, to find anchors. */
+              {episode.sources.length > 1 ? (
                 <label className={styles.sourceSwitch}>
                   Playing on{' '}
                   <select
-                    value={sourceIndex}
-                    onChange={(event) => {
-                      setPlayerError(null);
-                      setSourceIndex(Number(event.target.value));
-                    }}
+                    value={source.kind}
+                    onChange={(event) => playOn(event.target.value as Source['kind'])}
                   >
-                    {episode.sources.map((item, place) => (
-                      <option key={`${item.kind}:${item.id}`} value={place}>
+                    {episode.sources.map((item) => (
+                      <option key={`${item.kind}:${item.id}`} value={item.kind}>
                         {SOURCE_NAME[item.kind]}
-                        {place === 0 ? ' (main)' : ''}
                       </option>
                     ))}
                   </select>
@@ -240,14 +275,14 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
                   <SpotifyPlayer
                     key={source.id}
                     episodeId={source.id}
-                    onClock={setPlayerClock}
+                    onClock={receiveClock(source)}
                     onError={setPlayerError}
                   />
                 ) : (
                   <YouTubePlayer
                     key={source.id}
                     videoId={source.id}
-                    onClock={setPlayerClock}
+                    onClock={receiveClock(source)}
                     onError={setPlayerError}
                   />
                 )}

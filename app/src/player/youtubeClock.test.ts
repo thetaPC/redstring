@@ -87,9 +87,10 @@ describe('createYouTubeClock', () => {
   });
 
   it('plays, pauses and jumps the player, keeping jumps inside the video', () => {
-    const { clock, player } = setup();
+    const { clock, player, changeState } = setup();
     clock.play();
     expect(player.playVideo).toHaveBeenCalled();
+    changeState(YOUTUBE_STATE.playing);
     clock.pause();
     expect(player.pauseVideo).toHaveBeenCalled();
     clock.seek(9999);
@@ -112,8 +113,28 @@ describe('createYouTubeClock', () => {
     expect(events).toEqual(['play', 'seek']);
   });
 
+  it('waits to jump until the video starts, showing the place meanwhile', () => {
+    const { clock, player, fake, changeState, events } = setup();
+    /* Still cued: jumping now would make YouTube start playing by itself. */
+    clock.seek(1199.8);
+    expect(player.seekTo).not.toHaveBeenCalled();
+    expect(clock.now().time).toBe(1199.8);
+    expect(clock.now().playing).toBe(false);
+
+    /* The listener presses play: the video goes to the place, once. */
+    changeState(YOUTUBE_STATE.playing);
+    expect(player.seekTo).toHaveBeenCalledExactlyOnceWith(1199.8, true);
+    expect(clock.now().time).toBe(1199.8);
+    fake.position = 1199.8;
+    changeState(YOUTUBE_STATE.paused);
+    changeState(YOUTUBE_STATE.playing);
+    expect(player.seekTo).toHaveBeenCalledOnce();
+    expect(events).toEqual(['seek', 'play', 'pause', 'play']);
+  });
+
   it("gives up waiting for a jump YouTube never makes, and shows YouTube's position", () => {
-    const { clock, fake, advance } = setup();
+    const { clock, fake, changeState, advance } = setup();
+    changeState(YOUTUBE_STATE.playing);
     clock.seek(1800);
     advance(3);
     expect(clock.now().time).toBe(fake.position);

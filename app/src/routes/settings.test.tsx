@@ -1,7 +1,7 @@
 /**
  * @vitest-environment happy-dom
  *
- * Tests for the viewer's settings: defaults, saving, ignoring a broken saved entry or a knob
+ * Tests for the viewer's settings: defaults, saving, ignoring a broken saved entry, a player that doesn't exist or a knob
  * step out of range, and components updating when a setting changes.
  */
 import { act, renderHook } from '@testing-library/react';
@@ -36,6 +36,16 @@ describe('settings', () => {
     expect(readSettings()).toEqual(DEFAULT_SETTINGS);
     window.localStorage.setItem(SETTINGS_KEY, '{"showKeyHints":"no"}');
     expect(readSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('plays on Spotify at first, and keeps only a player that exists', () => {
+    expect(readSettings().playOn).toBe('spotify');
+    updateSettings({ playOn: 'youtube' });
+    expect(readSettings().playOn).toBe('youtube');
+    for (const kind of ['apple', '', 3, null]) {
+      window.localStorage.setItem(SETTINGS_KEY, JSON.stringify({ playOn: kind }));
+      expect(readSettings().playOn).toBe('spotify');
+    }
   });
 
   it('keeps a saved knob step only if the knob can reach it', () => {

@@ -14,6 +14,10 @@
  *
  * Right after a jump, YouTube may still say "playing" while it loads the new part; the
  * position simply holds until it plays on. The board follows the position, so it waits too.
+ *
+ * A jump asked for before the video has started (say, after switching from Spotify) only
+ * moves the board: YouTube would start playing on a jump then, even if the listener was
+ * paused. The video goes to that place when it starts.
  */
 import type { ClockEvent, ClockListener, ClockSnapshot, PlaybackClock } from './clock.ts';
 import { YOUTUBE_STATE, type YouTubeEmbedPlayer } from './youtubeTypes.ts';
@@ -89,8 +93,12 @@ export function createYouTubeClock(
   /** A jump we asked for that YouTube hasn't reported yet, and until when to wait for it. */
   let pendingSeek: { time: number; untilMs: number } | null = null;
 
+  /** Where to start once the video first plays, if we were asked to jump before that. */
+  let startAt: number | null = null;
+
   /** The position: YouTube's, or a jump we asked for while YouTube catches up. */
   const position = () => {
+    if (startAt !== null) return startAt;
     const reported = Math.max(0, player.getCurrentTime() || 0);
     if (pendingSeek) {
       const arrived = Math.abs(reported - pendingSeek.time) <= options.seekDetectSec;
@@ -118,8 +126,20 @@ export function createYouTubeClock(
     last = { position: current.time, atMs: nowMs(), playing: current.playing };
   };
 
+  /** Sends YouTube to a place, showing that place until YouTube reports it. */
+  const jumpTo = (target: number) => {
+    player.seekTo(target, true);
+    pendingSeek = { time: target, untilMs: nowMs() + SEEK_SETTLE_MS };
+  };
+
   player.addEventListener('onStateChange', ({ data }) => {
     if (destroyed) return;
+    if (data === YOUTUBE_STATE.playing && startAt !== null) {
+      /* The video has started: now it can go to the place asked for before. */
+      const target = startAt;
+      startAt = null;
+      jumpTo(target);
+    }
     remember();
     if (data === YOUTUBE_STATE.playing) emit('play');
     else if (data === YOUTUBE_STATE.paused) emit('pause');
@@ -140,6 +160,12 @@ export function createYouTubeClock(
     if (jumped) emit('seek');
   }, 1000 / options.checkHz);
 
+  /** Whether the video hasn't played yet (it's still waiting at the start). */
+  const notStarted = () => {
+    const state = player.getPlayerState();
+    return state === YOUTUBE_STATE.unstarted || state === YOUTUBE_STATE.cued;
+  };
+
   /** Keeps a position inside the video (or above zero, before the length is known). */
   const clamp = (time: number) => {
     const t = Number.isNaN(time) ? 0 : Math.max(time, 0);
@@ -153,8 +179,8 @@ export function createYouTubeClock(
     pause: () => player.pauseVideo(),
     seek(time) {
       const target = clamp(time);
-      player.seekTo(target, true);
-      pendingSeek = { time: target, untilMs: nowMs() + SEEK_SETTLE_MS };
+      if (notStarted()) startAt = target;
+      else jumpTo(target);
       remember();
       emit('seek');
     },
