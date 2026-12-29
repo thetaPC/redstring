@@ -103,10 +103,12 @@ export function EvidenceCard(props: EvidenceCardProps) {
    */
   const [previousRevealed, setPreviousRevealed] = useState(revealed);
   const [turning, setTurning] = useState(false);
+
   if (revealed !== previousRevealed) {
     setPreviousRevealed(revealed);
     setTurning(revealed && timing !== null && supportsWebAnimations());
   }
+
   const faceUp = revealed && !turning;
   const flipperRef = useRef<HTMLDivElement>(null);
   const hintId = useId();
@@ -115,7 +117,11 @@ export function EvidenceCard(props: EvidenceCardProps) {
 
   useLayoutEffect(() => {
     const flipper = flipperRef.current;
-    if (!turning || !timing || !flipper) return;
+
+    if (!turning || !timing || !flipper) {
+      return;
+    }
+
     const half = timing.flipMs / 2000;
     /* Wait for the pin to come out, then turn to edge-on, still showing the back. */
     const toEdge = animate(flipper, FLIP_TO_EDGE, {
@@ -125,9 +131,13 @@ export function EvidenceCard(props: EvidenceCardProps) {
     });
     let stopped = false;
     let atEdge = false;
+
     toEdge.finished
       .then(() => {
-        if (stopped) return;
+        if (stopped) {
+          return;
+        }
+
         atEdge = true;
         /*
          * Swing the rest of the way on a spring, so the card settles with a small wobble.
@@ -143,8 +153,12 @@ export function EvidenceCard(props: EvidenceCardProps) {
       .catch(() => {
         /* Stopped: the card was removed or time jumped back. Nothing to do. */
       });
+
     return () => {
-      if (atEdge) return;
+      if (atEdge) {
+        return;
+      }
+
       stopped = true;
       toEdge.stop();
     };
@@ -292,7 +306,11 @@ function CardFront(props: CardFrontProps) {
       }}
       onFocus={(event) => {
         /* Only for keyboard focus: clicking a card already shows it. */
-        if (matchesFocusVisible(event.currentTarget)) onKeyboardFocus(item);
+        const byKeyboard = matchesFocusVisible(event.currentTarget);
+
+        if (byKeyboard) {
+          onKeyboardFocus(item);
+        }
       }}
     >
       {imageUrl && <img className={styles.cardImage} src={imageUrl} alt={item.alt ?? ''} />}

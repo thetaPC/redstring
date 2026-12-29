@@ -11,6 +11,7 @@ describe('reveal timing', () => {
 
   it('holds the pin out for exactly as long as the card turns', () => {
     const schedule = pinSchedule(timing);
+
     expect(schedule.outSec).toBe(0.2);
     expect(schedule.inAtSec - schedule.outSec).toBeCloseTo(0.6);
     expect(schedule.inAtSec + schedule.inSec).toBeCloseTo(revealDurationMs(timing) / 1000);

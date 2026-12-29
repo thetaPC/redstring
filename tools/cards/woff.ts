@@ -31,19 +31,27 @@ interface Table {
 
 /**
  * Unpacks a WOFF 1.0 font.
+ *
  * @param woff The `.woff` file's bytes.
  * @returns The plain font's bytes (`.ttf` or `.otf`, whichever it was packed from).
  * @throws If the bytes aren't a WOFF 1.0 file (WOFF2 uses a different compression).
  */
 export function woffToSfnt(woff: Uint8Array): Uint8Array {
   const view = new DataView(woff.buffer, woff.byteOffset, woff.byteLength);
-  if (woff.byteLength < WOFF_HEADER || view.getUint32(0) !== 0x774f4646 /* "wOFF" */) {
+  /* Long enough for the header, and starting with "wOFF". */
+  const isWoff = woff.byteLength >= WOFF_HEADER && view.getUint32(0) === 0x774f4646;
+
+  if (!isWoff) {
     throw new Error('not a WOFF 1.0 font');
   }
+
   const flavor = view.getUint32(4);
   const numTables = view.getUint16(12);
 
   const tables: Table[] = [];
+  /* Tables follow the directory, each starting on a 4-byte boundary. */
+  const padded = (length: number) => (length + 3) & ~3;
+
   for (let i = 0; i < numTables; i++) {
     const entry = WOFF_HEADER + i * WOFF_ENTRY;
     const offset = view.getUint32(entry + 4);
@@ -52,12 +60,14 @@ export function woffToSfnt(woff: Uint8Array): Uint8Array {
     const stored = woff.subarray(offset, offset + compLength);
     /* A table is stored as is when compressing it wouldn't make it smaller. */
     const data = compLength < origLength ? new Uint8Array(inflateSync(stored)) : stored;
-    if (data.byteLength !== origLength) throw new Error('a font table has the wrong length');
+
+    if (data.byteLength !== origLength) {
+      throw new Error('a font table has the wrong length');
+    }
+
     tables.push({ tag: view.getUint32(entry), checksum: view.getUint32(entry + 16), data });
   }
 
-  /* Tables follow the directory, each starting on a 4-byte boundary. */
-  const padded = (length: number) => (length + 3) & ~3;
   const size =
     SFNT_HEADER +
     numTables * SFNT_ENTRY +
@@ -68,6 +78,7 @@ export function woffToSfnt(woff: Uint8Array): Uint8Array {
   /* The header's search fields: the largest power of two not above the table count. */
   const entrySelector = Math.floor(Math.log2(numTables));
   const searchRange = 2 ** entrySelector * SFNT_ENTRY;
+
   outView.setUint32(0, flavor);
   outView.setUint16(4, numTables);
   outView.setUint16(6, searchRange);
@@ -75,8 +86,10 @@ export function woffToSfnt(woff: Uint8Array): Uint8Array {
   outView.setUint16(10, numTables * SFNT_ENTRY - searchRange);
 
   let offset = SFNT_HEADER + numTables * SFNT_ENTRY;
+
   tables.forEach((table, i) => {
     const entry = SFNT_HEADER + i * SFNT_ENTRY;
+
     outView.setUint32(entry, table.tag);
     outView.setUint32(entry + 4, table.checksum);
     outView.setUint32(entry + 8, offset);
@@ -84,5 +97,6 @@ export function woffToSfnt(woff: Uint8Array): Uint8Array {
     out.set(table.data, offset);
     offset += padded(table.data.byteLength);
   });
+
   return out;
 }

@@ -8,6 +8,7 @@ import { createMockClock } from './mockClock.ts';
 
 /**
  * Creates a mock clock driven by a fake wall clock.
+ *
  * @param durationSec Length of the pretend episode.
  * @returns The clock, a function that moves fake time forward by `sec` seconds, and the
  * list of events the clock has emitted.
@@ -16,26 +17,31 @@ function setup(durationSec = 100) {
   let fakeMs = 0;
   const clock = createMockClock({ durationSec, nowMs: () => fakeMs });
   const events: ClockEvent[] = [];
+
   clock.subscribe((event) => events.push(event));
   const advance = (sec: number) => {
     fakeMs += sec * 1000;
   };
+
   return { clock, advance, events };
 }
 
 describe('createMockClock', () => {
   it('starts paused at 0', () => {
     const { clock } = setup();
+
     expect(clock.now()).toEqual({ time: 0, playing: false, duration: 100 });
   });
 
   it('can start somewhere else', () => {
     const clock = createMockClock({ durationSec: 100, startAt: 42, nowMs: () => 0 });
+
     expect(clock.now().time).toBe(42);
   });
 
   it('advances only while playing', () => {
     const { clock, advance } = setup();
+
     advance(5);
     expect(clock.now().time).toBe(0);
     clock.play();
@@ -48,6 +54,7 @@ describe('createMockClock', () => {
 
   it('seeks while paused and while playing', () => {
     const { clock, advance } = setup();
+
     clock.seek(50);
     expect(clock.now().time).toBe(50);
     clock.play();
@@ -59,6 +66,7 @@ describe('createMockClock', () => {
 
   it('clamps seeks to the episode', () => {
     const { clock } = setup();
+
     clock.seek(-5);
     expect(clock.now().time).toBe(0);
     clock.seek(500);
@@ -69,6 +77,7 @@ describe('createMockClock', () => {
 
   it('stops at the end and reports it once', () => {
     const { clock, advance, events } = setup(10);
+
     clock.play();
     advance(15);
     expect(clock.now()).toEqual({ time: 10, playing: false, duration: 10 });
@@ -78,6 +87,7 @@ describe('createMockClock', () => {
 
   it('starts over when play is pressed at the end', () => {
     const { clock, advance } = setup(10);
+
     clock.seek(10);
     clock.play();
     advance(1);
@@ -86,6 +96,7 @@ describe('createMockClock', () => {
 
   it('notifies listeners of play, pause and seek, but not repeated play or pause', () => {
     const { clock, events } = setup();
+
     clock.play();
     clock.play();
     clock.seek(5);
@@ -98,12 +109,14 @@ describe('createMockClock', () => {
     const { clock } = setup();
     const seen: ClockEvent[] = [];
     const unsubscribe = clock.subscribe((event) => seen.push(event));
+
     clock.play();
     unsubscribe();
     clock.pause();
     expect(seen).toEqual(['play']);
 
     const other: ClockEvent[] = [];
+
     clock.subscribe((event) => other.push(event));
     clock.destroy();
     clock.play();

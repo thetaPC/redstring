@@ -63,6 +63,7 @@ vi.mock('./player/youtubeApi.ts', () => ({
             destroy: vi.fn(),
           };
           const onReady = options.events?.onReady as (event: { target: unknown }) => void;
+
           finishYouTube = () => onReady({ target: youTubePlayer });
         }
       },
@@ -94,6 +95,7 @@ function reportSpotify({ durationSec, positionSec = 0, playing = false }: Spotif
   const listener = vi
     .mocked(controller!.addListener)
     .mock.calls.find(([event]) => event === 'playback_update')![1];
+
   act(() =>
     listener({
       data: {
@@ -142,6 +144,7 @@ describe('episode list', () => {
   it('leaves untagged episodes off the published site', () => {
     const all = episodes.map((bundle) => bundle.episode.status);
     const published = listedEpisodes(episodes, false).map((bundle) => bundle.episode.status);
+
     expect(published).not.toContain('untagged');
     expect(published).toHaveLength(all.filter((status) => status !== 'untagged').length);
   });
@@ -154,8 +157,10 @@ describe('episode list', () => {
 
   it('narrows as you type, and Enter opens the first match', async () => {
     const user = userEvent.setup();
+
     renderAt('/');
     const search = screen.getByRole('textbox', { name: 'Find a case' });
+
     await user.type(search, 'light larkspur');
     expect(within(screen.getByRole('main')).getAllByRole('link')).toHaveLength(1);
     expect(screen.getByRole('status')).toHaveTextContent('1 case found');
@@ -171,6 +176,7 @@ describe('episode list', () => {
 
   it('says so when nothing matches, and Esc clears the search', async () => {
     const user = userEvent.setup();
+
     renderAt('/');
     await user.type(screen.getByRole('textbox', { name: 'Find a case' }), 'zzz');
     expect(screen.getByText('No case matches that.')).toBeInTheDocument();
@@ -190,9 +196,11 @@ describe('episode page', () => {
   it('starts with keyboard hints off, and turns them on from Settings', async () => {
     renderAt(`/episodes/${sample.episode.slug}`);
     const page = screen.getByRole('main').parentElement!;
+
     expect(page).toHaveAttribute('data-key-hints', 'off');
     /* The panel is a popover, so it's in the page but hidden until opened. */
     const box = screen.getByRole('checkbox', { name: 'Show keyboard hints', hidden: true });
+
     await userEvent.setup().click(box);
     expect(page).toHaveAttribute('data-key-hints', 'on');
     window.localStorage.clear();
@@ -201,6 +209,7 @@ describe('episode page', () => {
   it('shows the whole board from Settings, off at first', async () => {
     renderAt(`/episodes/${sample.episode.slug}`);
     const box = screen.getByRole('checkbox', { name: 'Show whole board', hidden: true });
+
     expect(box).not.toBeChecked();
     await userEvent.setup().click(box);
     expect(box).toBeChecked();
@@ -208,6 +217,7 @@ describe('episode page', () => {
 
     /* The timeline still works, and using it follows the episode again. */
     const play = screen.getByRole('button', { name: 'Play' });
+
     expect(play).toBeEnabled();
     await userEvent.setup().click(play);
     expect(box).not.toBeChecked();
@@ -222,12 +232,14 @@ describe('episode page', () => {
     act(() => finishLoading!());
 
     const play = await screen.findByRole('button', { name: 'Play' });
+
     await userEvent.setup().click(play);
     expect(controller!.play).toHaveBeenCalledOnce();
   });
 
   it('removes the Spotify player when leaving the episode', async () => {
     const { unmount } = renderAt(`/episodes/${onSpotify.episode.slug}`);
+
     await vi.waitFor(() => expect(finishLoading).toBeDefined());
     act(() => finishLoading!());
     await screen.findByRole('button', { name: 'Play' });
@@ -237,6 +249,7 @@ describe('episode page', () => {
 
   it('switches to the YouTube version, then drives it', async () => {
     const user = userEvent.setup();
+
     renderAt(`/episodes/${onBoth.episode.slug}`);
     await vi.waitFor(() => expect(finishLoading).toBeDefined());
     act(() => finishLoading!());
@@ -256,6 +269,7 @@ describe('episode page', () => {
   it('can hide the player without stopping it', async () => {
     renderAt(`/episodes/${onSpotify.episode.slug}`);
     const toggle = screen.getByRole('button', { name: 'Hide player' });
+
     await userEvent.setup().click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(toggle).toHaveTextContent('Show player');
@@ -266,14 +280,17 @@ describe('choosing the version', () => {
   /** Opens an episode on both players and waits until Spotify's player is ready. */
   async function openOnSpotify() {
     const view = renderAt(`/episodes/${onBoth.episode.slug}`);
+
     await vi.waitFor(() => expect(finishLoading).toBeDefined());
     act(() => finishLoading!());
     await screen.findByRole('button', { name: 'Play' });
+
     return view;
   }
 
   it('keeps the place when switching versions', async () => {
     const user = userEvent.setup();
+
     await openOnSpotify();
     reportSpotify({ durationSec: onBoth.episode.durationSec, positionSec: 1200 });
 
@@ -289,15 +306,18 @@ describe('choosing the version', () => {
 
     await user.click(screen.getByRole('button', { name: 'Play' }));
     const onStateChange = vi.mocked(youTubePlayer!.addEventListener).mock.calls[0]![1];
+
     act(() => onStateChange({ data: 1 }));
     /* 20:00 on Spotify is 19:59.8 in the video, by its anchors. */
     const [target] = vi.mocked(youTubePlayer!.seekTo).mock.calls[0]!;
+
     expect(target).toBeCloseTo(1199.8, 1);
   });
 
   it('remembers the choice for the next visit', async () => {
     const user = userEvent.setup();
     const { unmount } = await openOnSpotify();
+
     await user.selectOptions(screen.getByRole('combobox', { name: 'Playing on' }), 'YouTube');
     unmount();
     controller = undefined;
@@ -311,6 +331,7 @@ describe('choosing the version', () => {
   it('plays the main version of an episode not on the chosen player', async () => {
     const user = userEvent.setup();
     const { unmount } = await openOnSpotify();
+
     await user.selectOptions(screen.getByRole('combobox', { name: 'Playing on' }), 'YouTube');
     unmount();
     controller = undefined;
@@ -319,6 +340,7 @@ describe('choosing the version', () => {
       (bundle) =>
         bundle.episode.sources.length === 1 && bundle.episode.sources[0]!.kind === 'spotify',
     )!;
+
     renderAt(`/episodes/${spotifyOnly.episode.slug}`);
     await vi.waitFor(() => expect(finishLoading).toBeDefined());
     expect(screen.getByText('Playing on Spotify')).toBeInTheDocument();
@@ -352,6 +374,7 @@ describe('length warning', () => {
 
   it('stays away on a version lined up with anchors, though it is shorter', async () => {
     const user = userEvent.setup();
+
     renderAt(`/episodes/${onBoth.episode.slug}`);
     await vi.waitFor(() => expect(finishLoading).toBeDefined());
     act(() => finishLoading!());

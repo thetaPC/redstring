@@ -148,6 +148,7 @@ export function Board(props: BoardProps) {
   const cardItems = useMemo(() => {
     const items = allPinned.flatMap((id) => byId.get(id) ?? []);
     const boxes = items.map((item) => ({ x: item.board.x, y: item.board.y, ...sizeOf(item) }));
+
     return readingOrder(boxes, BOARD.readingRowTolerance).map((i) => items[i]!);
   }, [allPinned, byId]);
   const pinned = new Set(state.pinned);
@@ -233,28 +234,6 @@ export function Board(props: BoardProps) {
   };
 
   /*
-   * When a card gets keyboard focus, the browser scrolls the board's frame to show it, in
-   * one sudden jump. The board is moved by panning, not scrolling, so any such scroll is
-   * turned straight back into the same shift of the board: nothing moves on screen, and the
-   * smooth pan to the card (in showCard) starts from where the viewer was.
-   */
-  useEffect(() => {
-    const transform = transformRef.current;
-    const wrapper = transform?.instance.wrapperComponent;
-    if (!transform || !wrapper) return;
-    const onScroll = () => {
-      const { scrollLeft: dx, scrollTop: dy } = wrapper;
-      if (!dx && !dy) return;
-      wrapper.scrollLeft = 0;
-      wrapper.scrollTop = 0;
-      const { positionX, positionY, scale } = transform.state;
-      transform.setTransform(positionX - dx, positionY - dy, scale, 0);
-    };
-    wrapper.addEventListener('scroll', onScroll);
-    return () => wrapper.removeEventListener('scroll', onScroll);
-  }, []);
-
-  /*
    * Keys while something is picked: Esc steps back (from one string to the card's strings,
    * then to nothing picked); O opens the picked card; a number picks out that string; F
    * follows the picked string.
@@ -262,33 +241,6 @@ export function Board(props: BoardProps) {
   const picking = selected !== null || card !== null;
   const cardItem = card ? (byId.get(card) ?? null) : null;
   const numberedCueIds = numberedStrings.map((s) => s.connection.cueId);
-  useEffect(() => {
-    if (!picking || openItem) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (selectedString !== null) setSelectedString(null);
-        else setSelectedCard(null);
-        return;
-      }
-      const typing = event.target instanceof Element && event.target.closest('input, textarea');
-      const modified = event.ctrlKey || event.metaKey || event.altKey;
-      if (typing || modified) return;
-      const key = event.key.toLowerCase();
-      const numbered = /^[1-9]$/.test(key) ? numberedCueIds[Number(key) - 1] : undefined;
-      if (cardItem && key === 'o') {
-        event.preventDefault();
-        setOpenItem(cardItem);
-      } else if (followItem && key === 'f') {
-        event.preventDefault();
-        selectCard(followItem);
-      } else if (numbered) {
-        event.preventDefault();
-        setSelectedString((current) => (current === numbered ? null : numbered));
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  });
 
   /**
    * After a click on bare cork, makes Tab carry on from there, as it does after a click in a
@@ -300,6 +252,7 @@ export function Board(props: BoardProps) {
    * being focusable once focus moves on. (Letting go of focus at once would do in Chrome and
    * Firefox, but Safari then forgets the place.) This also takes focus, and so the flag, off
    * the card that had it.
+   *
    * @param surface The cork.
    * @param clientX Where the click was, from the left of the window.
    * @param clientY Where the click was, from the top of the window.
@@ -315,7 +268,12 @@ export function Board(props: BoardProps) {
     const places = [...(surface.firstElementChild?.children ?? [])].slice(0, cardItems.length + 1);
     const next = nextCardAfter(cardRects, point, BOARD.readingRowTolerance);
     const start = places.slice(next).find((place) => !place.hasAttribute('aria-hidden'));
-    if (!(start instanceof HTMLElement)) return;
+    const canFocus = start instanceof HTMLElement;
+
+    if (!canFocus) {
+      return;
+    }
+
     start.tabIndex = -1;
     start.addEventListener('blur', () => start.removeAttribute('tabindex'), { once: true });
     start.focus({ preventScroll: true });
@@ -328,8 +286,12 @@ export function Board(props: BoardProps) {
    */
   const keepInReach = (transform: ReactZoomPanPinchRef) => {
     const { wrapperComponent, contentComponent } = transform.instance;
-    if (!wrapperComponent || !contentComponent) return;
     const { positionX, positionY, scale } = transform.state;
+
+    if (!wrapperComponent || !contentComponent) {
+      return;
+    }
+
     const x = panInReach(
       positionX,
       contentComponent.offsetWidth * scale,
@@ -340,7 +302,11 @@ export function Board(props: BoardProps) {
       contentComponent.offsetHeight * scale,
       wrapperComponent.clientHeight,
     );
-    if (x !== positionX || y !== positionY) transform.setTransform(x, y, scale, animationTime / 2);
+    const outOfReach = x !== positionX || y !== positionY;
+
+    if (outOfReach) {
+      transform.setTransform(x, y, scale, animationTime / 2);
+    }
   };
 
   /*
@@ -350,81 +316,11 @@ export function Board(props: BoardProps) {
    * just enough to show it.
    */
   const labeledCue = openItem ? null : (selected?.cueId ?? null);
-  useEffect(() => {
-    if (!labeledCue) return;
-    /* Wait a frame, so the label is in the page and laid out. */
-    const frame = requestAnimationFrame(() => {
-      const transform = transformRef.current;
-      const wrapper = transform?.instance.wrapperComponent;
-      const label = boardRef.current?.querySelector('[data-string-label]');
-      if (!transform || !wrapper || !label) return;
-      const view = wrapper.getBoundingClientRect();
-      const box = rectOf(label.getBoundingClientRect());
-      /*
-       * Fit the label in the view. If it would then land under something covering the
-       * board, fit it in the clear part beside that instead.
-       */
-      let area = rectOf(view);
-      let factor = zoomOutToShow(area, box, BOARD.labelViewMargin);
-      for (const cover of document.querySelectorAll('[data-covers-board]')) {
-        const covered = rectOf(cover.getBoundingClientRect());
-        if (overlapArea(covered, zoomedBox(box, area, factor)) === 0) continue;
-        area = viewBeside(area, covered);
-        factor = zoomOutToShow(area, box, BOARD.labelViewMargin);
-      }
-      if (factor >= 1) return;
-      const { positionX, positionY, scale } = transform.state;
-      const next = Math.max(scale * factor, BOARD.minZoom);
-      const ratio = next / scale;
-      /* Zoom around the middle of the area it fits in (in the wrapper's own coordinates). */
-      const middle = {
-        x: area.x - view.left + area.width / 2,
-        y: area.y - view.top + area.height / 2,
-      };
-      transform.setTransform(
-        middle.x - (middle.x - positionX) * ratio,
-        middle.y - (middle.y - positionY) * ratio,
-        next,
-        animationTime,
-      );
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [labeledCue, animationTime]);
 
   /** Records that the user moved the camera themselves. */
   const noteUserMove = () => {
     lastUserMove.current = performance.now();
   };
-
-  /*
-   * Scroll and trackpad-pinch zoom, handled here instead of by the library: the library
-   * adds a fixed amount per pixel scrolled, which jumps wildly when zoomed out. Multiplying
-   * instead zooms by the same percentage per notch at any level, like a map.
-   * A native listener is needed because React's wheel listener can't block page scrolling.
-   */
-  useEffect(() => {
-    const board = boardRef.current;
-    if (!board) return;
-    const onWheel = (event: WheelEvent) => {
-      /*
-       * Over the open lightbox, the board stays put: scrolling scrolls the lightbox. A
-       * trackpad pinch (a wheel event with ctrlKey) is blocked so it doesn't zoom the page.
-       */
-      if (event.target instanceof Element && event.target.closest('dialog')) {
-        if (event.ctrlKey) event.preventDefault();
-        return;
-      }
-      const transform = transformRef.current;
-      if (!transform) return;
-      event.preventDefault();
-      lastUserMove.current = performance.now();
-      const current = transform.state.scale;
-      const next = nextWheelZoom(current, event, BOARD);
-      if (next !== current) void transform.zoomToPoint(next, event.clientX, event.clientY, 0);
-    };
-    board.addEventListener('wheel', onWheel, { passive: false });
-    return () => board.removeEventListener('wheel', onWheel);
-  }, []);
 
   /** Free-explore mode: every cue applied, nothing following the clock. */
   const exploring = state.t === Infinity;
@@ -434,11 +330,6 @@ export function Board(props: BoardProps) {
    * episode's last focus cue "new", which would otherwise pan to that card instead.
    */
   const previousExploring = useRef(exploring);
-  useEffect(() => {
-    if (exploring === previousExploring.current) return;
-    previousExploring.current = exploring;
-    if (exploring) void transformRef.current?.fitToView({ animationTime });
-  }, [exploring, animationTime]);
 
   /*
    * Pan to the focused card when a new focus cue fires, unless the user is driving.
@@ -446,14 +337,6 @@ export function Board(props: BoardProps) {
    */
   const focusId = state.lastFocus?.evidence ?? null;
   const previousFocus = useRef(focusId);
-  useEffect(() => {
-    if (focusId === previousFocus.current) return;
-    previousFocus.current = focusId;
-    if (!focusId || exploring) return;
-    const idleMs = performance.now() - lastUserMove.current;
-    if (idleMs < config.player.focusIdleSec * 1000) return;
-    panToCard(transformRef.current, boardRef.current, focusId, animationTime);
-  }, [focusId, exploring, animationTime]);
 
   /*
    * The first time a card turns over, a tip beside it says what that means, once it has
@@ -465,45 +348,12 @@ export function Board(props: BoardProps) {
   const turnedOver = exploring ? cardItems[0]?.id : state.pinned.at(-1);
   const revealMs = reducedMotion ? 0 : REVEAL.pinOutMs + REVEAL.flipMs + REVEAL.pinInMs;
 
-  useEffect(() => {
-    const before = shownBefore.current;
-    const noCardTurned = pinnedCount <= before || !turnedOver;
-    const text = exploring ? WHOLE_BOARD_FLIP_TEXT : undefined;
-
-    shownBefore.current = pinnedCount;
-
-    if (noCardTurned) {
-      return;
-    }
-
-    /* Not cancelled when the next card turns over: a card no longer on screen is skipped anyway. */
-    window.setTimeout(
-      () => showHint('first-flip', document.getElementById(cardElementId(turnedOver)), text),
-      revealMs,
-    );
-  }, [pinnedCount, turnedOver, exploring, revealMs]);
-
   /*
    * Picking a card is what the first tip asks for, so it puts that tip away. The first card
    * picked that has strings gets a tip on how they work; picking another card, or none,
    * puts that one away.
    */
   const hasStrings = numberedStrings.length > 0;
-
-  useEffect(() => {
-    if (!card) {
-      dismissHint('first-pick');
-
-      return;
-    }
-
-    dismissHint('first-flip');
-    dismissHint('first-pick');
-
-    if (hasStrings) {
-      showHint('first-pick', document.getElementById(cardElementId(card)));
-    }
-  }, [card, hasStrings]);
 
   /*
    * Opening a card is what the pick tip ends with, so it puts that away. The first card
@@ -512,31 +362,16 @@ export function Board(props: BoardProps) {
    */
   const openId = openItem?.id ?? null;
 
-  useEffect(() => {
-    if (!openId) {
-      dismissHint('first-open');
-
-      return;
-    }
-
-    /* Next frame: once the lightbox is open and laid out. */
-    const frame = requestAnimationFrame(() =>
-      showHint('first-open', document.querySelector('dialog[open] [role="tablist"]')),
-    );
-
-    dismissHint('first-flip');
-    dismissHint('first-pick');
-
-    return () => cancelAnimationFrame(frame);
-  }, [openId]);
-
   /**
    * A card was clicked: pick it (moving over to it if it's partly out of view), or open it
    * if it's already picked.
    */
   const pickCard = (item: Evidence) => {
-    if (item.id === card) setOpenItem(item);
-    else selectCard(item);
+    if (item.id === card) {
+      setOpenItem(item);
+    } else {
+      selectCard(item);
+    }
   };
 
   /**
@@ -545,14 +380,25 @@ export function Board(props: BoardProps) {
    */
   const clickString = (cueId: string) => {
     setShowNeedsImage(false);
+
     if (cueId === selected?.cueId) {
       setSelectedString(null);
+
       return;
     }
+
     const connection = state.connections.find((c) => c.cueId === cueId);
-    if (card && connection && connection.from !== card && connection.to !== card) {
+    /** A string that isn't one of the picked card's. */
+    const offPickedCard =
+      card !== null &&
+      connection !== undefined &&
+      connection.from !== card &&
+      connection.to !== card;
+
+    if (offPickedCard) {
       setSelectedCard(null);
     }
+
     setSelectedString(cueId);
   };
 
@@ -576,8 +422,12 @@ export function Board(props: BoardProps) {
     ? cardStringsInOrder(openItem.id, state.connections, pins).flatMap(
         ({ connection, other, direction }) => {
           const to = byId.get(other);
-          if (!to) return [];
           const { cueId, label, reviewed } = connection;
+
+          if (!to) {
+            return [];
+          }
+
           return [{ cueId, to, label, reviewed, direction }];
         },
       )
@@ -596,8 +446,13 @@ export function Board(props: BoardProps) {
    */
   const closeLightbox = () => {
     const last = openItem;
+
     setOpenItem(null);
-    if (!last) return;
+
+    if (!last) {
+      return;
+    }
+
     setSelectedCard(last.id);
     requestAnimationFrame(() => {
       document.getElementById(cardElementId(last.id))?.focus({ preventScroll: true });
@@ -610,6 +465,276 @@ export function Board(props: BoardProps) {
    * Nothing is announced in free-explore mode, where everything is pinned at once.
    */
   const latestPinned = exploring ? undefined : byId.get(state.pinned.at(-1) ?? '');
+
+  /*
+   * When a card gets keyboard focus, the browser scrolls the board's frame to show it, in
+   * one sudden jump. The board is moved by panning, not scrolling, so any such scroll is
+   * turned straight back into the same shift of the board: nothing moves on screen, and the
+   * smooth pan to the card (in showCard) starts from where the viewer was.
+   */
+  useEffect(() => {
+    const transform = transformRef.current;
+    const wrapper = transform?.instance.wrapperComponent;
+
+    if (!transform || !wrapper) {
+      return;
+    }
+
+    const onScroll = () => {
+      const { scrollLeft: dx, scrollTop: dy } = wrapper;
+      const { positionX, positionY, scale } = transform.state;
+
+      if (!dx && !dy) {
+        return;
+      }
+
+      wrapper.scrollLeft = 0;
+      wrapper.scrollTop = 0;
+
+      transform.setTransform(positionX - dx, positionY - dy, scale, 0);
+    };
+
+    wrapper.addEventListener('scroll', onScroll);
+
+    return () => wrapper.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!picking || openItem) {
+      return;
+    }
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (selectedString !== null) {
+          setSelectedString(null);
+        } else {
+          setSelectedCard(null);
+        }
+
+        return;
+      }
+
+      const typing = event.target instanceof Element && event.target.closest('input, textarea');
+      const modified = event.ctrlKey || event.metaKey || event.altKey;
+
+      if (typing || modified) {
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+      const numbered = /^[1-9]$/.test(key) ? numberedCueIds[Number(key) - 1] : undefined;
+      const opens = cardItem !== null && key === 'o';
+      const follows = followItem !== undefined && key === 'f';
+
+      if (opens) {
+        event.preventDefault();
+        setOpenItem(cardItem);
+      } else if (follows) {
+        event.preventDefault();
+        selectCard(followItem);
+      } else if (numbered) {
+        event.preventDefault();
+        setSelectedString((current) => (current === numbered ? null : numbered));
+      }
+    };
+
+    document.addEventListener('keydown', onKey);
+
+    return () => document.removeEventListener('keydown', onKey);
+  });
+
+  useEffect(() => {
+    if (!labeledCue) {
+      return;
+    }
+
+    /* Wait a frame, so the label is in the page and laid out. */
+    const frame = requestAnimationFrame(() => {
+      const transform = transformRef.current;
+      const wrapper = transform?.instance.wrapperComponent;
+      const label = boardRef.current?.querySelector('[data-string-label]');
+
+      if (!transform || !wrapper || !label) {
+        return;
+      }
+
+      const view = wrapper.getBoundingClientRect();
+      const box = rectOf(label.getBoundingClientRect());
+      /*
+       * Fit the label in the view. If it would then land under something covering the
+       * board, fit it in the clear part beside that instead.
+       */
+      let area = rectOf(view);
+      let factor = zoomOutToShow(area, box, BOARD.labelViewMargin);
+      const { positionX, positionY, scale } = transform.state;
+
+      for (const cover of document.querySelectorAll('[data-covers-board]')) {
+        const covered = rectOf(cover.getBoundingClientRect());
+        const labelClear = overlapArea(covered, zoomedBox(box, area, factor)) === 0;
+
+        if (labelClear) {
+          continue;
+        }
+
+        area = viewBeside(area, covered);
+        factor = zoomOutToShow(area, box, BOARD.labelViewMargin);
+      }
+
+      if (factor >= 1) {
+        return;
+      }
+
+      const next = Math.max(scale * factor, BOARD.minZoom);
+      const ratio = next / scale;
+      /* Zoom around the middle of the area it fits in (in the wrapper's own coordinates). */
+      const middle = {
+        x: area.x - view.left + area.width / 2,
+        y: area.y - view.top + area.height / 2,
+      };
+
+      transform.setTransform(
+        middle.x - (middle.x - positionX) * ratio,
+        middle.y - (middle.y - positionY) * ratio,
+        next,
+        animationTime,
+      );
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [labeledCue, animationTime]);
+
+  /*
+   * Scroll and trackpad-pinch zoom, handled here instead of by the library: the library
+   * adds a fixed amount per pixel scrolled, which jumps wildly when zoomed out. Multiplying
+   * instead zooms by the same percentage per notch at any level, like a map.
+   * A native listener is needed because React's wheel listener can't block page scrolling.
+   */
+  useEffect(() => {
+    const board = boardRef.current;
+
+    if (!board) {
+      return;
+    }
+
+    const onWheel = (event: WheelEvent) => {
+      /*
+       * Over the open lightbox, the board stays put: scrolling scrolls the lightbox. A
+       * trackpad pinch (a wheel event with ctrlKey) is blocked so it doesn't zoom the page.
+       */
+      const overLightbox =
+        event.target instanceof Element && event.target.closest('dialog') !== null;
+      const transform = transformRef.current;
+
+      if (overLightbox) {
+        if (event.ctrlKey) {
+          event.preventDefault();
+        }
+
+        return;
+      }
+
+      if (!transform) {
+        return;
+      }
+
+      event.preventDefault();
+      lastUserMove.current = performance.now();
+      const current = transform.state.scale;
+      const next = nextWheelZoom(current, event, BOARD);
+
+      if (next !== current) {
+        void transform.zoomToPoint(next, event.clientX, event.clientY, 0);
+      }
+    };
+
+    board.addEventListener('wheel', onWheel, { passive: false });
+
+    return () => board.removeEventListener('wheel', onWheel);
+  }, []);
+
+  useEffect(() => {
+    if (exploring === previousExploring.current) {
+      return;
+    }
+
+    previousExploring.current = exploring;
+
+    if (exploring) {
+      void transformRef.current?.fitToView({ animationTime });
+    }
+  }, [exploring, animationTime]);
+
+  useEffect(() => {
+    if (focusId === previousFocus.current) {
+      return;
+    }
+
+    previousFocus.current = focusId;
+
+    if (!focusId || exploring) {
+      return;
+    }
+
+    const idleMs = performance.now() - lastUserMove.current;
+
+    if (idleMs < config.player.focusIdleSec * 1000) {
+      return;
+    }
+
+    panToCard(transformRef.current, boardRef.current, focusId, animationTime);
+  }, [focusId, exploring, animationTime]);
+
+  useEffect(() => {
+    const before = shownBefore.current;
+    const noCardTurned = pinnedCount <= before || !turnedOver;
+    const text = exploring ? WHOLE_BOARD_FLIP_TEXT : undefined;
+
+    shownBefore.current = pinnedCount;
+
+    if (noCardTurned) {
+      return;
+    }
+
+    /* Not cancelled when the next card turns over: a card no longer on screen is skipped anyway. */
+    window.setTimeout(
+      () => showHint('first-flip', document.getElementById(cardElementId(turnedOver)), text),
+      revealMs,
+    );
+  }, [pinnedCount, turnedOver, exploring, revealMs]);
+
+  useEffect(() => {
+    if (!card) {
+      dismissHint('first-pick');
+
+      return;
+    }
+
+    dismissHint('first-flip');
+    dismissHint('first-pick');
+
+    if (hasStrings) {
+      showHint('first-pick', document.getElementById(cardElementId(card)));
+    }
+  }, [card, hasStrings]);
+
+  useEffect(() => {
+    if (!openId) {
+      dismissHint('first-open');
+
+      return;
+    }
+
+    /* Next frame: once the lightbox is open and laid out. */
+    const frame = requestAnimationFrame(() =>
+      showHint('first-open', document.querySelector('dialog[open] [role="tablist"]')),
+    );
+
+    dismissHint('first-flip');
+    dismissHint('first-pick');
+
+    return () => cancelAnimationFrame(frame);
+  }, [openId]);
 
   return (
     /* Motion's spring animations follow the viewer's reduced-motion setting. */
@@ -646,6 +771,7 @@ export function Board(props: BoardProps) {
                   target === event.currentTarget || target.parentElement === event.currentTarget;
                 const moved =
                   start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5;
+
                 if (onCork && !moved) {
                   setSelectedString(null);
                   setSelectedCard(null);
@@ -782,12 +908,14 @@ export function Board(props: BoardProps) {
 
 /**
  * Where a box on screen ends up after zooming by `factor` around the middle of `area`.
+ *
  * @param box The box, in screen pixels.
  * @param area The area whose middle stays put.
  * @param factor How much the zoom is multiplied by.
  */
 function zoomedBox(box: Rect, area: Rect, factor: number): Rect {
   const middle = { x: area.x + area.width / 2, y: area.y + area.height / 2 };
+
   return {
     x: middle.x + (box.x - middle.x) * factor,
     y: middle.y + (box.y - middle.y) * factor,
@@ -804,6 +932,7 @@ function rectOf(box: DOMRect): Rect {
 /**
  * Pans so a card is centered, keeping the current zoom: zooming in on its own is
  * disorienting. Does nothing if the card is already fully in view.
+ *
  * @param transform The pan-and-zoom controller.
  * @param board The board element, whose box is the visible area.
  * @param id The evidence ID of the card.
@@ -816,7 +945,11 @@ function panToCard(
   animationTime: number,
 ) {
   const card = document.getElementById(cardElementId(id));
-  if (!transform || !board || !card) return;
+
+  if (!transform || !board || !card) {
+    return;
+  }
+
   const view = board.getBoundingClientRect();
   const box = card.getBoundingClientRect();
   const inView =
@@ -824,6 +957,10 @@ function panToCard(
     box.right <= view.right &&
     box.top >= view.top &&
     box.bottom <= view.bottom;
-  if (inView) return;
+
+  if (inView) {
+    return;
+  }
+
   void transform.zoomToElement(card, transform.state.scale, animationTime);
 }

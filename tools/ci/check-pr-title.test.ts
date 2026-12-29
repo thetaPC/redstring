@@ -9,6 +9,7 @@ const rules = loadConfig().prTitle;
 /** The problems reported for `title`, or an empty array if it passes. */
 const problemsFor = (title: string) => {
   const result = checkPrTitle(title, rules);
+
   return result.ok ? [] : result.problems;
 };
 

@@ -50,6 +50,7 @@ let warningCount = 0;
 for (const dir of dirs) {
   const issues = await validateEpisodeDir(dir, validators, config);
   const episodeErrors = issues.filter((issue) => issue.level === 'error').length;
+
   errorCount += episodeErrors;
   warningCount += issues.length - episodeErrors;
 
@@ -62,6 +63,7 @@ for (const dir of dirs) {
      * file name ("cues.json/4 …"); other messages get a colon ("img: …").
      */
     const separator = issue.message.startsWith('/') ? '' : ': ';
+
     console.log(`    ${label} ${issue.file}${separator}${issue.message}`);
   }
 }

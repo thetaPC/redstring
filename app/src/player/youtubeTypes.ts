@@ -41,12 +41,14 @@ export interface YouTubeEmbedPlayer {
   pauseVideo(): void;
   /**
    * Jumps to a position.
+   *
    * @param seconds Seconds from the start of the video.
    * @param allowSeekAhead True to load the video at that point if it isn't loaded yet.
    */
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   /**
    * Listens for the player's events.
+   *
    * @param event `onStateChange` when it starts, pauses, buffers or ends.
    * @param listener Called with the event, which carries the new state.
    */

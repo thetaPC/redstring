@@ -18,6 +18,7 @@ export interface EvidenceImage {
  * The evidence item with its image fields filled in, keeping the file's usual key order
  * (image fields after the caption, before the board placement). The item itself is not
  * changed.
+ *
  * @param item The evidence item, as read from evidence.json.
  * @param image The image fields to set.
  */
@@ -26,11 +27,24 @@ export function withImage(
   image: EvidenceImage,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
+
   for (const [key, value] of Object.entries(item)) {
-    if (key in image) continue;
-    if (key === 'board') Object.assign(out, image);
+    if (key in image) {
+      continue;
+    }
+
+    if (key === 'board') {
+      Object.assign(out, image);
+    }
+
     out[key] = value;
   }
-  if (!('src' in out)) Object.assign(out, image);
+
+  const hadSrc = 'src' in out;
+
+  if (!hadSrc) {
+    Object.assign(out, image);
+  }
+
   return out;
 }

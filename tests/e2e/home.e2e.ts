@@ -16,6 +16,7 @@ const brightnessKnob = (page: Page) => page.getByRole('slider', { name: 'Screen 
 /** Reads a CSS color such as `rgb(18, 38, 26)` as red, green and blue. */
 function rgbOf(color: string): [number, number, number] {
   const [red, green, blue] = color.match(/[\d.]+/g)!.map(Number);
+
   return [red!, green!, blue!];
 }
 
@@ -27,11 +28,13 @@ async function dateContrast(page: Page): Promise<number> {
     .first()
     .evaluate((date) => {
       const glassElement = date.closest('[style*="--glass-center"]')!;
+
       return {
         text: getComputedStyle(date).color,
         glass: getComputedStyle(glassElement).getPropertyValue('--glass-center').trim(),
       };
     });
+
   return contrastRatio(rgbOf(text), glass);
 }
 
@@ -48,6 +51,7 @@ test.describe('Home page', () => {
         .nth(place)
         .evaluate((link) => getComputedStyle(link).backgroundColor);
     const unlit = await lit(1);
+
     expect(await lit(0)).toBe(unlit);
     await expect(page.getByText(`${await links(page).count()} cases on file`)).toBeVisible();
     await links(page).first().hover();
@@ -92,9 +96,11 @@ test.describe('Home page', () => {
 
     test('the block cursor shows only while searching, and follows the text', async ({ page }) => {
       const cursor = search(page).locator('+ span');
+
       await expect(cursor).toBeHidden();
       await search(page).focus();
       const start = await cursor.boundingBox();
+
       await page.keyboard.type('lark');
       await expect
         .poll(async () => ((await cursor.boundingBox())!.x - start!.x) / start!.width)
@@ -104,9 +110,11 @@ test.describe('Home page', () => {
       await page.keyboard.press('ArrowRight');
       await page.keyboard.type(' point light a very long search that has to scroll');
       const box = await search(page).boundingBox();
+
       await expect
         .poll(async () => {
           const block = (await cursor.boundingBox())!;
+
           return block.x + block.width - (box!.x + box!.width);
         })
         .toBeLessThanOrEqual(1);
@@ -142,6 +150,7 @@ test.describe('Home page', () => {
             getComputedStyle(document.querySelector('[style*="--glass-center"]')!).backgroundImage,
         );
       const before = await glass();
+
       await brightnessKnob(page).focus();
       await page.keyboard.press('ArrowUp');
       await expect(brightnessKnob(page)).toHaveAttribute(
@@ -174,6 +183,7 @@ test.describe('Home page', () => {
         await page.keyboard.press('Home');
         await expect(contrastKnob(page)).toHaveAttribute('aria-valuenow', '0');
         const lowest = await dateContrast(page);
+
         expect(lowest).toBeGreaterThanOrEqual(config.home.minTextContrast);
         await page.keyboard.press('End');
         await expect.poll(() => dateContrast(page)).toBeGreaterThan(lowest);
@@ -201,6 +211,7 @@ test.describe('Home page', () => {
           overflow: document.documentElement.scrollWidth - window.innerWidth,
           text: parseFloat(getComputedStyle(input).fontSize),
         }));
+
         expect(sizes.overflow).toBeLessThanOrEqual(0);
         expect(sizes.text).toBeGreaterThanOrEqual(17);
       });

@@ -60,6 +60,7 @@ const LIT_SHARE = 0.1;
 
 /**
  * Works out the screen's colors.
+ *
  * @param knobs Where the knobs are turned.
  * @param minimumRatio The lowest contrast ratio any text may have with what's behind it
  *   (`home.minTextContrast` in redstring.config.json).
@@ -75,6 +76,7 @@ export function screenColors(knobs: KnobPositions, minimumRatio: number): Screen
     numberAlong([minimumRatio + text.aboveMinimum, text.middle, text.top], contrast);
   const glow = rounded(colorAtRatio(center, TEXT.glow.phosphor, ratioOf(TEXT.glow)), Math.ceil);
   const dim = rounded(colorAtRatio(center, TEXT.dim.phosphor, ratioOf(TEXT.dim)), Math.ceil);
+
   return {
     glassCenter: toHex(center),
     glassEdge: toHex(edge),
@@ -99,11 +101,18 @@ function colorAtRatio(glass: Rgb, phosphor: Rgb, ratio: number): Rgb {
         : mix(PALE_GREEN, WHITE, distance - 2);
   let low = 0;
   let high = 3;
+
   for (let round = 0; round < 40; round++) {
     const middle = (low + high) / 2;
-    if (contrastRatio(at(middle), glass) < ratio) low = middle;
-    else high = middle;
+    const tooDim = contrastRatio(at(middle), glass) < ratio;
+
+    if (tooDim) {
+      low = middle;
+    } else {
+      high = middle;
+    }
   }
+
   return at(high);
 }
 
@@ -117,6 +126,7 @@ const WHITE: Rgb = [255, 255, 255];
 export function contrastRatio(first: Rgb | string, second: Rgb | string): number {
   const one = relativeLuminance(typeof first === 'string' ? hex(first) : first);
   const two = relativeLuminance(typeof second === 'string' ? hex(second) : second);
+
   return (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05);
 }
 
@@ -124,8 +134,10 @@ export function contrastRatio(first: Rgb | string, second: Rgb | string): number
 function relativeLuminance(color: Rgb): number {
   const [red, green, blue] = color.map((channel) => {
     const share = channel / 255;
+
     return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
   }) as unknown as Rgb;
+
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 

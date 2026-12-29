@@ -3,6 +3,9 @@
  *
  * - All TypeScript and JavaScript: ESLint's and typescript-eslint's recommended rules.
  * - The React app (app/src): also the React Hooks rules and the Vite fast-refresh check.
+ * - House style, so code reads the same everywhere: braces on every `if` and loop, and blank
+ *   lines between declarations and the logic after them, before an `if` or `return`, and
+ *   after a block. `npm run lint -- --fix` adds them.
  */
 import js from '@eslint/js';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -36,6 +39,16 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': [
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' },
+      ],
+      /* Every `if`, `else` and loop body in braces, on its own lines: no one-line `if`. */
+      curly: ['error', 'all'],
+      /* Blank lines between steps (see the header). Declarations in a row stay together. */
+      'padding-line-between-statements': [
+        'error',
+        { blankLine: 'always', prev: ['const', 'let'], next: '*' },
+        { blankLine: 'any', prev: ['const', 'let'], next: ['const', 'let'] },
+        { blankLine: 'always', prev: '*', next: ['if', 'return'] },
+        { blankLine: 'always', prev: 'block-like', next: '*' },
       ],
     },
   },

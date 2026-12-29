@@ -56,6 +56,7 @@ const FONT_WOFF = path.join(
 );
 
 const slug = process.argv.slice(2).find((arg) => !arg.startsWith('-'));
+
 if (!slug) {
   console.error('usage: npm run map -- <episode slug>');
   process.exit(1);
@@ -71,25 +72,39 @@ const evidence = JSON.parse(await readFile(evidencePath, 'utf8')) as Record<stri
 /* resvg reads fonts only from files, so unpack the WOFF into a temporary folder. */
 const fontDir = await mkdtemp(path.join(tmpdir(), 'redstring-maps-'));
 const fontFile = path.join(fontDir, 'old-standard-tt.ttf');
+
 await writeFile(fontFile, woffToSfnt(await readFile(FONT_WOFF)));
 
 try {
   for (const map of maps) {
     const index = evidence.findIndex((e) => e.id === map.id);
     const item = evidence[index];
-    if (!item) throw new Error(`${map.id}: no evidence item with this ID`);
+
+    if (!item) {
+      throw new Error(`${map.id}: no evidence item with this ID`);
+    }
+
     const src = `img/${map.id}.webp`;
-    if (item.src && item.src !== src) {
+    /** Whether the item already has an image of its own, which is never drawn over. */
+    const hasOtherImage = item.src !== undefined && item.src !== src;
+
+    if (hasOtherImage) {
       console.log(`- ${map.id}: skipped, it already has an image (${String(item.src)})`);
       continue;
     }
 
     const { widthPx: width, heightPx: height } = settings;
     const tiles = tilesFor(map.lat, map.lon, map.zoom, width, height);
+
     if (tiles.length > settings.maxTiles) {
       throw new Error(`${map.id}: needs ${tiles.length} tiles, more than maps.maxTiles`);
     }
+
     const layers: OverlayOptions[] = [];
+
+    /* Tiles hanging over the edge are cropped by drawing onto a bigger canvas first. */
+    const pad = TILE_SIZE;
+
     for (const tile of tiles) {
       layers.push({
         input: await fetchTile(tile.z, tile.x, tile.y),
@@ -97,8 +112,7 @@ try {
         top: tile.top,
       });
     }
-    /* Tiles hanging over the edge are cropped by drawing onto a bigger canvas first. */
-    const pad = TILE_SIZE;
+
     const stitched = await sharp({
       create: {
         width: width + 2 * pad,
@@ -120,6 +134,7 @@ try {
       .composite([{ input: overlay }])
       .webp({ quality: settings.webpQuality })
       .toBuffer();
+
     await writeFile(path.join(episodeDir, src), webp);
 
     evidence[index] = withImage(item, {
@@ -133,6 +148,7 @@ try {
       `✓ ${map.id}: ${src} (${tiles.length} tiles, ${Math.round(webp.byteLength / 1024)} KB)`,
     );
   }
+
   await writeFile(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`);
 } finally {
   await rm(fontDir, { recursive: true, force: true });
@@ -147,7 +163,11 @@ async function fetchTile(z: number, x: number, y: number): Promise<Buffer> {
   const response = await fetch(url, {
     headers: { 'User-Agent': `redstring-map-snapshot (${config.repo.url})` },
   });
-  if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
+
+  if (!response.ok) {
+    throw new Error(`${url}: ${response.status} ${response.statusText}`);
+  }
+
   return Buffer.from(await response.arrayBuffer());
 }
 
@@ -159,6 +179,7 @@ function overlaySvg(width: number, height: number): string {
   const cx = width / 2;
   const cy = height / 2;
   const credit = { w: 330, h: 40 };
+
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">`,
     `<ellipse cx="${cx + 6}" cy="${cy + 2}" rx="16" ry="6" fill="#000" opacity="0.3"/>`,
@@ -172,11 +193,17 @@ function overlaySvg(width: number, height: number): string {
 
 /**
  * Checks the shape of `maps.json` and returns its maps.
+ *
  * @throws With the first problem found.
  */
 function readMaps(json: unknown): MapSpec[] {
   const list = (json as { maps?: unknown }).maps;
-  if (!Array.isArray(list)) throw new Error('maps.json: "maps" must be a list');
+  const isList = Array.isArray(list);
+
+  if (!isList) {
+    throw new Error('maps.json: "maps" must be a list');
+  }
+
   return list.map((map: Partial<MapSpec>, i) => {
     const ok =
       typeof map.id === 'string' &&
@@ -187,7 +214,11 @@ function readMaps(json: unknown): MapSpec[] {
       Number.isInteger(map.zoom) &&
       typeof map.alt === 'string' &&
       map.alt.length > 0;
-    if (!ok) throw new Error(`maps.json: map ${i} needs id, lat, lon, a whole-number zoom and alt`);
+
+    if (!ok) {
+      throw new Error(`maps.json: map ${i} needs id, lat, lon, a whole-number zoom and alt`);
+    }
+
     return map as MapSpec;
   });
 }

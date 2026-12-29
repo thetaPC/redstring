@@ -51,7 +51,11 @@ export function CueTicks({ ticks, durationSec, disabled, onSeek }: CueTicksProps
             : event.key === 'End'
               ? last
               : null;
-    if (next === null) return;
+
+    if (next === null) {
+      return;
+    }
+
     event.preventDefault();
     setCurrent(next);
     buttons.current[next]?.focus();

@@ -10,6 +10,7 @@ const QUERY = '(prefers-reduced-motion: reduce)';
 
 /**
  * Re-renders the component whenever the setting changes, even while the page is open.
+ *
  * @returns `true` if the user prefers reduced motion.
  */
 export function usePrefersReducedMotion(): boolean {
@@ -19,7 +20,9 @@ export function usePrefersReducedMotion(): boolean {
 /** Calls `onChange` whenever the reduced-motion setting changes. */
 function subscribe(onChange: () => void): () => void {
   const media = window.matchMedia?.(QUERY);
+
   media?.addEventListener('change', onChange);
+
   return () => media?.removeEventListener('change', onChange);
 }
 

@@ -36,18 +36,26 @@ export function YouTubePlayer({ videoId, onClock, onError }: YouTubePlayerProps)
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+
     let canceled = false;
     let clock: PlaybackClock | undefined;
     let player: YT.Player | undefined;
 
+    if (!host) {
+      return;
+    }
+
     /* YouTube replaces this element with its iframe; React never touches it. */
     const slot = document.createElement('div');
+
     host.append(slot);
 
     loadYouTubeIframeApi()
       .then((api) => {
-        if (canceled) return;
+        if (canceled) {
+          return;
+        }
+
         player = new api.Player(slot, {
           videoId,
           width: '100%',
@@ -57,7 +65,10 @@ export function YouTubePlayer({ videoId, onClock, onError }: YouTubePlayerProps)
           events: {
             onReady: ({ target }) => {
               /* The page may have moved on while the player was loading. */
-              if (canceled) return;
+              if (canceled) {
+                return;
+              }
+
               clock = createYouTubeClock(target, {
                 seekDetectSec: config.player.seekDetectSec,
                 checkHz: config.player.clockSampleHz,
@@ -65,21 +76,30 @@ export function YouTubePlayer({ videoId, onClock, onError }: YouTubePlayerProps)
               handleClock(clock);
             },
             onError: () => {
-              if (!canceled) handleError(new Error('YouTube could not play this video here.'));
+              if (!canceled) {
+                handleError(new Error('YouTube could not play this video here.'));
+              }
             },
           },
         });
       })
       .catch((error: Error) => {
-        if (!canceled) handleError(error);
+        if (!canceled) {
+          handleError(error);
+        }
       });
 
     return () => {
       canceled = true;
       handleClock(null);
+
       /* The clock removes the player; if it never got that far, remove it here. */
-      if (clock) clock.destroy();
-      else player?.destroy();
+      if (clock) {
+        clock.destroy();
+      } else {
+        player?.destroy();
+      }
+
       host.replaceChildren();
     };
   }, [videoId]);

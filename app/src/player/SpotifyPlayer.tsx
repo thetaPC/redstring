@@ -32,17 +32,25 @@ export function SpotifyPlayer({ episodeId, onClock, onError }: SpotifyPlayerProp
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+
     let canceled = false;
     let clock: PlaybackClock | undefined;
 
+    if (!host) {
+      return;
+    }
+
     /* Spotify replaces this element with its iframe; React never touches it. */
     const slot = document.createElement('div');
+
     host.append(slot);
 
     loadSpotifyIframeApi()
       .then((api) => {
-        if (canceled) return;
+        if (canceled) {
+          return;
+        }
+
         api.createController(
           slot,
           {
@@ -54,8 +62,10 @@ export function SpotifyPlayer({ episodeId, onClock, onError }: SpotifyPlayerProp
             /* The page may have moved on while the player was loading. */
             if (canceled) {
               controller.destroy();
+
               return;
             }
+
             clock = createSpotifyClock(controller, {
               seekDetectSec: config.player.seekDetectSec,
             });
@@ -64,7 +74,9 @@ export function SpotifyPlayer({ episodeId, onClock, onError }: SpotifyPlayerProp
         );
       })
       .catch((error: Error) => {
-        if (!canceled) handleError(error);
+        if (!canceled) {
+          handleError(error);
+        }
       });
 
     return () => {

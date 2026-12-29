@@ -45,6 +45,7 @@ const CREDIT = {
 const LICENSE = 'CC-BY-4.0';
 
 const slug = process.argv.slice(2).find((arg) => !arg.startsWith('-'));
+
 if (!slug) {
   console.error('usage: npm run cards -- <episode slug>');
   process.exit(1);
@@ -63,7 +64,9 @@ const fontDir = await mkdtemp(path.join(tmpdir(), 'redstring-cards-'));
 const fontFiles = await Promise.all(
   FONT_WOFFS.map(async (woff) => {
     const file = path.join(fontDir, `${path.basename(woff, '.woff')}.ttf`);
+
     await writeFile(file, woffToSfnt(await readFile(woff)));
+
     return file;
   }),
 );
@@ -72,9 +75,16 @@ try {
   for (const card of cards) {
     const index = evidence.findIndex((e) => e.id === card.id);
     const item = evidence[index];
-    if (!item) throw new Error(`${card.id}: no evidence item with this ID`);
+
+    if (!item) {
+      throw new Error(`${card.id}: no evidence item with this ID`);
+    }
+
     const src = `img/${card.id}.webp`;
-    if (item.src && item.src !== src) {
+    /** Whether the item already has an image of its own, which is never drawn over. */
+    const hasOtherImage = item.src !== undefined && item.src !== src;
+
+    if (hasOtherImage) {
       console.log(`- ${card.id}: skipped, it already has an image (${String(item.src)})`);
       continue;
     }
@@ -86,6 +96,7 @@ try {
       .render()
       .asPng();
     const webp = await sharp(png).webp({ quality: config.typedCards.webpQuality }).toBuffer();
+
     await writeFile(path.join(episodeDir, src), webp);
 
     evidence[index] = withImage(item, {
@@ -97,6 +108,7 @@ try {
     });
     console.log(`✓ ${card.id}: ${src} (${Math.round(webp.byteLength / 1024)} KB)`);
   }
+
   await writeFile(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`);
 } finally {
   await rm(fontDir, { recursive: true, force: true });
@@ -104,11 +116,17 @@ try {
 
 /**
  * Checks the shape of `typed-cards.json` and returns its cards.
+ *
  * @throws With the first problem found.
  */
 function readCards(json: unknown): TypedCard[] {
   const list = (json as { cards?: unknown }).cards;
-  if (!Array.isArray(list)) throw new Error('typed-cards.json: "cards" must be a list');
+  const isList = Array.isArray(list);
+
+  if (!isList) {
+    throw new Error('typed-cards.json: "cards" must be a list');
+  }
+
   return list.map((card: Partial<TypedCard>, i) => {
     const ok =
       typeof card.id === 'string' &&
@@ -120,10 +138,13 @@ function readCards(json: unknown): TypedCard[] {
       (card.from === undefined || typeof card.from === 'string') &&
       Array.isArray(card.body) &&
       card.body.every((p) => typeof p === 'string');
-    if (!ok)
+
+    if (!ok) {
       throw new Error(
         `typed-cards.json: card ${i} needs id, heading, body (text list) and alt; style, if set, is "typed" or "clipping"`,
       );
+    }
+
     return card as TypedCard;
   });
 }

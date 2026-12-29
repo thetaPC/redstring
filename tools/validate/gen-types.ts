@@ -37,10 +37,12 @@ const BANNER = `/* eslint-disable */
 /**
  * Generates the TypeScript source for all schemas, formatted with Prettier.
  * Schema `description`s become JSDoc comments, so they show on hover in the editor.
+ *
  * @returns The full contents of `types.generated.ts`.
  */
 async function generate(): Promise<string> {
   const parts: string[] = [];
+
   for (const name of SCHEMAS) {
     const file = path.join(SCHEMA_DIR, `${name}.schema.json`);
     const schema = JSON.parse(await readFile(file, 'utf8')) as JSONSchema;
@@ -56,10 +58,13 @@ async function generate(): Promise<string> {
       /* Prettier formats the whole file at the end, with the repo's settings. */
       format: false,
     });
+
     parts.push(`/* ---- schema/${name}.schema.json ---- */\n\n${ts.trim()}\n`);
   }
+
   const source = BANNER + '\n' + parts.join('\n');
   const prettierConfig = (await resolveConfig(GENERATED_TYPES_PATH)) ?? {};
+
   return format(source, { ...prettierConfig, parser: 'typescript' });
 }
 
@@ -75,10 +80,12 @@ const rel = path.relative(REPO_ROOT, GENERATED_TYPES_PATH);
 if (check) {
   /* A missing file counts as out of date. */
   const current = await readFile(GENERATED_TYPES_PATH, 'utf8').catch(() => '');
+
   if (current !== next) {
     console.error(`${rel} is out of date. Run \`npm run gen:types\` and commit the result.`);
     process.exit(1);
   }
+
   console.log(`${rel} is up to date.`);
 } else {
   await writeFile(GENERATED_TYPES_PATH, next);

@@ -35,6 +35,7 @@ export interface IssueRepo {
 
 /**
  * Returns a link to a new issue about one evidence item, using the evidence issue form.
+ *
  * @param repo The repository's issue page and form name (`repo` in redstring.config.json).
  * @param details The episode, the item and the time to fill in.
  */
@@ -45,8 +46,12 @@ export function evidenceIssueUrl(repo: IssueRepo, details: EvidenceIssueDetails)
     episode: details.episodeSlug,
     evidence: details.evidenceId,
   });
-  if (details.timeSec !== undefined && Number.isFinite(details.timeSec)) {
-    params.set('time', formatClock(details.timeSec));
+  const time = details.timeSec;
+  const hasTime = time !== undefined && Number.isFinite(time);
+
+  if (hasTime) {
+    params.set('time', formatClock(time));
   }
+
   return `${repo.newIssueUrl}?${params}`;
 }

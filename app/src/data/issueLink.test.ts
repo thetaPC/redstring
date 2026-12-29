@@ -23,6 +23,7 @@ const details = {
 describe('evidenceIssueUrl', () => {
   it('opens the evidence form with the episode, item and time filled in', () => {
     const url = new URL(evidenceIssueUrl(repo, { ...details, timeSec: 754.6 }));
+
     expect(`${url.origin}${url.pathname}`).toBe(repo.newIssueUrl);
     expect(Object.fromEntries(url.searchParams)).toEqual({
       template: 'evidence-problem.yml',
@@ -35,6 +36,7 @@ describe('evidenceIssueUrl', () => {
 
   it('leaves the time out in free-explore mode', () => {
     const url = new URL(evidenceIssueUrl(repo, { ...details, timeSec: Infinity }));
+
     expect(url.searchParams.has('time')).toBe(false);
     expect(new URL(evidenceIssueUrl(repo, details)).searchParams.has('time')).toBe(false);
   });

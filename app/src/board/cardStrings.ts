@@ -19,6 +19,7 @@ export interface CardString {
 
 /**
  * Finds a card's strings and numbers them: clockwise from straight up.
+ *
  * @param cardId The card's evidence ID.
  * @param connections Every string on the board.
  * @param pins Every card's pin position, by evidence ID.
@@ -30,16 +31,30 @@ export function cardStringsInOrder(
   pins: ReadonlyMap<string, Point>,
 ): CardString[] {
   const here = pins.get(cardId);
-  if (!here) return [];
+
+  if (!here) {
+    return [];
+  }
+
   const strings = connections.flatMap((connection) => {
     const fromStart = connection.from === cardId;
-    if (!fromStart && connection.to !== cardId) return [];
+    const touchesCard = fromStart || connection.to === cardId;
     const other = fromStart ? connection.to : connection.from;
+
+    if (!touchesCard) {
+      return [];
+    }
+
     const there = pins.get(other);
-    if (!there) return [];
+
+    if (!there) {
+      return [];
+    }
+
     return [
       { connection, other, fromStart, direction: { x: there.x - here.x, y: there.y - here.y } },
     ];
   });
+
   return strings.sort((a, b) => clockwiseFromUp(a.direction) - clockwiseFromUp(b.direction));
 }

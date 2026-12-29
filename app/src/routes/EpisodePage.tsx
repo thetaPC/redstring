@@ -54,7 +54,11 @@ import styles from './routes.module.css';
 export function EpisodePage() {
   const { slug } = useParams();
   const bundle = episodes.find((item) => item.episode.slug === slug);
-  if (!bundle) return <NotFound />;
+
+  if (!bundle) {
+    return <NotFound />;
+  }
+
   /* A new key starts every episode fresh: its own clock, player and board. */
   return <EpisodeView key={bundle.episode.slug} bundle={bundle} />;
 }
@@ -122,42 +126,26 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
   /** When each item is pinned (its first pin cue), for the timeline's ticks and the lightbox. */
   const pinTimes = useMemo(() => {
     const times = new Map<string, number>();
+
     for (const cue of cues) {
-      if (cue.action === 'pin' && !times.has(cue.evidence)) times.set(cue.evidence, cue.t);
+      /** The item's first pin cue: later pins of the same item don't move its time. */
+      const firstPin = cue.action === 'pin' && !times.has(cue.evidence);
+
+      if (firstPin) {
+        times.set(cue.evidence, cue.t);
+      }
     }
+
     return times;
   }, [cues]);
   const titles = useMemo(() => new Map(evidence.map((item) => [item.id, item.title])), [evidence]);
   /** Our own timeline: on the dev server, or wherever there's no official player to use. */
   const showTimeline = import.meta.env.DEV || !source || playerError !== null;
 
-  /*
-   * The first time cards turn face down again while following the episode (the viewer went
-   * back), a tip says why, beside the episode's player (or our timeline, if there's no
-   * player). Leaving "Show whole board" turns cards face down too, but that isn't going back.
-   */
+  /** How many cards are face up now. */
   const pinnedCount = state.pinned.length;
+  /** The face-up count and mode at the last render, to tell when the viewer went back. */
   const before = useRef({ pinnedCount, explore });
-
-  useEffect(() => {
-    const last = before.current;
-    const wentBack = !explore && !last.explore && pinnedCount < last.pinnedCount;
-
-    before.current = { pinnedCount, explore };
-
-    if (!wentBack) {
-      return;
-    }
-
-    showHint('went-back', dockRef.current ?? timelineRef.current);
-  }, [pinnedCount, explore]);
-
-  /* Once the new player is ready after a switch, send it to where the viewer was. */
-  useEffect(() => {
-    if (!playerClock || resumeAt.current === null) return;
-    playerClock.seek(resumeAt.current);
-    resumeAt.current = null;
-  }, [playerClock]);
 
   /**
    * Plays the episode on another kind of player (from the "Playing on" menu), keeping the
@@ -167,8 +155,13 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
   const playOn = (kind: Source['kind']) => {
     updateSettings({ playOn: kind });
     const next = versionIndex(episode.sources, kind);
-    if (next === sourceIndex) return;
+
+    if (next === sourceIndex) {
+      return;
+    }
+
     const place = clock.now().time;
+
     resumeAt.current = place;
     mockClock.seek(place);
     setPlayerClock(null);
@@ -183,8 +176,10 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
   const receiveClock = (version: Source) => (next: PlaybackClock | null) => {
     if (!next) {
       setPlayerClock(null);
+
       return;
     }
+
     setPlayerClock(withAnchors(next, version.anchors));
   };
 
@@ -214,6 +209,41 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
 
   /** Why cards may turn over at the wrong moments on this version, if they may. */
   let warning: LengthWarning = null;
+
+  /** The main version's name: the cue times were taken from it. */
+  const mainName = episode.sources[0] ? SOURCE_NAME[episode.sources[0].kind] : '';
+
+  /*
+   * The first time cards turn face down again while following the episode (the viewer went
+   * back), a tip says why, beside the episode's player (or our timeline, if there's no
+   * player). Leaving "Show whole board" turns cards face down too, but that isn't going back.
+   */
+  useEffect(() => {
+    const last = before.current;
+    const wentBack = !explore && !last.explore && pinnedCount < last.pinnedCount;
+
+    before.current = { pinnedCount, explore };
+
+    if (!wentBack) {
+      return;
+    }
+
+    showHint('went-back', dockRef.current ?? timelineRef.current);
+  }, [pinnedCount, explore]);
+
+  /* Once the new player is ready after a switch, send it to where the viewer was. */
+  useEffect(() => {
+    const place = resumeAt.current;
+    const nothingToResume = !playerClock || place === null;
+
+    if (nothingToResume) {
+      return;
+    }
+
+    playerClock.seek(place);
+    resumeAt.current = null;
+  }, [playerClock]);
+
   /* Only once a real player is up: the mock clock always has the expected length. */
   if (source && playerClock) {
     warning = lengthWarning({
@@ -224,8 +254,6 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
       toleranceSec: config.player.durationToleranceSec,
     });
   }
-  /** The main version's name: the cue times were taken from it. */
-  const mainName = episode.sources[0] ? SOURCE_NAME[episode.sources[0].kind] : '';
 
   return (
     /* The board's key caps hide while the viewer has turned keyboard hints off. */
@@ -337,8 +365,12 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
             onClick={() => {
               /* Playing means following the episode, so it leaves "Show whole board". */
               setExplore(false);
-              if (playing) clock.pause();
-              else clock.play();
+
+              if (playing) {
+                clock.pause();
+              } else {
+                clock.play();
+              }
             }}
             disabled={loading}
           >

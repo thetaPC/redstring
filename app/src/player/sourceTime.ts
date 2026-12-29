@@ -26,6 +26,7 @@ import type { Anchor } from '../data/types.generated.ts';
 
 /**
  * Converts a time in the main version to the same moment in another version.
+ *
  * @param mainTime Seconds into the main version.
  * @param anchors The other version's anchors, sorted by time (the validator enforces this).
  * Missing or empty means identical timing.
@@ -37,6 +38,7 @@ export function mainToSource(mainTime: number, anchors: readonly Anchor[] | unde
 
 /**
  * Converts a time in another version to the same moment in the main version.
+ *
  * @param sourceTime Seconds into the other version, as its player reports.
  * @param anchors That version's anchors, sorted by time.
  * Missing or empty means identical timing.
@@ -48,6 +50,7 @@ export function sourceToMain(sourceTime: number, anchors: readonly Anchor[] | un
 
 /**
  * Piecewise-linear conversion through the anchors, in either direction.
+ *
  * @param time The time to convert, in the `from` version.
  * @param anchors Anchors sorted by time in both versions.
  * @param from Which side of each anchor `time` is measured on.
@@ -59,23 +62,36 @@ function convert(
   from: keyof Anchor,
   to: keyof Anchor,
 ): number {
-  if (!anchors?.length || !Number.isFinite(time)) return time;
+  const nothingToConvert = !anchors?.length || !Number.isFinite(time);
+
+  if (nothingToConvert) {
+    return time;
+  }
+
   const first = anchors[0]!;
   const last = anchors[anchors.length - 1]!;
 
   /* Outside the anchors: shift by the nearest anchor's offset. */
-  if (time <= first[from]) return time + (first[to] - first[from]);
-  if (time >= last[from]) return time + (last[to] - last[from]);
+  if (time <= first[from]) {
+    return time + (first[to] - first[from]);
+  }
+
+  if (time >= last[from]) {
+    return time + (last[to] - last[from]);
+  }
 
   /* Inside: find the two anchors around `time` and interpolate between them. */
   for (let i = 1; i < anchors.length; i++) {
     const right = anchors[i]!;
+
     if (time <= right[from]) {
       const left = anchors[i - 1]!;
       const fraction = (time - left[from]) / (right[from] - left[from]);
+
       return left[to] + fraction * (right[to] - left[to]);
     }
   }
+
   /* Unreachable when anchors are sorted; returning the time unchanged is the safe fallback. */
   return time;
 }

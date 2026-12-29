@@ -15,6 +15,7 @@ export interface EpisodeBundle {
   cues: CueList;
   /**
    * Turns an evidence item's `src` (e.g. `img/tent.webp`) into a URL the browser can load.
+   *
    * @returns The URL, or `undefined` if the file isn't in the episode's img/ folder.
    */
   imageUrl: (src: string) => string | undefined;
@@ -54,6 +55,7 @@ const imageFiles = import.meta.glob<string>('../../../episodes/*/img/*.webp', {
 export const episodes: EpisodeBundle[] = Object.entries(episodeFiles)
   .map(([file, episode]) => {
     const dir = file.slice(0, file.lastIndexOf('/'));
+
     return {
       episode,
       evidence: evidenceFiles[`${dir}/evidence.json`] ?? [],
@@ -66,6 +68,7 @@ export const episodes: EpisodeBundle[] = Object.entries(episodeFiles)
 /**
  * The episodes the episode list shows: all of them on the dev server, only those with a
  * board on the published site (an `untagged` episode's board is empty).
+ *
  * @param all Every episode in the repo.
  * @param includeUntagged Whether to keep episodes that haven't been tagged yet.
  */

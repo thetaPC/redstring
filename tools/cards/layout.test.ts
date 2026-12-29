@@ -42,6 +42,7 @@ describe('wrapText', () => {
 describe('typedCardSvg', () => {
   it('types each letter on a fixed pitch, with the footer note', () => {
     const svg = typedCardSvg(card, settings);
+
     expect(svg).toMatch(/^<svg [^>]*width="900" height="1000"/);
     expect(svg).toContain('font-family="Special Elite"');
     expect(svg).toContain(FOOTER);
@@ -51,6 +52,7 @@ describe('typedCardSvg', () => {
 
   it('says where the text was found, above the heading', () => {
     const svg = typedCardSvg({ ...card, from: 'Example.com' }, settings);
+
     expect(svg).toContain('>From Example.com</text>');
     expect(typedCardSvg(card, settings)).not.toContain('>From ');
   });
@@ -61,6 +63,7 @@ describe('typedCardSvg', () => {
 
   it('escapes text that would break the markup', () => {
     const svg = typedCardSvg(card, settings);
+
     expect(svg).toContain('&amp;');
     expect(svg).toContain('&quot;');
     expect(escapeXml('<a & "b">')).toBe('&lt;a &amp; &quot;b&quot;&gt;');
@@ -68,6 +71,7 @@ describe('typedCardSvg', () => {
 
   it("refuses text that doesn't fit", () => {
     const long = { ...card, body: Array.from({ length: 30 }, () => 'A line of typing.') };
+
     expect(() => typedCardSvg(long, settings)).toThrow(/doesn't fit/);
   });
 
@@ -76,6 +80,7 @@ describe('typedCardSvg', () => {
       { ...card, style: 'clipping', dateline: 'Dubai, January 2010', heading: 'A headline' },
       settings,
     );
+
     expect(svg).toContain('font-family="Old Standard TT"');
     expect(svg).toContain('DUBAI, JANUARY 2010');
     expect(svg).toMatch(/font-weight="700">A headline</);

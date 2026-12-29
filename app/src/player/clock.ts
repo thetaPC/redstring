@@ -37,11 +37,13 @@ export interface PlaybackClock {
   pause(): void;
   /**
    * Jumps to a position. Values outside the episode are clamped to `0` and the duration.
+   *
    * @param time Seconds from the start of the episode.
    */
   seek(time: number): void;
   /**
    * Registers a listener for play, pause, seek and end events.
+   *
    * @returns A function that removes the listener.
    */
   subscribe(listener: ClockListener): () => void;

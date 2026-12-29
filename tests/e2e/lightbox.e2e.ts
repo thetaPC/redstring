@@ -8,7 +8,9 @@ async function openItem(page: Page, id: string) {
   await card(page, id).click();
   await page.keyboard.press('o');
   const lightbox = page.getByRole('dialog');
+
   await expect(lightbox).toHaveAccessibleName(titleOf(id));
+
   return lightbox;
 }
 
@@ -18,6 +20,7 @@ test.describe('Lightbox', () => {
       const lightbox = await openItem(page, 'lighthouse-photo');
       const close = lightbox.getByRole('button', { name: 'Close' });
       const string = lightbox.getByRole('button', { name: /^String 1, to/ });
+
       await expect(close).toBeFocused();
 
       await tab('back');
@@ -37,6 +40,7 @@ test.describe('Lightbox', () => {
     test('arrow keys move between the tabs', async ({ page, tab }) => {
       const lightbox = await openItem(page, 'lighthouse-photo');
       const panel = lightbox.getByRole('tabpanel');
+
       await expect(panel).toContainText('The lamp was still burning');
       const height = (await panel.boundingBox())!.height;
 
@@ -56,6 +60,7 @@ test.describe('Lightbox', () => {
 
     test('Esc drops the picked string first, then closes', async ({ page }) => {
       const lightbox = await openItem(page, 'keeper');
+
       await page.keyboard.press('1');
       await expect(lightbox.getByRole('button', { name: /^Follow string 1/ })).toBeVisible();
       await page.keyboard.press('Escape');
@@ -70,6 +75,7 @@ test.describe('Lightbox', () => {
   test.describe('getting back to the board', () => {
     test('closing after following a string returns to the new card', async ({ page }) => {
       const lightbox = await openItem(page, 'keeper');
+
       await page.keyboard.press('1');
       await page.keyboard.press('f');
       await expect(lightbox).toHaveAccessibleName(titleOf('logbook-page'));
@@ -81,6 +87,7 @@ test.describe('Lightbox', () => {
 
     test('a click outside the item closes it', async ({ page }) => {
       const lightbox = await openItem(page, 'boat-theory');
+
       await page.mouse.click(8, 892);
       await expect(lightbox).toBeHidden();
     });
@@ -88,6 +95,7 @@ test.describe('Lightbox', () => {
     test('the time jumps to just before the card turns over', async ({ page }) => {
       const lightbox = await openItem(page, 'logbook-page');
       const episodeTab = lightbox.getByRole('tab', { name: 'Episode' });
+
       await episodeTab.click();
       await lightbox.getByRole('button', { name: 'Jump to 9:00' }).click();
       await expect(lightbox).toBeHidden();

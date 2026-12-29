@@ -31,6 +31,7 @@ function projectFiles(): string[] {
       .split('\0')
       .filter(Boolean);
   const deleted = new Set(list('--deleted'));
+
   return list('--cached', '--others', '--exclude-standard').filter((file) => !deleted.has(file));
 }
 
@@ -43,18 +44,27 @@ for (const file of projectFiles()) {
   const info = await prettier.getFileInfo(absolute, {
     ignorePath: path.join(REPO_ROOT, '.prettierignore'),
   });
-  if (info.ignored || !info.inferredParser) continue;
+
+  if (info.ignored || !info.inferredParser) {
+    continue;
+  }
 
   const source = await readFile(absolute, 'utf8');
   const options = { ...(await prettier.resolveConfig(absolute)), filepath: absolute };
+
   if (write) {
     const formatted = await prettier.format(source, options);
+
     if (formatted !== source) {
       await writeFile(absolute, formatted);
       changed.push(file);
     }
-  } else if (!(await prettier.check(source, options))) {
-    changed.push(file);
+  } else {
+    const formatted = await prettier.check(source, options);
+
+    if (!formatted) {
+      changed.push(file);
+    }
   }
 }
 

@@ -21,13 +21,16 @@ let loading: Promise<typeof YT> | undefined;
 
 /**
  * Adds YouTube's script to the page (only once) and waits for it to load.
+ *
  * @returns The `YT` namespace, or a rejection if the script can't load (offline, or
  * blocked by an extension).
  */
 export function loadYouTubeIframeApi(): Promise<typeof YT> {
   loading ??= new Promise<typeof YT>((resolve, reject) => {
-    window.onYouTubeIframeAPIReady = () => resolve(window.YT);
     const script = document.createElement('script');
+
+    window.onYouTubeIframeAPIReady = () => resolve(window.YT);
+
     script.src = API_URL;
     script.async = true;
     script.onerror = () => {
@@ -36,7 +39,9 @@ export function loadYouTubeIframeApi(): Promise<typeof YT> {
       script.remove();
       reject(new Error('The YouTube player could not be loaded.'));
     };
+
     document.head.append(script);
   });
+
   return loading;
 }

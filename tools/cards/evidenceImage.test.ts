@@ -13,6 +13,7 @@ const image = {
 describe('withImage', () => {
   it('puts the image fields before the board placement', () => {
     const item = { id: 'x', type: 'map', title: 'X', board: { x: 0, y: 0 }, tags: ['a'] };
+
     expect(Object.keys(withImage(item, image))).toEqual([
       'id',
       'type',
@@ -30,6 +31,7 @@ describe('withImage', () => {
   it('replaces old image fields without moving them twice', () => {
     const item = { id: 'x', alt: 'old', src: 'img/x.webp', board: { x: 0, y: 0 } };
     const out = withImage(item, image);
+
     expect(out.alt).toBe('A map');
     expect(Object.keys(out).filter((k) => k === 'alt')).toHaveLength(1);
     expect(item.alt).toBe('old');

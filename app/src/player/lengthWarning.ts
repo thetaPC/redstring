@@ -33,19 +33,28 @@ export interface LengthWarningInput {
 
 /**
  * Returns why the board's timing may be off for this version, if it may.
+ *
  * @param input The version and the lengths to compare.
  */
 export function lengthWarning(input: LengthWarningInput): LengthWarning {
   const { source, isMain, mainDurationSec, reportedDurationSec, toleranceSec } = input;
-  if (
+  /** Another version, a different length, and no anchors to map its times with. */
+  const notLinedUp =
     !isMain &&
     !source.anchors?.length &&
-    Math.abs(source.durationSec - mainDurationSec) > toleranceSec
-  ) {
-    return 'not-lined-up';
-  }
-  if (!Number.isFinite(reportedDurationSec)) return null;
+    Math.abs(source.durationSec - mainDurationSec) > toleranceSec;
+  const lengthReported = Number.isFinite(reportedDurationSec);
   /* The listed length, in the same main-version time the reported one is in. */
   const expected = sourceToMain(source.durationSec, source.anchors);
-  return Math.abs(reportedDurationSec - expected) > toleranceSec ? 'length-changed' : null;
+  const lengthChanged = Math.abs(reportedDurationSec - expected) > toleranceSec;
+
+  if (notLinedUp) {
+    return 'not-lined-up';
+  }
+
+  if (!lengthReported) {
+    return null;
+  }
+
+  return lengthChanged ? 'length-changed' : null;
 }

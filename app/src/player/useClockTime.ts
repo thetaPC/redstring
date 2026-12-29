@@ -11,6 +11,7 @@ import type { ClockSnapshot, PlaybackClock } from './clock.ts';
 
 /**
  * Whether two snapshots show the same time, play state and length.
+ *
  * @param before The snapshot shown now.
  * @param after A new reading of the clock.
  */
@@ -24,6 +25,7 @@ function sameReading(before: ClockSnapshot, after: ClockSnapshot): boolean {
 
 /**
  * Returns the clock's current time and play state, kept up to date.
+ *
  * @param clock The clock to follow.
  * @param sampleHz Most updates per second while playing.
  */
@@ -36,18 +38,24 @@ export function useClockTime(clock: PlaybackClock, sampleHz: number): ClockSnaps
     const update = (next: ClockSnapshot) =>
       setState((prev) => {
         const unchanged = prev.clock === clock && sameReading(prev.snapshot, next);
-        if (unchanged) return prev;
+
+        if (unchanged) {
+          return prev;
+        }
+
         return { clock, snapshot: next };
       });
-    update(clock.now());
 
     const intervalMs = 1000 / sampleHz;
     let lastSample = -Infinity;
+
+    update(clock.now());
     let frame = requestAnimationFrame(function tick(now) {
       if (now - lastSample >= intervalMs) {
         lastSample = now;
         update(clock.now());
       }
+
       frame = requestAnimationFrame(tick);
     });
     const unsubscribe = clock.subscribe((_event, next) => update({ ...next }));

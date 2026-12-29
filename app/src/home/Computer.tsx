@@ -133,6 +133,7 @@ export function Computer({ children, disk }: ComputerProps) {
     '--dim': colors.dim,
     '--lit': colors.lit,
   } as CSSProperties;
+
   return (
     <div className={styles.room}>
       <div className={styles.wallBoard} aria-hidden="true">
@@ -162,6 +163,7 @@ export function Computer({ children, disk }: ComputerProps) {
             '--width': Math.hypot(across, down),
             '--tilt': (Math.atan2(down, across) * 180) / Math.PI,
           };
+
           return (
             <span
               key={`${from} ${to}`}

@@ -127,7 +127,11 @@ export function StringLayer(props: StringLayerProps) {
   const strings = connections.flatMap((connection) => {
     const from = pins.get(connection.from);
     const to = pins.get(connection.to);
-    if (!from || !to) return [];
+
+    if (!from || !to) {
+      return [];
+    }
+
     return [
       {
         connection,
@@ -143,7 +147,11 @@ export function StringLayer(props: StringLayerProps) {
   const spots: Point[] = [];
   const numbers = (numbered?.strings ?? []).flatMap((string, i) => {
     const shape = shapes.get(string.cueId);
-    if (!shape) return [];
+
+    if (!shape) {
+      return [];
+    }
+
     const at = stringNumberSpot(
       shape,
       string.fromStart,
@@ -152,7 +160,9 @@ export function StringLayer(props: StringLayerProps) {
       NUMBER_ROOM,
       NUMBER_GAP,
     );
+
     spots.push(at);
+
     return [{ ...string, number: i + 1, at }];
   });
   /* The picked string's label: its own text, or where it leads if it has none. */
@@ -206,6 +216,7 @@ export function StringLayer(props: StringLayerProps) {
         </defs>
         {strings.map(({ connection, shape, animateIn }) => {
           const drawIn = animateIn && connection.reviewed;
+
           return (
             <g
               key={connection.cueId}
@@ -238,6 +249,7 @@ export function StringLayer(props: StringLayerProps) {
         ))}
         {[...pins].map(([id, pin]) => {
           const color = pickFor(id, pinColors);
+
           return (
             <Pin
               key={id}
@@ -326,11 +338,25 @@ function Pin({ at, color, gradientId, revealed, timing }: PinProps) {
   const headRef = useRef<SVGGElement>(null);
   const wasRevealed = useRef(revealed);
 
+  /*
+   * Seen from slightly above and to the left, a pushpin shows its round top, a sliver of its
+   * darker side below it, and a soft shadow down and to the right on the cork.
+   */
+  const { x, y } = at;
+
   useLayoutEffect(() => {
     const before = wasRevealed.current;
-    wasRevealed.current = revealed;
     const head = headRef.current;
-    if (!revealed || before || !timing || typeof head?.animate !== 'function') return;
+    /* Only a card turning over now, with motion on, in a browser that can animate it. */
+    const canAnimate = typeof head?.animate === 'function';
+    const turnsOverNow = revealed && !before;
+
+    wasRevealed.current = revealed;
+
+    if (!turnsOverNow || !timing || !head || !canAnimate) {
+      return;
+    }
+
     const schedule = pinSchedule(timing);
     /* Out, held while the card turns, then pressed back in on a spring. */
     const animation = animate([
@@ -346,14 +372,10 @@ function Pin({ at, color, gradientId, revealed, timing }: PinProps) {
         },
       ],
     ]);
+
     return () => animation.stop();
   }, [revealed, timing]);
 
-  /*
-   * Seen from slightly above and to the left, a pushpin shows its round top, a sliver of its
-   * darker side below it, and a soft shadow down and to the right on the cork.
-   */
-  const { x, y } = at;
   return (
     <g>
       {/* The hole, hidden under the pin head until the pin is pulled out. */}

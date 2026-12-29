@@ -13,6 +13,7 @@ const DURATION = 3000;
 
 /**
  * Creates a Spotify clock around a fake controller.
+ *
  * @returns The clock; `report`, which sends a playback update as Spotify would; `advance`,
  * which moves fake time forward by `sec` seconds; the controller's mocked methods; and the
  * events the clock has emitted.
@@ -22,7 +23,9 @@ function setup() {
   let onUpdate: ((event: { data: SpotifyPlaybackState }) => void) | undefined;
   const controller = {
     addListener: vi.fn((event: string, listener: typeof onUpdate) => {
-      if (event === 'playback_update') onUpdate = listener;
+      if (event === 'playback_update') {
+        onUpdate = listener;
+      }
     }),
     play: vi.fn(),
     resume: vi.fn(),
@@ -32,6 +35,7 @@ function setup() {
   } satisfies SpotifyEmbedController;
   const clock = createSpotifyClock(controller, { seekDetectSec: 2, nowMs: () => fakeMs });
   const events: ClockEvent[] = [];
+
   clock.subscribe((event) => events.push(event));
 
   /** Sends a report: position in seconds, playing or paused. */
@@ -47,12 +51,14 @@ function setup() {
   const advance = (sec: number) => {
     fakeMs += sec * 1000;
   };
+
   return { clock, controller, report, advance, events };
 }
 
 describe('createSpotifyClock', () => {
   it('starts paused at 0, with the length unknown until Spotify reports it', () => {
     const { clock, report } = setup();
+
     expect(clock.now()).toEqual({ time: 0, playing: false, duration: NaN });
     report(0, 'paused');
     expect(clock.now().duration).toBe(DURATION);
@@ -60,6 +66,7 @@ describe('createSpotifyClock', () => {
 
   it('estimates the position between reports, and corrects it on each report', () => {
     const { clock, report, advance } = setup();
+
     report(100, 'playing');
     advance(0.5);
     expect(clock.now().time).toBeCloseTo(100.5);
@@ -70,6 +77,7 @@ describe('createSpotifyClock', () => {
 
   it('holds still while paused or buffering', () => {
     const { clock, report, advance } = setup();
+
     report(50, 'buffering');
     advance(3);
     expect(clock.now()).toMatchObject({ time: 50, playing: false });
@@ -77,6 +85,7 @@ describe('createSpotifyClock', () => {
 
   it('never estimates past the end', () => {
     const { clock, report, advance } = setup();
+
     report(DURATION - 1, 'playing');
     advance(10);
     expect(clock.now().time).toBe(DURATION);
@@ -84,6 +93,7 @@ describe('createSpotifyClock', () => {
 
   it("follows play, pause and jumps made with Spotify's own controls", () => {
     const { report, advance, events } = setup();
+
     report(0, 'paused');
     report(0, 'playing');
     advance(1);
@@ -96,6 +106,7 @@ describe('createSpotifyClock', () => {
 
   it('reports the end of the episode', () => {
     const { report, events } = setup();
+
     report(DURATION - 0.5, 'playing');
     report(DURATION, 'paused');
     expect(events).toEqual(['play', 'ended']);
@@ -103,6 +114,7 @@ describe('createSpotifyClock', () => {
 
   it('plays from the start the first time, then resumes', () => {
     const { clock, controller, report } = setup();
+
     clock.play();
     expect(controller.play).toHaveBeenCalledOnce();
     report(0, 'playing');
@@ -114,6 +126,7 @@ describe('createSpotifyClock', () => {
 
   it('pauses the estimate at once, without waiting for Spotify', () => {
     const { clock, controller, report, advance, events } = setup();
+
     report(10, 'playing');
     advance(0.5);
     clock.pause();
@@ -125,6 +138,7 @@ describe('createSpotifyClock', () => {
 
   it('seeks the player and moves the board at once, clamped to the episode', () => {
     const { clock, controller, report, events } = setup();
+
     report(10, 'playing');
     clock.seek(500);
     expect(controller.seek).toHaveBeenCalledWith(500);
@@ -136,6 +150,7 @@ describe('createSpotifyClock', () => {
 
   it('remembers a jump made before playback starts, and makes it again once playing', () => {
     const { clock, controller, report } = setup();
+
     report(0, 'paused');
     clock.seek(900);
     /* Spotify still says 0 while paused: the board stays where the listener asked. */
@@ -149,6 +164,7 @@ describe('createSpotifyClock', () => {
 
   it("doesn't jump again if Spotify already honoured the early jump", () => {
     const { clock, controller, report } = setup();
+
     clock.seek(900);
     clock.play();
     report(900.2, 'playing');
@@ -157,6 +173,7 @@ describe('createSpotifyClock', () => {
 
   it('removes the player and ignores late reports once destroyed', () => {
     const { clock, controller, report, events } = setup();
+
     clock.destroy();
     report(10, 'playing');
     expect(controller.destroy).toHaveBeenCalledOnce();

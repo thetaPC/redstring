@@ -83,6 +83,7 @@ const INK = '#26221d';
 /**
  * Splits text into lines of at most `maxChars` letters, breaking between words. A word
  * longer than a whole line is broken across lines.
+ *
  * @param text The paragraph.
  * @param maxChars The most letters a line can hold.
  * @returns The lines, without trailing spaces.
@@ -90,33 +91,48 @@ const INK = '#26221d';
 export function wrapText(text: string, maxChars: number): string[] {
   const lines: string[] = [];
   let line = '';
+
   for (let word of text.split(/\s+/).filter(Boolean)) {
     while (word.length > maxChars) {
-      if (line) lines.push(line);
+      if (line) {
+        lines.push(line);
+      }
+
       lines.push(word.slice(0, maxChars));
       word = word.slice(maxChars);
       line = '';
     }
-    if (!line) line = word;
-    else if (line.length + 1 + word.length <= maxChars) line += ` ${word}`;
-    else {
+
+    if (!line) {
+      line = word;
+    } else if (line.length + 1 + word.length <= maxChars) {
+      line += ` ${word}`;
+    } else {
       lines.push(line);
       line = word;
     }
   }
-  if (line) lines.push(line);
+
+  if (line) {
+    lines.push(line);
+  }
+
   return lines;
 }
 
 /**
  * Draws a typed card as an SVG document, in the "Special Elite" typewriter font.
+ *
  * @param card The card's text.
  * @param settings Page size and type settings.
  * @returns The SVG markup.
  * @throws If the text doesn't fit on the page.
  */
 export function typedCardSvg(card: TypedCard, settings: TypedCardSettings): string {
-  if (card.style === 'clipping') return clippingSvg(card, settings);
+  if (card.style === 'clipping') {
+    return clippingSvg(card, settings);
+  }
+
   const { widthPx, heightPx, marginPx, fontSizePx, lineHeight, charWidthEm } = settings;
   const advance = fontSizePx * charWidthEm;
   const step = fontSizePx * lineHeight;
@@ -127,21 +143,27 @@ export function typedCardSvg(card: TypedCard, settings: TypedCardSettings): stri
 
   const parts: string[] = [];
   let y = marginPx + fontSizePx;
+
   if (card.from) {
     /* A small line above the heading saying where the text was found. */
     const size = fontSizePx * 0.6;
+
     parts.push(
       `<text x="${marginPx}" y="${round(marginPx + size)}" font-size="${round(size)}" letter-spacing="1" opacity="0.7">${escapeXml(`From ${card.from}`)}</text>`,
     );
     y += size * 1.8;
   }
+
   const headingLines = wrapText(card.heading, maxChars);
+
   for (const [row, text] of headingLines.entries()) {
     parts.push(typedLine(text, marginPx, y, advance, `${card.id}:h${row}`));
     y += step;
   }
+
   /* A typed underline below the heading, as a row of underscores would look. */
   const underline = Math.max(...headingLines.map((l) => l.length)) * advance;
+
   parts.push(
     `<line x1="${marginPx}" y1="${round(y - step + fontSizePx * 0.25)}" x2="${round(marginPx + underline)}" y2="${round(y - step + fontSizePx * 0.25)}" stroke="${INK}" stroke-width="${round(fontSizePx * 0.06)}" opacity="0.8"/>`,
   );
@@ -152,8 +174,10 @@ export function typedCardSvg(card: TypedCard, settings: TypedCardSettings): stri
       parts.push(typedLine(text, marginPx, y, advance, `${card.id}:${p}:${row}`));
       y += step;
     }
+
     y += step * 0.5;
   });
+
   if (y - step * 1.5 > bottom) {
     throw new Error(`${card.id}: the text doesn't fit on the card; shorten it`);
   }
@@ -171,6 +195,7 @@ export function typedCardSvg(card: TypedCard, settings: TypedCardSettings): stri
 
 /**
  * Draws a newspaper clipping: a dateline, a bold headline, a rule, and the story.
+ *
  * @throws If the text doesn't fit.
  */
 function clippingSvg(card: TypedCard, settings: TypedCardSettings): string {
@@ -178,10 +203,16 @@ function clippingSvg(card: TypedCard, settings: TypedCardSettings): string {
   const inner = widthPx - 2 * marginPx;
   const ink = '#2a2724';
   const parts: string[] = [];
+  const headSize = fontSizePx * CLIPPING.headline;
+  const bodySize = fontSizePx * CLIPPING.body;
+  const step = bodySize * lineHeight;
+  const maxChars = Math.floor(inner / (bodySize * CLIPPING.bodyCharEm));
+  const footerSize = fontSizePx * 0.55;
   let y = marginPx;
 
   if (card.dateline) {
     const size = fontSizePx * CLIPPING.dateline;
+
     y += size;
     parts.push(
       `<text x="${marginPx}" y="${round(y)}" font-size="${round(size)}" letter-spacing="2" opacity="0.75">${escapeXml(card.dateline.toUpperCase())}</text>`,
@@ -189,7 +220,6 @@ function clippingSvg(card: TypedCard, settings: TypedCardSettings): string {
     y += size * 0.9;
   }
 
-  const headSize = fontSizePx * CLIPPING.headline;
   for (const line of wrapText(
     card.heading,
     Math.floor(inner / (headSize * CLIPPING.headlineCharEm)),
@@ -199,15 +229,13 @@ function clippingSvg(card: TypedCard, settings: TypedCardSettings): string {
       `<text x="${marginPx}" y="${round(y)}" font-size="${round(headSize)}" font-weight="700">${escapeXml(line)}</text>`,
     );
   }
+
   y += headSize * 0.45;
   parts.push(
     `<rect x="${marginPx}" y="${round(y)}" width="${inner}" height="2" fill="${ink}" opacity="0.7"/>`,
   );
   y += fontSizePx * 0.4;
 
-  const bodySize = fontSizePx * CLIPPING.body;
-  const step = bodySize * lineHeight;
-  const maxChars = Math.floor(inner / (bodySize * CLIPPING.bodyCharEm));
   for (const paragraph of card.body) {
     for (const line of wrapText(paragraph, maxChars)) {
       y += step;
@@ -215,13 +243,14 @@ function clippingSvg(card: TypedCard, settings: TypedCardSettings): string {
         `<text x="${marginPx}" y="${round(y)}" font-size="${round(bodySize)}">${escapeXml(line)}</text>`,
       );
     }
+
     y += step * 0.35;
   }
 
-  const footerSize = fontSizePx * 0.55;
   if (y > heightPx - marginPx - footerSize * 2) {
     throw new Error(`${card.id}: the text doesn't fit on the card; shorten it`);
   }
+
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${widthPx}" height="${heightPx}" viewBox="0 0 ${widthPx} ${heightPx}">`,
     '<filter id="grain" x="0" y="0" width="100%" height="100%">',
@@ -246,6 +275,7 @@ function paperSvg(width: number, height: number): string {
   const fold = (at: number) =>
     `<rect x="0" y="${round(at - 3)}" width="${width}" height="3" fill="#000" opacity="0.045"/>` +
     `<rect x="0" y="${round(at)}" width="${width}" height="4" fill="#fff" opacity="0.5"/>`;
+
   return [
     '<filter id="grain" x="0" y="0" width="100%" height="100%">',
     '<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3"/>',
@@ -261,28 +291,36 @@ function paperSvg(width: number, height: number): string {
 /**
  * One typed line: each letter on the typewriter's fixed pitch, a little off the line and
  * unevenly inked.
+ *
  * @param key Identifies the line, so the same line always gets the same wobble.
  */
 function typedLine(text: string, x: number, y: number, advance: number, key: string): string {
   const letters = [...text].flatMap((char, i) => {
-    if (char === ' ') return [];
+    if (char === ' ') {
+      return [];
+    }
+
     const h = hash(`${key}:${i}`);
     const dy = ((h & 0xff) / 255 - 0.5) * advance * 0.08;
     const ink = 0.72 + (((h >>> 8) & 0xff) / 255) * 0.28;
+
     return [
       `<tspan x="${round(x + i * advance)}" y="${round(y + dy)}" fill-opacity="${round(ink)}">${escapeXml(char)}</tspan>`,
     ];
   });
+
   return `<text>${letters.join('')}</text>`;
 }
 
 /** FNV-1a hash of a string, as an unsigned 32-bit number. */
 function hash(text: string): number {
   let h = 0x811c9dc5;
+
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i);
     h = Math.imul(h, 0x01000193);
   }
+
   return h >>> 0;
 }
 
