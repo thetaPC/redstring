@@ -1,0 +1,53 @@
+# Issue form for reporting a problem with the site itself: the player, the timing, the
+# layout, the keyboard or a screen reader. ("Problem with evidence" covers one item on a board.)
+# "Report a problem" on the home page and in an episode's Settings links here with the page
+# already filled in, and on an episode the version and time too: a query parameter named after a
+# field's `id` fills that field, so keep these ids in step with app/src/data/issueLink.ts.
+name: Problem with the site
+description: Something doesn't work or looks wrong (the player, the timing, the layout, the keyboard or a screen reader).
+labels: ['site']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping fix the site! Please don't paste transcripts, audio or video here.
+        If the problem is with one item on a board, "Report a problem" on that item is quicker.
+  - type: dropdown
+    id: problem
+    attributes:
+      label: What's wrong?
+      options:
+        - The player won't load or play
+        - Cards turn over at the wrong time
+        - The board or page looks broken
+        - Trouble using a keyboard or screen reader
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What happened, and what you expected. Steps to make it happen again help a lot.
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The page's address, from your browser's address bar (filled in for you when you report from the site).
+  - type: input
+    id: version
+    attributes:
+      label: Playing on
+      description: Spotify or YouTube, if it's about an episode (filled in for you).
+  - type: input
+    id: time
+    attributes:
+      label: Where in the episode
+      description: The time (m:ss or h:mm:ss) when you noticed it, if it's about an episode.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      description: For example "Firefox on a Windows laptop" or "Safari on an iPhone".

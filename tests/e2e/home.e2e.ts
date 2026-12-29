@@ -86,7 +86,9 @@ test.describe('Home page', () => {
       await tab();
       await expect(brightnessKnob(page)).toBeFocused();
       await tab();
-      await expect(page.getByRole('contentinfo').getByRole('link')).toBeFocused();
+      await expect(
+        page.getByRole('contentinfo').getByRole('link', { name: 'Red Web podcast' }),
+      ).toBeFocused();
       /* Back in, it returns to the episode last focused. */
       await tab('back');
       await tab('back');

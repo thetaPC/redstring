@@ -182,6 +182,8 @@ export interface RedstringConfig {
     newIssueUrl: string;
     /** File name of the issue form (in `.github/ISSUE_TEMPLATE/`) for reporting a problem with an evidence item. */
     evidenceIssueTemplate: string;
+    /** File name of the issue form (in `.github/ISSUE_TEMPLATE/`) for reporting a problem with the site itself. */
+    siteIssueTemplate: string;
   };
   /** Timing for the player and the editor. */
   player: {

@@ -174,6 +174,18 @@ describe('episode list', () => {
     expect(screen.getByRole('textbox', { name: 'Find a case' })).toBeInTheDocument();
   });
 
+  it('links to a site problem report with only the page filled in', () => {
+    renderAt('/');
+    const link = screen.getByRole('link', { name: 'Report a problem' });
+    const url = new URL(link.getAttribute('href')!);
+
+    expect(url.searchParams.get('template')).toBe('site-problem.yml');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      template: 'site-problem.yml',
+      page: window.location.href,
+    });
+  });
+
   it('says so when nothing matches, and Esc clears the search', async () => {
     const user = userEvent.setup();
 
@@ -204,6 +216,20 @@ describe('episode page', () => {
     await userEvent.setup().click(box);
     expect(page).toHaveAttribute('data-key-hints', 'on');
     window.localStorage.clear();
+  });
+
+  it('links from Settings to a site problem report about the episode', () => {
+    renderAt(`/episodes/${sample.episode.slug}`);
+    /* The panel is a popover, so it's in the page but hidden until opened. */
+    const link = screen.getByRole('link', { name: 'Report a problem', hidden: true });
+    const url = new URL(link.getAttribute('href')!);
+
+    expect(url.searchParams.get('template')).toBe('site-problem.yml');
+    expect(url.searchParams.get('page')).toBe(window.location.href);
+    expect(url.searchParams.get('title')).toBe(`${sample.episode.title}: `);
+    expect(url.searchParams.get('time')).toBe('0:00');
+    /* The sample episode has no official player, so there's no version to name. */
+    expect(url.searchParams.has('version')).toBe(false);
   });
 
   it('shows the whole board from Settings, off at first', async () => {
@@ -312,6 +338,13 @@ describe('choosing the version', () => {
     const [target] = vi.mocked(youTubePlayer!.seekTo).mock.calls[0]!;
 
     expect(target).toBeCloseTo(1199.8, 1);
+  });
+
+  it('names the version playing in the Settings problem report', async () => {
+    await openOnSpotify();
+    const link = screen.getByRole('link', { name: 'Report a problem', hidden: true });
+
+    expect(new URL(link.getAttribute('href')!).searchParams.get('version')).toBe('Spotify');
   });
 
   it('remembers the choice for the next visit', async () => {

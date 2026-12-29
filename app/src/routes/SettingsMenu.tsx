@@ -7,8 +7,9 @@
  *   episode. For this visit only, so nobody comes back to an episode already spoiled.
  * - Every episode: "Show keyboard hints", saved in the browser so it lasts between visits
  *   (off at first).
- * - Help: "Take the tour again", which also brings back the one-time tips. A button, not a
- *   setting, in a group of its own so it doesn't read as one.
+ * - Help: "Take the tour again", which also brings back the one-time tips, and "Report a
+ *   problem", a new GitHub issue about the site with the episode, version and time filled
+ *   in. Not settings, so they're in a group of their own.
  */
 import { useId, useRef } from 'react';
 import { showHintsAgain } from '../guide/hints.ts';
@@ -22,10 +23,12 @@ export interface SettingsMenuProps {
   showWholeBoard: boolean;
   /** Called when the viewer turns "Show whole board" on or off. */
   onShowWholeBoard: (on: boolean) => void;
+  /** Link to a new GitHub issue about the site, with the episode's details filled in. */
+  reportUrl: string;
 }
 
 /** The header's settings button and panel. */
-export function SettingsMenu({ showWholeBoard, onShowWholeBoard }: SettingsMenuProps) {
+export function SettingsMenu({ showWholeBoard, onShowWholeBoard, reportUrl }: SettingsMenuProps) {
   const [settings, update] = useSettings();
   const panelId = useId();
   const helpId = useId();
@@ -86,6 +89,9 @@ export function SettingsMenu({ showWholeBoard, onShowWholeBoard }: SettingsMenuP
           >
             Take the tour again
           </button>
+          <a className={styles.settingsAction} href={reportUrl} target="_blank" rel="noreferrer">
+            Report a problem
+          </a>
         </div>
       </div>
     </>

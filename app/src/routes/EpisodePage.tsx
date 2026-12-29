@@ -34,6 +34,7 @@ import { episodes, type EpisodeBundle } from '../data/episodes.ts';
 import type { Source } from '../data/types.generated.ts';
 import { formatClock } from '../data/formatClock.ts';
 import { formatDate } from '../data/formatDate.ts';
+import { siteIssueUrl } from '../data/issueLink.ts';
 import type { PlaybackClock } from '../player/clock.ts';
 import { boardStateAt, createTimeline } from '../player/cueEngine.ts';
 import { createMockClock } from '../player/mockClock.ts';
@@ -212,6 +213,15 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
 
   /** The main version's name: the cue times were taken from it. */
   const mainName = episode.sources[0] ? SOURCE_NAME[episode.sources[0].kind] : '';
+  /** "Report a problem" in Settings: the episode, the version playing and where it's at. */
+  const reportUrl = siteIssueUrl(config.repo, {
+    pageUrl: window.location.href,
+    episode: {
+      title: episode.title,
+      versionName: source ? SOURCE_NAME[source.kind] : undefined,
+      timeSec: state.t,
+    },
+  });
 
   /*
    * The first time cards turn face down again while following the episode (the viewer went
@@ -266,7 +276,11 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
         <span className={styles.meta}>
           {formatDate(episode.publishedAt, config.display.dateLocale)}
         </span>
-        <SettingsMenu showWholeBoard={explore} onShowWholeBoard={showWholeBoard} />
+        <SettingsMenu
+          showWholeBoard={explore}
+          onShowWholeBoard={showWholeBoard}
+          reportUrl={reportUrl}
+        />
       </header>
 
       <main className={styles.boardArea}>
