@@ -36,36 +36,48 @@ let cached: SchemaValidators | undefined;
  * `discriminator` keyword). Cached after the first call.
  */
 export function loadSchemaValidators(): SchemaValidators {
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
+
   const ajv = new Ajv2020({ allErrors: true, discriminator: true, strict: true });
+
   addFormats(ajv);
   const load = (name: SchemaName) =>
     ajv.compile(JSON.parse(readFileSync(path.join(SCHEMA_DIR, `${name}.schema.json`), 'utf8')));
+
   cached = { episode: load('episode'), evidence: load('evidence'), cues: load('cues') };
+
   return cached;
 }
 
 /**
  * Turns Ajv errors into one readable line each, e.g.
  * `/0: "credit" is required when "src" is set`.
+ *
  * @param errors The `errors` property of a validator after a failed call.
  * @returns One message per error, each starting with the JSON path it applies to.
  */
 export function formatAjvErrors(errors: ErrorObject[] | null | undefined): string[] {
   return (errors ?? []).map((e) => {
     const where = e.instancePath || '(root)';
+
     if (e.keyword === 'additionalProperties') {
       return `${where}: unknown property "${String(e.params.additionalProperty)}"`;
     }
+
     if (e.keyword === 'dependentRequired') {
       return `${where}: "${String(e.params.missingProperty)}" is required when "${String(e.params.property)}" is set`;
     }
+
     if (e.keyword === 'discriminator') {
       return `${where}: unknown ${String(e.params.tag)} "${String(e.params.tagValue)}"`;
     }
+
     if (e.keyword === 'enum') {
       return `${where}: ${e.message} (${(e.params.allowedValues as unknown[]).join(', ')})`;
     }
+
     return `${where}: ${e.message ?? e.keyword}`;
   });
 }

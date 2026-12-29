@@ -36,6 +36,7 @@ const at = (t: number) => boardStateAt(timeline, t);
 
 describe('firedCount', () => {
   const times = [1, 2, 2, 5];
+
   it.each([
     [0, 0],
     [1, 1],
@@ -89,6 +90,7 @@ describe('boardStateAt', () => {
     it('gives the same answer however you got there', () => {
       const forward = [0, 10, 20, 30, 40].map(at);
       const backward = [40, 30, 20, 10, 0].map(at).reverse();
+
       expect(backward).toEqual(forward);
     });
 
@@ -103,6 +105,7 @@ describe('boardStateAt', () => {
   describe('free-explore mode (t = Infinity)', () => {
     it('applies every cue', () => {
       const state = at(Infinity);
+
       expect(state.pinned).toEqual(['a', 'b']);
       expect(state.connections).toHaveLength(1);
       expect(state.lastFocus?.id).toBe('c6');
@@ -117,6 +120,7 @@ describe('boardStateAt', () => {
   describe('ordering', () => {
     it('sorts unsorted cues by time', () => {
       const shuffled = createTimeline([cues[2]!, cues[0]!, cues[1]!]);
+
       expect(shuffled.times).toEqual([10, 20, 30]);
       expect(boardStateAt(shuffled, 30).connections).toHaveLength(1);
     });
@@ -128,6 +132,7 @@ describe('boardStateAt', () => {
         { id: 'k1', t: 5, action: 'connect', from: 'a', to: 'b', reviewed: true },
       ]);
       const state = boardStateAt(sameTime, 5);
+
       expect(state.pinned).toEqual(['a', 'b']);
       expect(state.connections).toHaveLength(1);
     });
@@ -138,6 +143,7 @@ describe('boardStateAt', () => {
         { id: 'p1', t: 2, action: 'pin', evidence: 'a', reviewed: true },
         { id: 'p2', t: 3, action: 'pin', evidence: 'b', reviewed: true },
       ]);
+
       expect(boardStateAt(early, 10).connections).toEqual([]);
     });
 
@@ -145,6 +151,7 @@ describe('boardStateAt', () => {
       const unpinned = createTimeline([
         { id: 'f1', t: 1, action: 'focus', evidence: 'a', reviewed: true },
       ]);
+
       expect(boardStateAt(unpinned, 2).lastFocus).toBeNull();
     });
   });
@@ -158,12 +165,14 @@ describe('boardStateAt', () => {
 
     it('are included by default and keep their reviewed flag', () => {
       const state = boardStateAt(createTimeline(drafted), 10);
+
       expect(state.pinned).toEqual(['a', 'b']);
       expect(state.connections[0]?.reviewed).toBe(true);
     });
 
     it('can be hidden, which also hides strings to hidden items', () => {
       const state = boardStateAt(createTimeline(drafted, { includeUnreviewed: false }), 10);
+
       expect(state.pinned).toEqual(['a']);
       expect(state.connections).toEqual([]);
     });
@@ -183,18 +192,21 @@ describe('diffBoardStates', () => {
 
   it('reports newly pinned items when playing forward', () => {
     const changes = diffBoardStates(at(19), at(25));
+
     expect(changes.pinned).toEqual(['b']);
     expect(changes.unpinned).toEqual([]);
   });
 
   it('reports new strings and focus changes', () => {
     const changes = diffBoardStates(at(29), at(40));
+
     expect(changes.connected.map((c) => c.cueId)).toEqual(['c5']);
     expect(changes.focusChanged).toBe(true);
   });
 
   it('reports removals when seeking backwards', () => {
     const changes = diffBoardStates(at(45), at(15));
+
     expect(changes.unpinned).toEqual(['b']);
     expect(changes.disconnected.map((c) => c.cueId)).toEqual(['c5']);
     expect(changes.focusChanged).toBe(true);
@@ -202,6 +214,7 @@ describe('diffBoardStates', () => {
 
   it('reports nothing when nothing changed', () => {
     const changes = diffBoardStates(at(31), at(32));
+
     expect(changes).toEqual({
       pinned: [],
       unpinned: [],
@@ -223,6 +236,7 @@ describe('the sample episode', () => {
     const end: BoardState = boardStateAt(sample, Infinity);
     const pins = sampleCues.filter((c) => c.action === 'pin').length;
     const strings = sampleCues.filter((c) => c.action === 'connect').length;
+
     expect(end.pinned).toHaveLength(pins);
     expect(end.connections).toHaveLength(strings);
   });
@@ -231,6 +245,7 @@ describe('the sample episode', () => {
     for (let t = 0; t <= 1800; t++) {
       const fresh = boardStateAt(sample, t);
       const pinsSoFar = sampleCues.filter((c) => c.action === 'pin' && c.t <= t).length;
+
       expect(fresh.pinned).toHaveLength(pinsSoFar);
     }
   });

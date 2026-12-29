@@ -23,6 +23,7 @@ describe('CueTicks', () => {
   it('is one Tab stop, moved through with the arrow keys, Home and End', async () => {
     render(<CueTicks ticks={ticks} durationSec={200} disabled={false} onSeek={vi.fn()} />);
     const user = userEvent.setup();
+
     await user.tab();
     expect(screen.getByRole('button', { name: '0:10, First' })).toHaveFocus();
     await user.keyboard('{ArrowRight}');
@@ -38,8 +39,10 @@ describe('CueTicks', () => {
 
   it('jumps to a tick with Enter or a click', async () => {
     const onSeek = vi.fn();
+
     render(<CueTicks ticks={ticks} durationSec={200} disabled={false} onSeek={onSeek} />);
     const user = userEvent.setup();
+
     await user.tab();
     await user.keyboard('{ArrowRight}{Enter}');
     expect(onSeek).toHaveBeenLastCalledWith(75);

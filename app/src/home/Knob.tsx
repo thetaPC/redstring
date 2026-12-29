@@ -33,7 +33,10 @@ export function Knob({ label, step, onTurn, children, className }: KnobProps) {
   /** Turns the knob to `next`, kept between 0 and `home.knobSteps`, if that's a different step. */
   const turnTo = (next: number) => {
     const clamped = Math.min(knobSteps, Math.max(0, next));
-    if (clamped !== step) onTurn(clamped);
+
+    if (clamped !== step) {
+      onTurn(clamped);
+    }
   };
 
   /** Which way a click turns it: up (1) or down (-1). It turns round at either end. */
@@ -43,17 +46,22 @@ export function Knob({ label, step, onTurn, children, className }: KnobProps) {
   const turnOnce = () => {
     const next = step + direction;
     const way = next < 0 || next > knobSteps ? (-direction as 1 | -1) : direction;
+
     setDirection(way);
     turnTo(step + way);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === ' ' || event.key === 'Enter') {
+    const pressesKnob = event.key === ' ' || event.key === 'Enter';
+
+    if (pressesKnob) {
       /* Space would otherwise scroll the page. */
       event.preventDefault();
       turnOnce();
+
       return;
     }
+
     const next = {
       ArrowUp: step + 1,
       ArrowRight: step + 1,
@@ -62,12 +70,17 @@ export function Knob({ label, step, onTurn, children, className }: KnobProps) {
       Home: 0,
       End: knobSteps,
     }[event.key];
-    if (next === undefined) return;
+
+    if (next === undefined) {
+      return;
+    }
+
     event.preventDefault();
     turnTo(next);
   };
 
   const turn = (step / knobSteps - 0.5) * knobTurnDegrees;
+
   return (
     <span
       role="slider"

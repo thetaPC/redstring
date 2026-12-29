@@ -95,19 +95,29 @@ let cache: { raw: string | null; settings: Settings } = { raw: null, settings: D
  */
 export function readSettings(): Settings {
   let raw: string | null = null;
+  let saved: Partial<Settings> = {};
+
   try {
     raw = window.localStorage.getItem(SETTINGS_KEY);
   } catch {
     /* Storage can be blocked (private browsing, strict privacy settings): use the defaults. */
   }
-  if (raw === cache.raw) return cache.settings;
-  let saved: Partial<Settings> = {};
+
+  if (raw === cache.raw) {
+    return cache.settings;
+  }
+
   try {
     const parsed: unknown = raw ? JSON.parse(raw) : {};
-    if (parsed && typeof parsed === 'object') saved = parsed as Partial<Settings>;
+    const isObject = typeof parsed === 'object' && parsed !== null;
+
+    if (isObject) {
+      saved = parsed as Partial<Settings>;
+    }
   } catch {
     /* Not JSON: ignore it. */
   }
+
   const settings: Settings = {
     showKeyHints:
       typeof saved.showKeyHints === 'boolean' ? saved.showKeyHints : DEFAULT_SETTINGS.showKeyHints,
@@ -119,7 +129,9 @@ export function readSettings(): Settings {
     toursSeen: namesSeen(saved.toursSeen, TOUR_NAMES),
     hintsSeen: namesSeen(saved.hintsSeen, HINT_NAMES),
   };
+
   cache = { raw, settings };
+
   return settings;
 }
 
@@ -149,26 +161,35 @@ function namesSeen<Name extends string>(saved: unknown, names: readonly Name[]):
 
 /**
  * Changes some settings and saves them.
+ *
  * @param change The settings to change; the rest stay as they are.
  */
 export function updateSettings(change: Partial<Settings>): void {
   const next = { ...readSettings(), ...change };
+
   try {
     window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
   } catch {
     /* Can't save: the change still applies until the page is reloaded. */
     cache = { raw: cache.raw, settings: next };
   }
-  for (const listener of listeners) listener();
+
+  for (const listener of listeners) {
+    listener();
+  }
 }
 
 /** Subscribes to changes made in this tab and in other tabs. */
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   const onStorage = (event: StorageEvent) => {
-    if (event.key === SETTINGS_KEY) listener();
+    if (event.key === SETTINGS_KEY) {
+      listener();
+    }
   };
+
   window.addEventListener('storage', onStorage);
+
   return () => {
     listeners.delete(listener);
     window.removeEventListener('storage', onStorage);
@@ -182,5 +203,6 @@ function subscribe(listener: () => void): () => void {
 export function useSettings(): [Settings, (change: Partial<Settings>) => void] {
   const settings = useSyncExternalStore(subscribe, readSettings, () => DEFAULT_SETTINGS);
   const update = useCallback((change: Partial<Settings>) => updateSettings(change), []);
+
   return [settings, update];
 }

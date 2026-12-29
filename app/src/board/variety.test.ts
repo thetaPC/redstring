@@ -13,6 +13,7 @@ describe('pickFor', () => {
     const picks = new Set(
       Array.from({ length: 50 }, (_, i) => pickFor(`item-${i}`, [1, 2, 3, 4, 5])),
     );
+
     expect(picks.size).toBe(5);
   });
 });

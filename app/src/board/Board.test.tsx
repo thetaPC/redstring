@@ -89,6 +89,7 @@ const cards = () => screen.queryAllByRole('button').filter((b) => b.id.startsWit
 /** Opens an item's lightbox the way a viewer does: pick its card, then click it again. */
 async function openCard(user: ReturnType<typeof userEvent.setup>, name: string) {
   const card = screen.getByRole('button', { name });
+
   await user.click(card);
   await user.click(card);
 }
@@ -99,6 +100,7 @@ const slot = (name: string) => screen.getByRole('button', { name }).closest('[cl
 describe('Board', () => {
   it('starts with every card face down, giving nothing away (spoiler-safe)', () => {
     const { container } = renderAt(0);
+
     expect(cards()).toEqual([]);
     expect(screen.getAllByTestId('hidden-card')).toHaveLength(2);
     expect(container).not.toHaveTextContent(/tent|Cut from inside/i);
@@ -110,6 +112,7 @@ describe('Board', () => {
     for (const card of screen.getAllByTestId('hidden-card')) {
       expect(card).toHaveAttribute('aria-hidden', 'true');
     }
+
     await userEvent.setup().tab();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fit board' }));
   });
@@ -123,6 +126,7 @@ describe('Board', () => {
   it('turns the same card over in place when its item is pinned', async () => {
     const { rerender } = renderAt(15);
     const faceDown = screen.getByTestId('hidden-card');
+
     expect(within(faceDown).getByText('?')).toBeInTheDocument();
     rerender(
       <Board
@@ -146,6 +150,7 @@ describe('Board', () => {
     renderAt(Infinity);
     expect(cards().map((c) => c.id)).toEqual(['card-tent', 'card-theory']);
     const user = userEvent.setup();
+
     await user.tab();
     expect(document.activeElement?.id).toBe('card-tent');
     await user.tab();
@@ -155,6 +160,7 @@ describe('Board', () => {
   it('picks a card reached with Tab, and only that one', async () => {
     renderAt(Infinity);
     const user = userEvent.setup();
+
     await user.click(screen.getByRole('button', { name: 'The tent' }));
     await user.tab();
     expect(document.activeElement?.id).toBe('card-theory');
@@ -184,9 +190,11 @@ describe('Board', () => {
   it('opens a lightbox with the credit, license and a source link', async () => {
     renderAt(Infinity);
     const user = userEvent.setup();
+
     await openCard(user, 'The tent');
 
     const dialog = screen.getByRole('dialog', { name: 'The tent' });
+
     expect(within(dialog).getByText(/Wikimedia Commons · Public domain/)).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: 'Source' })).toHaveAttribute(
       'href',
@@ -207,16 +215,20 @@ describe('Board', () => {
         cancelable: true,
         ...init,
       });
+
       /* happy-dom ignores modifier keys in a WheelEvent's options, so set it directly. */
       Object.defineProperty(event, 'ctrlKey', { value: init.ctrlKey ?? false });
       target.dispatchEvent(event);
+
       return event.defaultPrevented;
     };
+
     /* Before: scrolling over the board zooms it. */
     expect(wheel(container.firstElementChild!, {})).toBe(true);
 
     await openCard(userEvent.setup(), 'The tent');
     const dialog = screen.getByRole('dialog');
+
     /* Scrolling is left to the lightbox, and a trackpad pinch doesn't zoom the page either. */
     expect(wheel(dialog, {})).toBe(false);
     expect(wheel(dialog, { ctrlKey: true })).toBe(true);
@@ -225,12 +237,14 @@ describe('Board', () => {
   it('links to a GitHub issue about the item, with the time when following playback', async () => {
     renderAt(22);
     const user = userEvent.setup();
+
     await openCard(user, 'The tent');
 
     const report = within(screen.getByRole('dialog')).getByRole('link', {
       name: 'Report a problem',
     });
     const url = new URL(report.getAttribute('href')!);
+
     expect(`${url.origin}${url.pathname}`).toBe(config.repo.newIssueUrl);
     expect(url.searchParams.get('template')).toBe(config.repo.evidenceIssueTemplate);
     expect(url.searchParams.get('evidence')).toBe('tent');
@@ -257,11 +271,13 @@ describe('Board', () => {
 
   it('draws strings once both ends are pinned, and marks unverified ones', () => {
     const { container, unmount } = renderAt(25);
+
     expect(container.querySelectorAll(STRINGS)).toHaveLength(0);
     unmount();
 
     const later = renderAt(30);
     const paths = later.container.querySelectorAll(STRINGS);
+
     expect(paths).toHaveLength(1);
     expect(paths[0]!.getAttribute('class')).toMatch(/unverified/);
   });
@@ -312,6 +328,7 @@ describe('Board', () => {
     /* At 10 s only the note is up. It sits after the photo on the board but comes up first. */
     const { container, unmount } = renderAt(10);
     const flags = () => [...container.querySelectorAll('[class*="flagNumber"]')];
+
     expect(flags().map((flag) => flag.textContent)).toEqual(['1']);
     unmount();
 
@@ -330,6 +347,7 @@ describe('Board', () => {
       user.click(container.querySelector('[class*="surfaceContent"]')!);
     const user = userEvent.setup();
     const { container, unmount } = renderAt(Infinity);
+
     await user.click(screen.getByRole('button', { name: 'Cut from inside?' }));
     await clickCork(container);
     await user.tab();
@@ -340,6 +358,7 @@ describe('Board', () => {
 
     /* At 10 s the tent, first on the board, is still face down. */
     const early = renderAt(10);
+
     await clickCork(early.container);
     await user.tab();
     expect(screen.getByRole('button', { name: 'Cut from inside?' })).toHaveFocus();
@@ -349,6 +368,7 @@ describe('Board', () => {
     const { container } = renderAt(Infinity);
     const user = userEvent.setup();
     const card = screen.getByRole('button', { name: 'The tent' });
+
     await user.click(card);
     expect(card).toHaveFocus();
     expect(slot('The tent').getAttribute('class')).toMatch(/selectedCard/);
@@ -362,6 +382,7 @@ describe('Board', () => {
     const withCaption = evidence.map((item) =>
       item.id === 'tent' ? { ...item, caption: 'Found by the search party.' } : item,
     );
+
     render(
       <Board
         episode={episode}
@@ -374,9 +395,11 @@ describe('Board', () => {
       />,
     );
     const user = userEvent.setup();
+
     await openCard(user, 'The tent');
     const dialog = within(screen.getByRole('dialog'));
     const tab = (name: string) => dialog.getByRole('tab', { name });
+
     expect(dialog.getAllByRole('tab').map((t) => t.textContent)).toEqual([
       'About',
       'Episode',
@@ -416,12 +439,14 @@ describe('Board', () => {
   it("shows the open item's strings in the lightbox, numbered; a number picks one, F follows it", async () => {
     const { container } = renderAt(Infinity);
     const user = userEvent.setup();
+
     await openCard(user, 'The tent');
     /** Queries inside the lightbox only: the board's string numbers are still behind it. */
     const inDialog = () => within(screen.getByRole('dialog'));
 
     /* Closed tags say where the string leads, with its number, but not its label. */
     const tag = inDialog().getByRole('button', { name: 'String 1, to Cut from inside?' });
+
     expect(tag).toHaveAttribute('aria-keyshortcuts', '1');
     expect(within(tag).getByText('1')).toBeInTheDocument();
     expect(within(tag).queryByText('inside')).toBeNull();
@@ -431,6 +456,7 @@ describe('Board', () => {
     const picked = screen.getByRole('button', {
       name: 'Follow string 1 to Cut from inside?: inside',
     });
+
     expect(picked).toHaveAttribute('aria-keyshortcuts', '1 F');
     expect(within(picked).getByText('inside')).toBeInTheDocument();
 
@@ -444,6 +470,7 @@ describe('Board', () => {
 
   it('says in the lightbox when the item comes up, and jumps there', async () => {
     const onJump = vi.fn();
+
     render(
       <Board
         episode={episode}
@@ -456,6 +483,7 @@ describe('Board', () => {
       />,
     );
     const user = userEvent.setup();
+
     await openCard(user, 'The tent');
     expect(screen.getByText(/Comes up at/)).toHaveTextContent('Evidence 2 · Comes up at 0:20');
     await user.click(screen.getByRole('button', { name: 'Jump to 0:20' }));
@@ -466,8 +494,10 @@ describe('Board', () => {
   it('shows a note in the lightbox as the note itself, with its title once', async () => {
     renderAt(Infinity);
     const user = userEvent.setup();
+
     await openCard(user, 'Cut from inside?');
     const dialog = screen.getByRole('dialog', { name: 'Cut from inside?' });
+
     expect(within(dialog).getAllByText('Cut from inside?')).toHaveLength(2);
     /* One is the note's own handwriting; the heading is kept for screen readers only. */
     expect(within(dialog).getByRole('heading').className).toMatch(/visuallyHidden/);
@@ -476,12 +506,15 @@ describe('Board', () => {
   it('keeps Tab inside the lightbox, wrapping from the last control to the first', async () => {
     renderAt(Infinity);
     const user = userEvent.setup();
+
     await openCard(user, 'The tent');
     const dialog = screen.getByRole('dialog');
     const close = within(dialog).getByRole('button', { name: 'Close' });
+
     expect(close).toHaveFocus();
     await user.tab({ shift: true });
     const last = document.activeElement;
+
     expect(dialog).toContainElement(last as HTMLElement);
     expect(last).not.toBe(close);
     await user.tab();
@@ -491,6 +524,7 @@ describe('Board', () => {
   it('forgets the picked lightbox string when the lightbox closes', async () => {
     renderAt(Infinity);
     const user = userEvent.setup();
+
     await openCard(user, 'The tent');
     await user.keyboard('1');
     await user.click(screen.getByRole('button', { name: 'Close' }));
@@ -498,27 +532,32 @@ describe('Board', () => {
     const tag = within(screen.getByRole('dialog')).getByRole('button', {
       name: 'String 1, to Cut from inside?',
     });
+
     expect(tag).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('drops the picked lightbox string with Esc, and only then closes', async () => {
     renderAt(Infinity);
     const user = userEvent.setup();
+
     await openCard(user, 'The tent');
     await user.keyboard('1');
     await user.keyboard('{Escape}');
     const tag = within(screen.getByRole('dialog')).getByRole('button', {
       name: 'String 1, to Cut from inside?',
     });
+
     expect(tag).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('follows a lightbox string with a second click on its tag', async () => {
     renderAt(Infinity);
     const user = userEvent.setup();
+
     await openCard(user, 'The tent');
     /** Queries inside the lightbox only: the board's string numbers are still behind it. */
     const inDialog = () => within(screen.getByRole('dialog'));
+
     await user.click(inDialog().getByRole('button', { name: 'String 1, to Cut from inside?' }));
     await user.click(
       screen.getByRole('button', { name: 'Follow string 1 to Cut from inside?: inside' }),
@@ -529,6 +568,7 @@ describe('Board', () => {
   it('picks a card: its strings numbered, a glow on what they lead to, and an Open tag', async () => {
     const { container } = renderAt(Infinity);
     const user = userEvent.setup();
+
     await user.click(screen.getByRole('button', { name: 'The tent' }));
 
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -537,11 +577,13 @@ describe('Board', () => {
     expect(container.querySelector(STRINGS)!.getAttribute('class')).toMatch(/selected/);
     /* Each string gets a number; labels stay hidden until a string is picked. */
     const number = screen.getByRole('button', { name: 'String 1, to Cut from inside?' });
+
     expect(number).toHaveAttribute('aria-keyshortcuts', '1');
     expect(screen.queryByText('inside')).toBeNull();
 
     /* The O key cap on its corner opens the lightbox. */
     const open = screen.getByRole('button', { name: 'Open The tent' });
+
     expect(open).toHaveAttribute('aria-keyshortcuts', 'O');
     await user.click(open);
     expect(screen.getByRole('dialog', { name: 'The tent' })).toBeInTheDocument();
@@ -550,6 +592,7 @@ describe('Board', () => {
   it("picks a card's string by its number, shows its label, and F follows it", async () => {
     renderAt(Infinity);
     const user = userEvent.setup();
+
     await user.click(screen.getByRole('button', { name: 'The tent' }));
 
     await user.keyboard('1');
@@ -558,6 +601,7 @@ describe('Board', () => {
       'true',
     );
     const label = screen.getByRole('button', { name: 'Follow to Cut from inside?: inside' });
+
     expect(label).toHaveAttribute('aria-keyshortcuts', 'F');
 
     await user.keyboard('f');
@@ -569,6 +613,7 @@ describe('Board', () => {
   it("follows a card's string by clicking its number, then its label", async () => {
     renderAt(Infinity);
     const user = userEvent.setup();
+
     await user.click(screen.getByRole('button', { name: 'The tent' }));
     await user.click(screen.getByRole('button', { name: 'String 1, to Cut from inside?' }));
     await user.click(screen.getByRole('button', { name: 'Follow to Cut from inside?: inside' }));
@@ -578,6 +623,7 @@ describe('Board', () => {
   it('opens the picked card with the O key', async () => {
     renderAt(Infinity);
     const user = userEvent.setup();
+
     await user.keyboard('o');
     expect(screen.queryByRole('dialog')).toBeNull();
 
@@ -589,6 +635,7 @@ describe('Board', () => {
   it('keeps the card picked while one of its strings is picked out, and moves to the other end', async () => {
     renderAt(Infinity);
     const user = userEvent.setup();
+
     await user.click(screen.getByRole('button', { name: 'The tent' }));
     await user.click(screen.getByTestId('string-hit'));
     expect(slot('The tent').className).toMatch(/selectedCard/);
@@ -603,6 +650,7 @@ describe('Board', () => {
   it('steps back with Esc: string, then card', async () => {
     const { container } = renderAt(Infinity);
     const user = userEvent.setup();
+
     await user.click(screen.getByRole('button', { name: 'The tent' }));
     await user.click(screen.getByTestId('string-hit'));
 
@@ -615,6 +663,7 @@ describe('Board', () => {
 
   it('keeps a placeholder where a missing image goes, and can pick those cards out', async () => {
     const draft = [{ ...evidence[0]!, src: undefined, credit: undefined }, evidence[1]!];
+
     render(
       <Board
         episode={episode}
@@ -625,14 +674,17 @@ describe('Board', () => {
       />,
     );
     const tent = screen.getByRole('button', { name: 'The tent (needs an image)' });
+
     expect(within(tent).getByTestId('image-placeholder')).toBeInTheDocument();
     expect(within(tent).queryByRole('img')).toBeNull();
 
     const toggle = screen.getByRole('button', { name: 'Needs image (1)' });
+
     await userEvent.setup().click(toggle);
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(tent.closest('[class*="cardSlot"]')!.className).toMatch(/linked/);
     const note = screen.getByRole('button', { name: 'Cut from inside?' });
+
     expect(note.closest('[class*="cardSlot"]')!.className).toMatch(/faded/);
   });
 
@@ -643,6 +695,7 @@ describe('Board', () => {
 
   it('draws a pushpin for every card, face up or face down', () => {
     const pinHeads = (container: HTMLElement) => container.querySelectorAll('g[class*="pinHead"]');
+
     expect(pinHeads(renderAt(0).container)).toHaveLength(2);
     cleanup();
     expect(pinHeads(renderAt(Infinity).container)).toHaveLength(2);
@@ -652,8 +705,10 @@ describe('Board', () => {
     const { container } = renderAt(15);
     const note = screen.getByRole('button', { name: 'Cut from inside?' });
     const noteSlot = note.closest<HTMLElement>('[class*="cardSlot"]')!;
+
     expect(noteSlot.style.width).toBe(`${config.board.cardSizes.note.width}px`);
     const hidden = within(container).getByTestId('hidden-card');
+
     expect(hidden.style.width).toBe(`${config.board.cardSizes.photo.width}px`);
     expect(hidden.style.height).toBe(`${config.board.cardSizes.photo.height}px`);
   });

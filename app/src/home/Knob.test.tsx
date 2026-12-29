@@ -20,6 +20,7 @@ const { knobSteps } = config.home;
 /** A knob that keeps its own step, starting at `start`. */
 function TestKnob({ start }: { start: number }) {
   const [step, setStep] = useState(start);
+
   return (
     <Knob label="Screen contrast" step={step} onTurn={setStep}>
       <svg />
@@ -42,6 +43,7 @@ describe('Knob', () => {
   it('turns with the arrow keys, Home and End, and stops at either end', async () => {
     render(<TestKnob start={1} />);
     const user = userEvent.setup();
+
     await user.tab();
     expect(knob()).toHaveFocus();
     await user.keyboard('{ArrowUp}{ArrowRight}');
@@ -57,6 +59,7 @@ describe('Knob', () => {
   it('steps with a click, Space or Enter, turning round at either end', async () => {
     render(<TestKnob start={knobSteps - 1} />);
     const user = userEvent.setup();
+
     await user.click(knob());
     expect(knob()).toHaveFocus();
     expect(knob()).toHaveAttribute('aria-valuenow', String(knobSteps));

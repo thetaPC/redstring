@@ -86,6 +86,7 @@ describe('settings', () => {
 
   it('updates components when a setting changes', () => {
     const { result } = renderHook(() => useSettings());
+
     expect(result.current[0].showKeyHints).toBe(false);
     act(() => result.current[1]({ showKeyHints: true }));
     expect(result.current[0].showKeyHints).toBe(true);

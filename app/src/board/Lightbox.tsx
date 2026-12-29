@@ -92,25 +92,40 @@ export function Lightbox(props: LightboxProps) {
   const [panelRef, panel] = useElementSize<HTMLDivElement>({ width: 640, height: 400 });
   /** The picked string (its cue ID) and the item it was picked on, so a new item starts fresh. */
   const [picked, setPicked] = useState<{ itemId: string; cueId: string } | null>(null);
+
+  const pickedCue = picked && picked.itemId === item?.id ? picked.cueId : null;
+
   /*
    * Closing starts it fresh: reopened, no string is picked. (Updating state while rendering
    * when a prop changes is React's recommended pattern.)
    */
-  if (!item && picked) setPicked(null);
-  const pickedCue = picked && picked.itemId === item?.id ? picked.cueId : null;
+  if (!item && picked) {
+    setPicked(null);
+  }
+
   /** Picks a string, or follows it if it's already picked. */
   const choose = (string: LightboxString) => {
-    if (!item) return;
-    if (string.cueId === pickedCue) onFollow(string);
-    else setPicked({ itemId: item.id, cueId: string.cueId });
+    if (!item) {
+      return;
+    }
+
+    if (string.cueId === pickedCue) {
+      onFollow(string);
+    } else {
+      setPicked({ itemId: item.id, cueId: string.cueId });
+    }
   };
 
   /* Open the dialog as a modal whenever an item is set. */
   useEffect(() => {
     const dialog = dialogRef.current;
+
     if (item && dialog && !dialog.open) {
-      if (typeof dialog.showModal === 'function') dialog.showModal();
-      else dialog.setAttribute('open', '');
+      if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
+      }
     }
   }, [item]);
 
@@ -120,30 +135,53 @@ export function Lightbox(props: LightboxProps) {
    * wherever focus is.
    */
   useEffect(() => {
-    if (!item) return;
+    if (!item) {
+      return;
+    }
+
     const onKey = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.key === 'Escape' && pickedCue) {
+      const modified = event.altKey || event.ctrlKey || event.metaKey;
+      /** Esc with a string picked drops the pick, rather than closing the lightbox. */
+      const dropsPick = event.key === 'Escape' && pickedCue !== null;
+      const follows = event.key.toLowerCase() === 'f';
+      const index = /^[1-9]$/.test(event.key) ? Number(event.key) - 1 : -1;
+      const target = follows
+        ? strings.find((string) => string.cueId === pickedCue)
+        : strings[index];
+
+      if (modified) {
+        return;
+      }
+
+      if (dropsPick) {
         /* Stops the dialog's own Esc handling, which would close it. */
         event.preventDefault();
         setPicked(null);
+
         return;
       }
-      const index = /^[1-9]$/.test(event.key) ? Number(event.key) - 1 : -1;
-      const target =
-        event.key.toLowerCase() === 'f'
-          ? strings.find((string) => string.cueId === pickedCue)
-          : strings[index];
-      if (!target) return;
+
+      if (!target) {
+        return;
+      }
+
       event.preventDefault();
-      if (event.key.toLowerCase() === 'f') onFollow(target);
-      else choose(target);
+
+      if (follows) {
+        onFollow(target);
+      } else {
+        choose(target);
+      }
     };
+
     document.addEventListener('keydown', onKey);
+
     return () => document.removeEventListener('keydown', onKey);
   });
 
-  if (!item) return null;
+  if (!item) {
+    return null;
+  }
 
   const places = lightboxStringLayout(
     strings.map((string) => string.direction),
@@ -166,7 +204,9 @@ export function Lightbox(props: LightboxProps) {
       onClose={onClose}
       onClick={(event) => {
         /* A click on the dialog element itself (not its content) is a click on the backdrop. */
-        if (event.target === event.currentTarget) event.currentTarget.close();
+        if (event.target === event.currentTarget) {
+          event.currentTarget.close();
+        }
       }}
       onKeyDown={keepFocusInside}
     >
@@ -191,6 +231,7 @@ export function Lightbox(props: LightboxProps) {
         </defs>
         {strings.map((string, i) => {
           const ends = { x1: center.x, y1: center.y, x2: places[i]!.end.x, y2: places[i]!.end.y };
+
           return (
             <g
               key={string.cueId}
@@ -238,6 +279,7 @@ export function Lightbox(props: LightboxProps) {
       {strings.map((string, i) => {
         const key = i < MAX_NUMBERED ? String(i + 1) : undefined;
         const isPicked = string.cueId === pickedCue;
+
         return (
           <button
             key={string.cueId}
@@ -286,12 +328,14 @@ export function Lightbox(props: LightboxProps) {
 /**
  * Roughly how big a closed tag is, to keep tags apart before they're measured: one line of
  * the title (two if long), plus padding. Tag text is 14px; titles wrap at the tag's width.
+ *
  * @param title The title of the item the string leads to.
  */
 function tagSize(title: string) {
   const { lightboxTagCharWidth: charWidth, lightboxTagMaxWidth: maxWidth } = config.board;
   const width = Math.min(title.length * charWidth + 24, maxWidth);
   const lines = Math.ceil((title.length * charWidth) / (maxWidth - 24));
+
   return { width, height: lines * 18 + 16 };
 }
 
@@ -307,6 +351,7 @@ interface InfoSection {
 
 /**
  * The text section's parts that have something to show, in tab order.
+ *
  * @param item The open item.
  * @param episode Its number, when it comes up and how to jump there, and the "Report a problem" link.
  */
@@ -316,9 +361,13 @@ function infoSections(
 ): InfoSection[] {
   const { number, pinnedAt, onJump, reportUrl } = episode;
   const sections: InfoSection[] = [];
-  if (item.caption && !captionOnSpecimen(item)) {
+  /** A caption the item doesn't already show on itself (notes and people do). */
+  const captionToShow = item.caption && !captionOnSpecimen(item);
+
+  if (captionToShow) {
     sections.push({ id: 'about', label: 'About', content: <p>{item.caption}</p> });
   }
+
   if (pinnedAt !== undefined) {
     sections.push({
       id: 'episode',
@@ -344,6 +393,7 @@ function infoSections(
       ),
     });
   }
+
   if (item.credit || reportUrl) {
     sections.push({
       id: 'source',
@@ -380,6 +430,7 @@ function infoSections(
       ),
     });
   }
+
   return sections;
 }
 
@@ -400,8 +451,14 @@ function InfoTabs({ sections }: InfoTabsProps) {
   const [shown, setShown] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const section = sections[Math.min(shown, sections.length - 1)];
-  if (!section) return null;
-  if (sections.length === 1) return <div className={styles.infoPanel}>{section.content}</div>;
+
+  if (!section) {
+    return null;
+  }
+
+  if (sections.length === 1) {
+    return <div className={styles.infoPanel}>{section.content}</div>;
+  }
 
   /** Arrow keys, Home and End move between tabs, showing each as they go. */
   const onKeyDown = (event: ReactKeyboardEvent) => {
@@ -416,7 +473,11 @@ function InfoTabs({ sections }: InfoTabsProps) {
             : event.key === 'End'
               ? last
               : null;
-    if (next === null) return;
+
+    if (next === null) {
+      return;
+    }
+
     event.preventDefault();
     setShown(next);
     tabs.current[next]?.focus();
@@ -481,18 +542,31 @@ const TABBABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabin
  * from the first to the last.
  */
 function keepFocusInside(event: ReactKeyboardEvent<HTMLDialogElement>) {
-  if (event.key !== 'Tab') return;
+  if (event.key !== 'Tab') {
+    return;
+  }
+
   const controls = [...event.currentTarget.querySelectorAll<HTMLElement>(TABBABLE)].filter(
     (element) => element.tabIndex >= 0 && element.getClientRects().length > 0,
   );
   const first = controls[0];
   const last = controls.at(-1);
-  if (!first || !last) return;
   const active = document.activeElement;
-  if (event.shiftKey && (active === first || !controls.includes(active as HTMLElement))) {
+
+  if (!first || !last) {
+    return;
+  }
+
+  /** Shift+Tab from the first control, or from outside them, wraps to the last. */
+  const wrapsToLast =
+    event.shiftKey && (active === first || !controls.includes(active as HTMLElement));
+  /** Tab from the last control wraps to the first. */
+  const wrapsToFirst = !event.shiftKey && active === last;
+
+  if (wrapsToLast) {
     event.preventDefault();
     last.focus();
-  } else if (!event.shiftKey && active === last) {
+  } else if (wrapsToFirst) {
     event.preventDefault();
     first.focus();
   }
@@ -505,7 +579,12 @@ function captionOnSpecimen(item: Evidence): boolean {
 
 /** True if the item, as shown, carries its own title (so the text section needn't repeat it). */
 function titleOnSpecimen(item: Evidence, imageUrl: string | undefined): boolean {
-  if (captionOnSpecimen(item)) return true;
+  const writtenOn = captionOnSpecimen(item);
+
+  if (writtenOn) {
+    return true;
+  }
+
   return (
     Boolean(imageUrl) && (item.type === 'photo' || item.type === 'map' || item.type === 'location')
   );
@@ -547,6 +626,10 @@ interface SpecimenProps {
  */
 function Specimen({ item, imageUrl }: SpecimenProps) {
   const noteColor = { '--note-color': pickFor(item.id, config.board.stickyNoteColors) };
+  const showable = hasSpecimen(item, imageUrl);
+  const image = <img className={styles.specimenImage} src={imageUrl} alt={item.alt ?? ''} />;
+  const isPaper = item.type === 'document' || item.type === 'clipping';
+
   if (item.type === 'note') {
     return (
       <div className={styles.specimenNote} style={noteColor as CSSProperties}>
@@ -555,6 +638,7 @@ function Specimen({ item, imageUrl }: SpecimenProps) {
       </div>
     );
   }
+
   if (item.type === 'person') {
     return (
       <div className={styles.specimenIndexCard}>
@@ -563,11 +647,15 @@ function Specimen({ item, imageUrl }: SpecimenProps) {
       </div>
     );
   }
-  if (!hasSpecimen(item, imageUrl)) return null;
-  const image = <img className={styles.specimenImage} src={imageUrl} alt={item.alt ?? ''} />;
-  if (item.type === 'document' || item.type === 'clipping') {
+
+  if (!showable) {
+    return null;
+  }
+
+  if (isPaper) {
     return <div className={styles.specimenSheet}>{image}</div>;
   }
+
   if (item.photoStyle === 'plain') {
     return (
       <div className={styles.specimenPlain}>
@@ -578,6 +666,7 @@ function Specimen({ item, imageUrl }: SpecimenProps) {
       </div>
     );
   }
+
   return (
     <div className={styles.specimenPolaroid}>
       {image}
@@ -588,21 +677,35 @@ function Specimen({ item, imageUrl }: SpecimenProps) {
 
 /**
  * Measures an element and keeps the measurement up to date as it changes size.
+ *
  * @param fallback The size to assume until it's measured (or where it can't be).
  * @returns A ref to attach to the element, and its size.
  */
 function useElementSize<T extends HTMLElement>(fallback: Size) {
   const [element, setElement] = useState<T | null>(null);
   const [size, setSize] = useState(fallback);
+
   useEffect(() => {
-    if (!element || typeof ResizeObserver === 'undefined') return;
+    const canObserve = typeof ResizeObserver !== 'undefined';
+
+    if (!element || !canObserve) {
+      return;
+    }
+
     const observer = new ResizeObserver(() => {
       const box = element.getBoundingClientRect();
-      if (box.width && box.height) setSize({ width: box.width, height: box.height });
+      const hasSize = box.width > 0 && box.height > 0;
+
+      if (hasSize) {
+        setSize({ width: box.width, height: box.height });
+      }
     });
+
     observer.observe(element);
+
     return () => observer.disconnect();
   }, [element]);
+
   return [setElement, size] as const;
 }
 
@@ -610,10 +713,14 @@ function useElementSize<T extends HTMLElement>(fallback: Size) {
 function useViewportSize(): Size {
   const read = () => ({ width: window.innerWidth, height: window.innerHeight });
   const [size, setSize] = useState(read);
+
   useEffect(() => {
     const onResize = () => setSize(read());
+
     window.addEventListener('resize', onResize);
+
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
   return size;
 }

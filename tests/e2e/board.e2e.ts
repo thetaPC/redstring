@@ -27,6 +27,7 @@ test.describe('Board', () => {
         await expect(card(page, id)).toBeFocused();
         await expect(visibleFlags(page)).toHaveCount(1);
       }
+
       for (const id of READING_ORDER.slice(0, -1).reverse()) {
         await tab('back');
         await expect(card(page, id)).toBeFocused();
@@ -91,6 +92,7 @@ test.describe('Board', () => {
       const label = page.getByRole('button', { name: /^Follow to/ });
       /* The numbers are in the page but not shown: keyboard hints are off. The keys still work. */
       const numbers = page.getByRole('button', { name: /^String \d, to/, includeHidden: true });
+
       await expect(numbers).toHaveCount(2);
       await expect(label).toHaveCount(0);
       await page.keyboard.press('1');
@@ -117,9 +119,11 @@ test.describe('Board', () => {
       await card(page, 'logbook-page').focus();
       await zoomInOn(page, 'lighthouse-photo');
       const map = card(page, 'coast-map');
+
       await expect(map).not.toBeInViewport();
       /* Measured on a card that isn't focused before or after: focus lifts a card a little. */
       const before = await boxOf(card(page, 'keeper'));
+
       await tab();
       await expect(map).toBeFocused();
       /* All of it, give or take rounding. */
@@ -132,6 +136,7 @@ test.describe('Board', () => {
       await card(page, 'keeper').click();
       await zoomInOn(page, 'keeper');
       const before = await boxOf(card(page, 'keeper'));
+
       await page.keyboard.press('1');
       /* All of it, give or take rounding: scaled sizes land between pixels. */
       await expect(page.getByRole('button', { name: /^Follow to/ })).toBeInViewport({

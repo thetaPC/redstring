@@ -13,6 +13,7 @@ import { mainToSource, sourceToMain } from './sourceTime.ts';
 
 /**
  * Returns a clock in main-version time for a version's own clock.
+ *
  * @param clock The version's player clock, in its own time.
  * @param anchors The version's anchors. Missing or empty means the same timing as the main
  * version, and the clock is returned unchanged.
@@ -21,7 +22,9 @@ export function withAnchors(
   clock: PlaybackClock,
   anchors: readonly Anchor[] | undefined,
 ): PlaybackClock {
-  if (!anchors?.length) return clock;
+  if (!anchors?.length) {
+    return clock;
+  }
 
   /** The same snapshot, with its times converted to main time. */
   const toMain = (snapshot: ClockSnapshot): ClockSnapshot => ({

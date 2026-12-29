@@ -53,6 +53,7 @@ describe('lengthWarning', () => {
       source: { ...shorterVideo.source, durationSec: 5530 },
       reportedDurationSec: 5530,
     };
+
     expect(lengthWarning(sameLength)).toBeNull();
   });
 
@@ -68,6 +69,7 @@ describe('lengthWarning', () => {
       },
       reportedDurationSec: 5396,
     };
+
     expect(lengthWarning(anchored)).toBeNull();
     expect(lengthWarning({ ...anchored, reportedDurationSec: 5480 })).toBe('length-changed');
   });

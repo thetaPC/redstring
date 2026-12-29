@@ -41,6 +41,7 @@ export interface StringShape {
 /**
  * Where a card's pushpin is. The pin sits centered near the card's top edge; cards rotate
  * around it, so the pin (and any strings tied to it) stays put whatever the rotation.
+ *
  * @param placement The card's `board` position from evidence.json (its top-left corner).
  * @param cardWidth Card width, from the config.
  * @param pinOffset Distance from the card's top edge to the pin, from the config.
@@ -52,6 +53,7 @@ export function pinPoint(placement: BoardPlacement, cardWidth: number, pinOffset
 /**
  * The shape of a red string between two pins: a quadratic curve whose middle hangs down,
  * like a real string under gravity. Longer strings sag more, within the configured limits.
+ *
  * @param a One pin.
  * @param b The other pin.
  * @param sag How much strings sag.
@@ -66,6 +68,7 @@ export function stringShape(a: Point, b: Point, sag: SagSettings): StringShape {
     x: 0.25 * a.x + 0.5 * control.x + 0.25 * b.x,
     y: 0.25 * a.y + 0.5 * control.y + 0.25 * b.y,
   };
+
   return {
     d: `M ${a.x} ${a.y} Q ${control.x} ${control.y} ${b.x} ${b.y}`,
     mid,
@@ -77,12 +80,14 @@ export function stringShape(a: Point, b: Point, sag: SagSettings): StringShape {
 
 /**
  * A point along a string.
+ *
  * @param shape The string.
  * @param t How far along: 0 at its start, 1 at its end, 0.5 in the middle.
  */
 export function pointOnString(shape: StringShape, t: number): Point {
   const { from: a, control: c, to: b } = shape;
   const u = 1 - t;
+
   return {
     x: u * u * a.x + 2 * u * t * c.x + t * t * b.x,
     y: u * u * a.y + 2 * u * t * c.y + t * t * b.y,
@@ -107,6 +112,7 @@ export interface LabelMetrics {
 
 /**
  * Estimates the size of a string's label box from its text.
+ *
  * @param text The label.
  * @param metrics Character width, line height, padding and maximum width.
  */
@@ -114,6 +120,7 @@ export function labelSize(text: string, metrics: LabelMetrics): Size {
   const textWidth = text.length * metrics.labelCharWidth;
   const inner = metrics.labelMaxWidth - 2 * metrics.labelPaddingX;
   const lines = Math.max(1, Math.ceil(textWidth / inner));
+
   return {
     width: Math.min(textWidth + 2 * metrics.labelPaddingX, metrics.labelMaxWidth),
     height: lines * metrics.labelLineHeight + 2 * metrics.labelPaddingY,
@@ -127,6 +134,7 @@ const LABEL_STOPS = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82];
  * Picks where to put a string's label so it doesn't cover a card (or another label): the
  * middle of the string if that's clear, otherwise the clear spot nearest the middle. If no
  * spot is clear, the one that covers the least.
+ *
  * @param shape The string.
  * @param size The label box's size.
  * @param obstacles Boxes the label must not cover: every card, and labels already placed.
@@ -141,6 +149,7 @@ export function placeLabel(
 ): Point {
   let best = pointOnString(shape, 0.5);
   let bestOverlap = Infinity;
+
   for (const t of LABEL_STOPS) {
     const center = pointOnString(shape, t);
     const box = {
@@ -150,12 +159,17 @@ export function placeLabel(
       height: size.height + 2 * clearance,
     };
     const covered = obstacles.reduce((sum, rect) => sum + overlapArea(box, rect), 0);
-    if (covered === 0) return center;
+
+    if (covered === 0) {
+      return center;
+    }
+
     if (covered < bestOverlap) {
       best = center;
       bestOverlap = covered;
     }
   }
+
   return best;
 }
 
@@ -164,6 +178,7 @@ export function placeLabel(
  * the card (so it doesn't crowd the card or cover it), and clear of the numbers already
  * placed. Walks along the string from the card's pin until both are true, at most to
  * the string's middle.
+ *
  * @param shape The string.
  * @param fromStart True if the picked card is at the string's start (`shape.from`), false if
  * it's at its end.
@@ -189,13 +204,24 @@ export function stringNumberSpot(
     p.y > card.y + card.height + away;
   const clear = (p: Point) => taken.every((q) => Math.hypot(q.x - p.x, q.y - p.y) >= size);
   let firstOutside: Point | null = null;
+
   for (let step = 0; step <= 50; step++) {
     const along = step / 100;
     const point = pointOnString(shape, fromStart ? along : 1 - along);
-    if (!outsideCard(point)) continue;
+    const pastCard = outsideCard(point);
+    const isClear = clear(point);
+
+    if (!pastCard) {
+      continue;
+    }
+
     firstOutside ??= point;
-    if (clear(point)) return point;
+
+    if (isClear) {
+      return point;
+    }
   }
+
   /* Too crowded (or the other card is very close): the first spot past the card will do. */
   return firstOutside ?? pointOnString(shape, 0.5);
 }
@@ -204,6 +230,7 @@ export function stringNumberSpot(
  * How much to zoom out, around the middle of the view, so a box comes fully into view
  * (keeping `margin` from the view's edges). Zooming out around the middle keeps everything
  * already in view in view, so nothing else moves out of sight.
+ *
  * @param view The visible area, in screen pixels.
  * @param box The box to show, in screen pixels.
  * @param margin Space to keep between the box and the view's edges.
@@ -215,10 +242,13 @@ export function zoomOutToShow(view: Rect, box: Rect, margin: number): number {
   /** The largest factor that keeps `edge` within `limit` of the center (on one side). */
   const fit = (edge: number, middle: number, limit: number) => {
     const distance = Math.abs(edge - middle);
+
     return distance > limit ? limit / distance : 1;
   };
+
   const halfW = view.width / 2 - margin;
   const halfH = view.height / 2 - margin;
+
   return Math.min(
     1,
     fit(box.x, center.x, halfW),
@@ -231,12 +261,14 @@ export function zoomOutToShow(view: Rect, box: Rect, margin: number): number {
 /**
  * The part of the view left uncovered beside something drawn over it (a docked player in a
  * corner, say): the biggest of the strips to its left, right, above and below.
+ *
  * @param view The visible area.
  * @param cover What covers part of it.
  * @returns The biggest uncovered strip, or the whole view if `cover` doesn't overlap it.
  */
 export function viewBeside(view: Rect, cover: Rect): Rect {
-  if (overlapArea(view, cover) === 0) return view;
+  const uncovered = overlapArea(view, cover) === 0;
+
   const right = view.x + view.width;
   const bottom = view.y + view.height;
   const strips: Rect[] = [
@@ -245,6 +277,11 @@ export function viewBeside(view: Rect, cover: Rect): Rect {
     { ...view, height: cover.y - view.y },
     { ...view, y: cover.y + cover.height, height: bottom - (cover.y + cover.height) },
   ];
+
+  if (uncovered) {
+    return view;
+  }
+
   return strips.reduce((best, strip) =>
     strip.width * strip.height > best.width * best.height ? strip : best,
   );
@@ -252,12 +289,14 @@ export function viewBeside(view: Rect, cover: Rect): Rect {
 
 /**
  * The area two rectangles share.
+ *
  * @param a One rectangle.
  * @param b The other.
  */
 export function overlapArea(a: Rect, b: Rect): number {
   const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
   const height = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+
   return width > 0 && height > 0 ? width * height : 0;
 }
 
@@ -286,6 +325,7 @@ export interface LightboxStringSettings {
  * Lays out a card's strings in the lightbox. The strings leave the item's panel in the same
  * directions they leave its card on the board and run to the edge of the screen; each has a
  * tag partway along it, naming where it leads.
+ *
  * @param directions Each string's direction on the board, as a vector from this card's pin
  * toward the other end (any length), in the order they're numbered.
  * @param viewport The screen's size.
@@ -313,6 +353,7 @@ export function lightboxStringLayout(
     const along = toPanel + settings.tagAt * (toEdge - toPanel);
     const clamp = (value: number, margin: number, size: number) =>
       Math.min(Math.max(value, margin), Math.max(size - margin, margin));
+
     return {
       end: { x: center.x + dx * toEdge, y: center.y + dy * toEdge },
       tag: {
@@ -321,6 +362,7 @@ export function lightboxStringLayout(
       },
     };
   };
+
   const places: LightboxStringPlace[] = [];
   /** A tag's box, centered on its place, grown by the gap to keep around it. */
   const boxAt = (tag: Point, size: Size): Rect => ({
@@ -330,6 +372,7 @@ export function lightboxStringLayout(
     height: size.height + settings.minGap,
   });
   const boxes: Rect[] = [];
+
   for (const [i, direction] of directions.entries()) {
     const size = tagSizes[i] ?? { width: 0, height: 0 };
     let angle = Math.atan2(direction.y, direction.x);
@@ -337,24 +380,29 @@ export function lightboxStringLayout(
     /* Turn a crowded tag clockwise in small steps until it's clear (at most half a turn). */
     const crowded = (p: LightboxStringPlace) =>
       boxes.some((box) => overlapArea(box, boxAt(p.tag, size)) > 0);
+
     for (let step = 0; step < 60 && crowded(place); step++) {
       angle += Math.PI / 60;
       place = placeAt(angle);
     }
+
     places.push(place);
     boxes.push(boxAt(place.tag, size));
   }
+
   return places;
 }
 
 /**
  * Sorts directions clockwise starting from straight up, the order a card's strings are
  * numbered in the lightbox, so the numbers go round like a clock.
+ *
  * @param direction A vector on the board (y grows downwards).
  * @returns A number that sorts clockwise from 12 o'clock: 0 for up, growing clockwise.
  */
 export function clockwiseFromUp(direction: Point): number {
   const angle = Math.atan2(direction.x, -direction.y);
+
   return angle < 0 ? angle + 2 * Math.PI : angle;
 }
 
@@ -383,6 +431,7 @@ export interface WheelInput {
 /**
  * The zoom level after one scroll or pinch event. Zoom is multiplied, not added to, so each
  * wheel notch zooms by the same percentage whether the board is zoomed in or out.
+ *
  * @param current The zoom level now (1 = actual size).
  * @param input The scroll event.
  * @param settings Speeds and limits from the config.
@@ -396,6 +445,7 @@ export function nextWheelZoom(
   const pixels = input.deltaY * (input.deltaMode === 1 ? 16 : input.deltaMode === 2 ? 800 : 1);
   const speed = input.ctrlKey ? settings.pinchZoomSpeed : settings.wheelZoomSpeed;
   const next = current * Math.exp(-pixels * speed);
+
   return Math.min(Math.max(next, settings.minZoom), settings.maxZoom);
 }
 
@@ -403,6 +453,7 @@ export function nextWheelZoom(
  * Keeps a pan within reach along one axis: any point on the board can be dragged to the
  * middle of the screen (so a card at the very edge can be read in the middle), but no
  * further, so the board can't be lost off screen.
+ *
  * @param position Where the board's start edge is on screen, in screen pixels.
  * @param boardLength The board's length on screen, at the current zoom.
  * @param viewportLength The visible area's length.
@@ -410,6 +461,7 @@ export function nextWheelZoom(
  */
 export function panInReach(position: number, boardLength: number, viewportLength: number): number {
   const middle = viewportLength / 2;
+
   return Math.min(middle, Math.max(middle - boardLength, position));
 }
 
@@ -436,6 +488,7 @@ export interface Rect {
 /**
  * How big a card is: the item's own `board.width`/`board.height` if set, otherwise the
  * default size for its type from the config. Each dimension falls back on its own.
+ *
  * @param item The evidence item (only its `type` and `board` are used).
  * @param sizes Default sizes by type: `board.cardSizes` in the config.
  */
@@ -444,6 +497,7 @@ export function cardSize(
   sizes: Readonly<Record<EvidenceType, Size>>,
 ): Size {
   const fallback = sizes[item.type];
+
   return {
     width: item.board.width ?? fallback.width,
     height: item.board.height ?? fallback.height,
@@ -454,6 +508,7 @@ export function cardSize(
  * Groups cards into the rows the board reads in, top to bottom, each left to right. Cards on
  * a corkboard are never quite in line, so a card belongs to the current row if its middle is
  * within `rowTolerance` of the middle of the row's first (highest) card.
+ *
  * @param cards Every card's box, in any order.
  * @param rowTolerance How far down a card's middle may sit and still be in the same row.
  * @returns The indexes of `cards`, row by row.
@@ -462,17 +517,25 @@ function readingRows(cards: readonly Rect[], rowTolerance: number): number[][] {
   const middleY = (i: number) => cards[i]!.y + cards[i]!.height / 2;
   const byHeight = cards.map((_, i) => i).sort((a, b) => middleY(a) - middleY(b));
   const rows: number[][] = [];
+
   for (const i of byHeight) {
     const row = rows.at(-1);
-    if (row && middleY(i) - middleY(row[0]!) <= rowTolerance) row.push(i);
-    else rows.push([i]);
+    const sameRow = row !== undefined && middleY(i) - middleY(row[0]!) <= rowTolerance;
+
+    if (sameRow) {
+      row.push(i);
+    } else {
+      rows.push([i]);
+    }
   }
+
   return rows.map((row) => row.sort((a, b) => cards[a]!.x - cards[b]!.x));
 }
 
 /**
  * Orders cards the way the board reads: row by row from the top, left to right within a row
  * (see {@link readingRows}).
+ *
  * @param cards Every card's box, in any order.
  * @param rowTolerance How far down a card's middle may sit and still be in the same row.
  * @returns The indexes of `cards`, in reading order.
@@ -485,6 +548,7 @@ export function readingOrder(cards: readonly Rect[], rowTolerance: number): numb
  * The card that reads next after a point on the bare cork, like the text after a click in a
  * document: the first card to its right in the same row, or else the first of the next row.
  * A point between two rows belongs to the lower one, before its first card.
+ *
  * @param cards Every card's box, in reading order.
  * @param point The point, in the same units as the cards.
  * @param rowTolerance As for {@link readingOrder}.
@@ -493,14 +557,27 @@ export function readingOrder(cards: readonly Rect[], rowTolerance: number): numb
 export function nextCardAfter(cards: readonly Rect[], point: Point, rowTolerance: number): number {
   for (const row of readingRows(cards, rowTolerance)) {
     const bottom = Math.max(...row.map((i) => cards[i]!.y + cards[i]!.height));
-    if (point.y > bottom) continue;
+
+    if (point.y > bottom) {
+      continue;
+    }
+
     const top = Math.min(...row.map((i) => cards[i]!.y));
-    if (point.y < top) return row[0]!;
+
+    if (point.y < top) {
+      return row[0]!;
+    }
+
     const next = row.find((i) => cards[i]!.x + cards[i]!.width / 2 > point.x);
-    if (next !== undefined) return next;
+
+    if (next !== undefined) {
+      return next;
+    }
+
     /* Right of the row's last card: on to the next card after it. */
     return row.at(-1)! + 1;
   }
+
   return cards.length;
 }
 
@@ -508,15 +585,20 @@ export function nextCardAfter(cards: readonly Rect[], point: Point, rowTolerance
  * The part of the board the cards actually use, with a margin of cork around them. The cork
  * is drawn this size instead of the episode's full board size, so a board with few cards
  * isn't a sea of empty cork. Cards don't grow with their content, so this is exact.
+ *
  * @param cards Every card's top-left corner and size.
  * @param padding Cork to leave around the outermost cards, from the config.
  * @returns The area to draw, or `undefined` if there are no cards.
  */
 export function cardBounds(cards: readonly Rect[], padding: number): Rect | undefined {
-  if (cards.length === 0) return undefined;
+  if (cards.length === 0) {
+    return undefined;
+  }
+
   const x = Math.min(...cards.map((c) => c.x)) - padding;
   const y = Math.min(...cards.map((c) => c.y)) - padding;
   const right = Math.max(...cards.map((c) => c.x + c.width)) + padding;
   const bottom = Math.max(...cards.map((c) => c.y + c.height)) + padding;
+
   return { x, y, width: right - x, height: bottom - y };
 }

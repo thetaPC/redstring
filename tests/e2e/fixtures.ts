@@ -53,6 +53,8 @@ const HINTS = ['first-flip', 'first-pick', 'first-open', 'went-back'];
 export const test = base.extend<Fixtures>({
   firstVisit: [false, { option: true }],
   page: async ({ page, firstVisit }, use) => {
+    const errors: string[] = [];
+
     if (!firstVisit) {
       /* Before any page script runs, on every load: add the tours and tips to whatever settings are saved. */
       await page.addInitScript(
@@ -74,19 +76,21 @@ export const test = base.extend<Fixtures>({
         { tours: TOURS, hints: HINTS },
       );
     }
-    const errors: string[] = [];
+
     page.on('pageerror', (error) => errors.push(error.message));
     await use(page);
     expect(errors, 'errors thrown by the page').toEqual([]);
   },
   tab: async ({ page, browserName }, use) => {
     const option = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+' : '';
+
     await use((back) => page.keyboard.press(`${option}${back ? 'Shift+' : ''}Tab`));
   },
 });
 
 /**
  * Opens the sample episode with the timeline at a moment.
+ *
  * @param page The browser page.
  * @param t The time in seconds. Left out, the end, when every card is face up.
  */
@@ -98,7 +102,11 @@ export async function openEpisode(page: Page, t = 1800): Promise<void> {
 /** An item's title, from its evidence ID. */
 export function titleOf(id: string): string {
   const item = evidence.find((entry) => entry.id === id);
-  if (!item) throw new Error(`No evidence "${id}" in the sample episode`);
+
+  if (!item) {
+    throw new Error(`No evidence "${id}" in the sample episode`);
+  }
+
   return item.title;
 }
 
@@ -114,37 +122,46 @@ export function visibleFlags(page: Page): Locator {
 
 /**
  * Where something is on screen, once it has stopped moving.
+ *
  * @param locator What to measure.
  */
 export async function boxOf(locator: Locator) {
   let last = '';
+
   await expect
     .poll(async () => {
       const before = last;
+
       last = JSON.stringify(await locator.boundingBox());
+
       return last === before;
     })
     .toBe(true);
+
   return (await locator.boundingBox())!;
 }
 
 /**
  * Clicks bare cork just beside a card, near its bottom edge, where no string hangs.
+ *
  * @param page The browser page.
  * @param id The card's evidence ID.
  */
 export async function clickCorkRightOf(page: Page, id: string): Promise<void> {
   const box = await boxOf(card(page, id));
+
   await page.mouse.click(box.x + box.width + 20, box.y + box.height * 0.85);
 }
 
 /**
  * Zooms in with the mouse wheel, over the middle of a card.
+ *
  * @param page The browser page.
  * @param id The card's evidence ID.
  */
 export async function zoomInOn(page: Page, id: string): Promise<void> {
   const before = await boxOf(card(page, id));
+
   await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
   await page.mouse.wheel(0, -900);
   await expect

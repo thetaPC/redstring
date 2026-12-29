@@ -36,6 +36,7 @@ export interface TilePlacement {
 
 /**
  * Where a place is on the world map at a zoom level.
+ *
  * @param lat Latitude in degrees (north is positive).
  * @param lon Longitude in degrees (east is positive).
  * @param zoom Zoom level (0 shows the whole world on one tile).
@@ -43,6 +44,7 @@ export interface TilePlacement {
 export function worldPixel(lat: number, lon: number, zoom: number): WorldPixel {
   const size = TILE_SIZE * 2 ** zoom;
   const latRad = (lat * Math.PI) / 180;
+
   return {
     x: ((lon + 180) / 360) * size,
     y: ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * size,
@@ -51,6 +53,7 @@ export function worldPixel(lat: number, lon: number, zoom: number): WorldPixel {
 
 /**
  * The tiles covering a picture centered on a place.
+ *
  * @param lat Latitude of the center, in degrees.
  * @param lon Longitude of the center, in degrees.
  * @param zoom Zoom level.
@@ -69,6 +72,7 @@ export function tilesFor(
   const left = center.x - width / 2;
   const top = center.y - height / 2;
   const tiles: TilePlacement[] = [];
+
   for (let y = Math.floor(top / TILE_SIZE); y * TILE_SIZE < top + height; y++) {
     for (let x = Math.floor(left / TILE_SIZE); x * TILE_SIZE < left + width; x++) {
       tiles.push({
@@ -80,6 +84,7 @@ export function tilesFor(
       });
     }
   }
+
   return tiles;
 }
 

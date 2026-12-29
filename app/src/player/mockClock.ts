@@ -23,6 +23,7 @@ export interface MockClockOptions {
 
 /**
  * Creates a clock that pretends to play an episode of the given length.
+ *
  * @param options The episode length, start position and (for tests) a fake time source.
  */
 export function createMockClock(options: MockClockOptions): PlaybackClock {
@@ -50,29 +51,41 @@ export function createMockClock(options: MockClockOptions): PlaybackClock {
 
   const emit = (event: ClockEvent) => {
     const current = snapshot();
-    for (const listener of listeners) listener(event, current);
+
+    for (const listener of listeners) {
+      listener(event, current);
+    }
   };
 
   return {
     now() {
       const time = positionNow();
       /* Reaching the end stops playback, the way a real player does. */
-      if (playing && time >= duration) {
+      const reachedEnd = playing && time >= duration;
+
+      if (reachedEnd) {
         playing = false;
         reanchor(duration);
         emit('ended');
       }
+
       return { time: playing ? time : anchorTime, playing, duration };
     },
     play() {
-      if (playing) return;
+      if (playing) {
+        return;
+      }
+
       /* Pressing play at the very end starts over, like most players. */
       reanchor(anchorTime >= duration ? 0 : anchorTime);
       playing = true;
       emit('play');
     },
     pause() {
-      if (!playing) return;
+      if (!playing) {
+        return;
+      }
+
       reanchor(positionNow());
       playing = false;
       emit('pause');
@@ -83,6 +96,7 @@ export function createMockClock(options: MockClockOptions): PlaybackClock {
     },
     subscribe(listener) {
       listeners.add(listener);
+
       return () => listeners.delete(listener);
     },
     destroy() {
@@ -94,10 +108,16 @@ export function createMockClock(options: MockClockOptions): PlaybackClock {
 
 /**
  * Keeps a time inside the episode.
+ *
  * @param time Seconds; `NaN` counts as `0`.
  * @param duration The episode length in seconds.
  */
 function clamp(time: number, duration: number): number {
-  if (Number.isNaN(time)) return 0;
+  const notANumber = Number.isNaN(time);
+
+  if (notANumber) {
+    return 0;
+  }
+
   return Math.min(Math.max(time, 0), duration);
 }

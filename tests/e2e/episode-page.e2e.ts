@@ -7,6 +7,7 @@ test.describe('Episode page', () => {
       await openEpisode(page, 0);
       const slider = page.getByRole('slider', { name: 'Episode position' });
       const ticks = page.getByRole('toolbar', { name: 'Cards turning over' }).getByRole('button');
+
       await expect(ticks).toHaveCount(7);
 
       await slider.focus();
@@ -32,9 +33,11 @@ test.describe('Episode page', () => {
     test('"Show whole board" shows every card until the timeline is used', async ({ page }) => {
       await openEpisode(page, 0);
       const hidden = page.getByTestId('hidden-card');
+
       await expect(hidden).toHaveCount(7);
       await page.getByRole('button', { name: 'Settings' }).click();
       const wholeBoard = page.getByRole('checkbox', { name: 'Show whole board' });
+
       await wholeBoard.check();
       await expect(hidden).toHaveCount(0);
 
@@ -48,6 +51,7 @@ test.describe('Episode page', () => {
       await openEpisode(page);
       await card(page, 'keeper').click();
       const keyCap = page.locator('kbd', { hasText: /^O$/ });
+
       await expect(keyCap).toBeHidden();
 
       await page.getByRole('button', { name: 'Settings' }).click();

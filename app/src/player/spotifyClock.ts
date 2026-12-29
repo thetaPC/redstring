@@ -46,6 +46,7 @@ const END_MARGIN_SEC = 1;
 /**
  * Creates a clock that follows a Spotify embed. The clock takes over the controller: its
  * `destroy` also removes the player.
+ *
  * @param controller The embed's controller, from `createController`.
  * @param options How far off a report must be to count as a jump, and (for tests) a fake time source.
  */
@@ -72,6 +73,7 @@ export function createSpotifyClock(
   const positionNow = () => {
     const elapsed = report.playing ? (nowMs() - report.atMs) / 1000 : 0;
     const position = report.position + elapsed;
+
     return Number.isFinite(duration) ? Math.min(position, duration) : position;
   };
 
@@ -83,7 +85,10 @@ export function createSpotifyClock(
 
   const emit = (event: ClockEvent) => {
     const current = snapshot();
-    for (const listener of listeners) listener(event, current);
+
+    for (const listener of listeners) {
+      listener(event, current);
+    }
   };
 
   /** Moves the clock to `position` without waiting for Spotify to report it. */
@@ -94,40 +99,66 @@ export function createSpotifyClock(
   /** Keeps a position inside the episode (or above zero, before the length is known). */
   const clamp = (time: number) => {
     const t = Number.isNaN(time) ? 0 : Math.max(time, 0);
+
     return Number.isFinite(duration) ? Math.min(t, duration) : t;
   };
 
   controller.addListener('playback_update', ({ data }: { data: SpotifyPlaybackState }) => {
-    if (destroyed) return;
+    if (destroyed) {
+      return;
+    }
+
     const expected = positionNow();
     const wasPlaying = report.playing;
     const playing = !data.isPaused && !data.isBuffering;
-    if (data.duration > 0) duration = data.duration / 1000;
-    moveTo(data.position / 1000, playing);
+    const position = data.position / 1000;
+    /** A jump we asked for that Spotify hasn't reported making yet. */
+    const askedFor = pendingSeek;
+    /** A jump asked for before playback started, still waiting for it to start. */
+    const waitingToStart = askedFor !== undefined && !playing;
+    /** Spotify is far from the jump we asked for, so it hasn't made it yet. */
+    const awayFromAsked =
+      askedFor !== undefined && Math.abs(askedFor - position) > options.seekDetectSec;
+    /** The position moved further than playing would explain: the listener jumped. */
+    const jumped = Math.abs(position - expected) > options.seekDetectSec;
 
-    if (!data.isPaused) started = true;
-    if (pendingSeek !== undefined && !playing) {
+    if (data.duration > 0) {
+      duration = data.duration / 1000;
+    }
+
+    moveTo(position, playing);
+
+    if (!data.isPaused) {
+      started = true;
+    }
+
+    if (waitingToStart) {
       /* Not started yet: keep showing the board where the listener asked to be. */
-      moveTo(pendingSeek, false);
+      moveTo(askedFor, false);
+
       return;
     }
-    if (pendingSeek !== undefined) {
-      const target = pendingSeek;
+
+    if (askedFor !== undefined) {
       pendingSeek = undefined;
-      if (Math.abs(target - report.position) > options.seekDetectSec) {
-        controller.seek(target);
-        moveTo(target);
+
+      if (awayFromAsked) {
+        controller.seek(askedFor);
+        moveTo(askedFor);
       }
+
       emit('seek');
+
       return;
     }
 
     if (wasPlaying && !playing) {
-      const atEnd = data.isPaused && report.position >= duration - END_MARGIN_SEC;
+      const atEnd = data.isPaused && position >= duration - END_MARGIN_SEC;
+
       emit(atEnd ? 'ended' : 'pause');
     } else if (!wasPlaying && playing) {
       emit('play');
-    } else if (Math.abs(report.position - expected) > options.seekDetectSec) {
+    } else if (jumped) {
       emit('seek');
     }
   });
@@ -135,11 +166,15 @@ export function createSpotifyClock(
   return {
     now: snapshot,
     play() {
-      if (started) controller.resume();
-      else controller.play();
+      if (started) {
+        controller.resume();
+      } else {
+        controller.play();
+      }
     },
     pause() {
       controller.pause();
+
       /* Stop the estimate now; Spotify confirms with its next report. */
       if (report.playing) {
         moveTo(positionNow(), false);
@@ -148,13 +183,19 @@ export function createSpotifyClock(
     },
     seek(time) {
       const target = clamp(time);
+
       controller.seek(target);
-      if (!started) pendingSeek = target;
+
+      if (!started) {
+        pendingSeek = target;
+      }
+
       moveTo(target);
       emit('seek');
     },
     subscribe(listener) {
       listeners.add(listener);
+
       return () => listeners.delete(listener);
     },
     destroy() {

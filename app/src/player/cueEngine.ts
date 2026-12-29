@@ -87,6 +87,7 @@ export interface BoardChanges {
 /**
  * Prepares an episode's cues for {@link boardStateAt}. Call it once per episode (and again
  * if the cues or options change), not on every frame.
+ *
  * @param cues The episode's cues.json. Sorted by `t` already if it passed validation, but
  * the engine sorts again to be safe.
  * @param options Whether to include unreviewed cues.
@@ -98,6 +99,7 @@ export function createTimeline(cues: readonly Cue[], options: TimelineOptions = 
     .filter((cue) => includeUnreviewed || cue.reviewed)
     .slice()
     .sort((a, b) => a.t - b.t);
+
   return {
     cues: sorted,
     times: sorted.map((cue) => cue.t),
@@ -107,17 +109,24 @@ export function createTimeline(cues: readonly Cue[], options: TimelineOptions = 
 /**
  * Counts the cues that have fired by time `t` (those with `cue.t <= t`), using a binary
  * search. Because the cues are sorted, they are exactly the first `count` cues.
+ *
  * @param times Sorted cue times.
  * @param t The time, in seconds.
  */
 export function firedCount(times: readonly number[], t: number): number {
   let low = 0;
   let high = times.length;
+
   while (low < high) {
     const mid = (low + high) >>> 1;
-    if (times[mid]! <= t) low = mid + 1;
-    else high = mid;
+
+    if (times[mid]! <= t) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
   }
+
   return low;
 }
 
@@ -127,6 +136,7 @@ export function firedCount(times: readonly number[], t: number): number {
  * Finds how many cues have fired with a binary search, then replays just those cues in
  * order. Nothing is remembered between calls, so any `t`, in any order, gives the right
  * answer.
+ *
  * @param timeline The episode's prepared cues, from {@link createTimeline}.
  * @param t Seconds from the start of the episode. `Infinity` applies every cue (free-explore
  * mode). Negative or `NaN` gives an empty board.
@@ -141,17 +151,31 @@ export function boardStateAt(timeline: Timeline, t: number): BoardState {
 
   for (let i = 0; i < count; i++) {
     const cue = timeline.cues[i]!;
+
     switch (cue.action) {
       case 'pin':
         pinned.add(cue.evidence);
         break;
-      case 'connect':
+      case 'connect': {
         /* Skip strings to items that aren't on the board, e.g. when unreviewed pins are hidden. */
-        if (pinned.has(cue.from) && pinned.has(cue.to)) connections.push(toConnection(cue));
+        const bothOnBoard = pinned.has(cue.from) && pinned.has(cue.to);
+
+        if (bothOnBoard) {
+          connections.push(toConnection(cue));
+        }
+
         break;
-      case 'focus':
-        if (pinned.has(cue.evidence)) lastFocus = cue;
+      }
+
+      case 'focus': {
+        const onBoard = pinned.has(cue.evidence);
+
+        if (onBoard) {
+          lastFocus = cue;
+        }
+
         break;
+      }
     }
   }
 
@@ -161,6 +185,7 @@ export function boardStateAt(timeline: Timeline, t: number): BoardState {
 /**
  * Compares two board states and lists what changed, so the board animates only the
  * transitions (a newly pinned card, a new string) and never items that were already there.
+ *
  * @param prev The state the board is showing now, or `null` on first render (then nothing
  * counts as new, so a board opened mid-episode doesn't animate every card at once).
  * @param next The state to show next.
@@ -175,6 +200,7 @@ export function diffBoardStates(prev: BoardState | null, next: BoardState): Boar
       focusChanged: false,
     };
   }
+
   const prevPinned = new Set(prev.pinned);
   const nextPinned = new Set(next.pinned);
   const prevStrings = new Set(prev.connections.map((c) => c.cueId));

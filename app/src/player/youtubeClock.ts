@@ -66,6 +66,7 @@ interface LastCheck {
 /**
  * Creates a clock that follows a YouTube embed. The clock takes over the player: its
  * `destroy` also removes it.
+ *
  * @param player The embedded player, once it's ready.
  * @param options How far off the position must be to count as a jump, how often to check,
  *   and (for tests) a fake time source and timer.
@@ -79,6 +80,7 @@ export function createYouTubeClock(
     options.every ??
     ((check, intervalMs) => {
       const id = setInterval(check, intervalMs);
+
       return () => clearInterval(id);
     });
   const listeners = new Set<ClockListener>();
@@ -87,6 +89,7 @@ export function createYouTubeClock(
   /** Length in seconds, or `NaN` until YouTube knows it. */
   const duration = () => {
     const length = player.getDuration();
+
     return length > 0 ? length : NaN;
   };
 
@@ -98,13 +101,23 @@ export function createYouTubeClock(
 
   /** The position: YouTube's, or a jump we asked for while YouTube catches up. */
   const position = () => {
-    if (startAt !== null) return startAt;
+    if (startAt !== null) {
+      return startAt;
+    }
+
     const reported = Math.max(0, player.getCurrentTime() || 0);
+
     if (pendingSeek) {
       const arrived = Math.abs(reported - pendingSeek.time) <= options.seekDetectSec;
-      if (arrived || nowMs() > pendingSeek.untilMs) pendingSeek = null;
-      else return pendingSeek.time;
+      const gaveUp = nowMs() > pendingSeek.untilMs;
+
+      if (arrived || gaveUp) {
+        pendingSeek = null;
+      } else {
+        return pendingSeek.time;
+      }
     }
+
     return reported;
   };
 
@@ -116,13 +129,17 @@ export function createYouTubeClock(
 
   const emit = (event: ClockEvent) => {
     const current = snapshot();
-    for (const listener of listeners) listener(event, current);
+
+    for (const listener of listeners) {
+      listener(event, current);
+    }
   };
 
   let last: LastCheck = { position: snapshot().time, atMs: nowMs(), playing: snapshot().playing };
   /** Remembers where playback is now, as the starting point for the next check. */
   const remember = () => {
     const current = snapshot();
+
     last = { position: current.time, atMs: nowMs(), playing: current.playing };
   };
 
@@ -133,21 +150,37 @@ export function createYouTubeClock(
   };
 
   player.addEventListener('onStateChange', ({ data }) => {
-    if (destroyed) return;
-    if (data === YOUTUBE_STATE.playing && startAt !== null) {
-      /* The video has started: now it can go to the place asked for before. */
-      const target = startAt;
-      startAt = null;
-      jumpTo(target);
+    /** A place asked for before the video started. */
+    const askedFor = startAt;
+    /** The video has started, with a place to go to. */
+    const startedWithPlace = data === YOUTUBE_STATE.playing && askedFor !== null;
+
+    if (destroyed) {
+      return;
     }
+
+    if (startedWithPlace) {
+      /* The video has started: now it can go to the place asked for before. */
+      startAt = null;
+      jumpTo(askedFor);
+    }
+
     remember();
-    if (data === YOUTUBE_STATE.playing) emit('play');
-    else if (data === YOUTUBE_STATE.paused) emit('pause');
-    else if (data === YOUTUBE_STATE.ended) emit('ended');
+
+    if (data === YOUTUBE_STATE.playing) {
+      emit('play');
+    } else if (data === YOUTUBE_STATE.paused) {
+      emit('pause');
+    } else if (data === YOUTUBE_STATE.ended) {
+      emit('ended');
+    }
   });
 
   const stopChecking = every(() => {
-    if (destroyed) return;
+    if (destroyed) {
+      return;
+    }
+
     const expected = last.position + (last.playing ? (nowMs() - last.atMs) / 1000 : 0);
     const now = position();
     /*
@@ -156,13 +189,18 @@ export function createYouTubeClock(
      */
     const jumped =
       now > expected + options.seekDetectSec || now < last.position - options.seekDetectSec;
+
     remember();
-    if (jumped) emit('seek');
+
+    if (jumped) {
+      emit('seek');
+    }
   }, 1000 / options.checkHz);
 
   /** Whether the video hasn't played yet (it's still waiting at the start). */
   const notStarted = () => {
     const state = player.getPlayerState();
+
     return state === YOUTUBE_STATE.unstarted || state === YOUTUBE_STATE.cued;
   };
 
@@ -170,6 +208,7 @@ export function createYouTubeClock(
   const clamp = (time: number) => {
     const t = Number.isNaN(time) ? 0 : Math.max(time, 0);
     const length = duration();
+
     return Number.isFinite(length) ? Math.min(t, length) : t;
   };
 
@@ -179,13 +218,20 @@ export function createYouTubeClock(
     pause: () => player.pauseVideo(),
     seek(time) {
       const target = clamp(time);
-      if (notStarted()) startAt = target;
-      else jumpTo(target);
+      const waiting = notStarted();
+
+      if (waiting) {
+        startAt = target;
+      } else {
+        jumpTo(target);
+      }
+
       remember();
       emit('seek');
     },
     subscribe(listener) {
       listeners.add(listener);
+
       return () => listeners.delete(listener);
     },
     destroy() {

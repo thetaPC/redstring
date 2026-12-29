@@ -13,6 +13,7 @@ const DURATION = 5396;
 
 /**
  * Creates a YouTube clock around a fake player.
+ *
  * @returns The clock; the fake player's position, state and length, which tests set as
  * YouTube would; `changeState`, which sends a state change; `advance`, which moves fake
  * time forward by `sec` seconds (and the position too, while playing) and runs the clock's
@@ -21,6 +22,7 @@ const DURATION = 5396;
 function setup() {
   let fakeMs = 0;
   let check = () => {};
+
   const fake = { position: 0, state: YOUTUBE_STATE.cued as number, duration: DURATION };
   let onStateChange: ((event: YouTubeStateChange) => void) | undefined;
   const player = {
@@ -42,10 +44,12 @@ function setup() {
     nowMs: () => fakeMs,
     every: (run) => {
       check = run;
+
       return stop;
     },
   });
   const events: ClockEvent[] = [];
+
   clock.subscribe((event) => events.push(event));
 
   /** Sends a state change, as YouTube does. */
@@ -53,18 +57,25 @@ function setup() {
     fake.state = state;
     onStateChange?.({ data: state });
   };
+
   /** Moves time forward; the position moves with it while playing. Then runs a check. */
   const advance = (sec: number) => {
     fakeMs += sec * 1000;
-    if (fake.state === YOUTUBE_STATE.playing) fake.position += sec;
+
+    if (fake.state === YOUTUBE_STATE.playing) {
+      fake.position += sec;
+    }
+
     check();
   };
+
   return { clock, player, fake, changeState, advance, events, stop };
 }
 
 describe('createYouTubeClock', () => {
   it("reads YouTube's position, state and length directly", () => {
     const { clock, fake, changeState } = setup();
+
     expect(clock.now()).toEqual({ time: 0, playing: false, duration: DURATION });
     changeState(YOUTUBE_STATE.playing);
     fake.position = 12.34;
@@ -73,12 +84,14 @@ describe('createYouTubeClock', () => {
 
   it('reports the length as unknown until YouTube knows it', () => {
     const { clock, fake } = setup();
+
     fake.duration = 0;
     expect(clock.now().duration).toBeNaN();
   });
 
   it('tells listeners when the player plays, pauses or ends, and not while it loads', () => {
     const { changeState, events } = setup();
+
     changeState(YOUTUBE_STATE.playing);
     changeState(YOUTUBE_STATE.buffering);
     changeState(YOUTUBE_STATE.paused);
@@ -88,6 +101,7 @@ describe('createYouTubeClock', () => {
 
   it('plays, pauses and jumps the player, keeping jumps inside the video', () => {
     const { clock, player, changeState } = setup();
+
     clock.play();
     expect(player.playVideo).toHaveBeenCalled();
     changeState(YOUTUBE_STATE.playing);
@@ -101,6 +115,7 @@ describe('createYouTubeClock', () => {
 
   it('shows where a jump was asked to go until YouTube gets there, without a second jump', () => {
     const { clock, fake, changeState, advance, events } = setup();
+
     changeState(YOUTUBE_STATE.playing);
     advance(10);
     clock.seek(1800);
@@ -115,6 +130,7 @@ describe('createYouTubeClock', () => {
 
   it('waits to jump until the video starts, showing the place meanwhile', () => {
     const { clock, player, fake, changeState, events } = setup();
+
     /* Still cued: jumping now would make YouTube start playing by itself. */
     clock.seek(1199.8);
     expect(player.seekTo).not.toHaveBeenCalled();
@@ -134,6 +150,7 @@ describe('createYouTubeClock', () => {
 
   it("gives up waiting for a jump YouTube never makes, and shows YouTube's position", () => {
     const { clock, fake, changeState, advance } = setup();
+
     changeState(YOUTUBE_STATE.playing);
     clock.seek(1800);
     advance(3);
@@ -142,6 +159,7 @@ describe('createYouTubeClock', () => {
 
   it("notices a jump made with YouTube's own controls", () => {
     const { fake, changeState, advance, events } = setup();
+
     changeState(YOUTUBE_STATE.playing);
     advance(1);
     fake.position = 2500;
@@ -155,11 +173,15 @@ describe('createYouTubeClock', () => {
 
   it('does not count a position held back while the video loads as a jump', () => {
     const { fake, changeState, advance, events } = setup();
+
     changeState(YOUTUBE_STATE.playing);
     advance(1);
     /* Loading: the position stops moving, though time goes on. */
     changeState(YOUTUBE_STATE.buffering);
-    for (let check = 0; check < 20; check++) advance(0.25);
+    for (let check = 0; check < 20; check++) {
+      advance(0.25);
+    }
+
     changeState(YOUTUBE_STATE.playing);
     advance(0.25);
     expect(events).toEqual(['play', 'play']);
@@ -168,6 +190,7 @@ describe('createYouTubeClock', () => {
 
   it('stops checking and removes the player when destroyed', () => {
     const { clock, player, stop, changeState, events } = setup();
+
     clock.destroy();
     expect(stop).toHaveBeenCalled();
     expect(player.destroy).toHaveBeenCalled();

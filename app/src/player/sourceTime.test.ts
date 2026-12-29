@@ -25,6 +25,7 @@ describe('mainToSource', () => {
 
   it('shifts times before the first anchor by its offset', () => {
     const late: Anchor[] = [{ main: 100, source: 130 }];
+
     expect(mainToSource(10, late)).toBe(40);
   });
 
@@ -38,6 +39,7 @@ describe('mainToSource', () => {
       { main: 100, source: 100 },
       { main: 200, source: 300 },
     ];
+
     expect(mainToSource(50, three)).toBe(50);
     expect(mainToSource(150, three)).toBe(200);
   });

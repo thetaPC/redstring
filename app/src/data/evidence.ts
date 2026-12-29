@@ -15,6 +15,7 @@ const IMAGE_TYPES: ReadonlySet<Evidence['type']> = new Set([
 /**
  * True if an item should have an image but doesn't have one yet. Only possible while an
  * episode is `drafted`; the validator rejects it after that.
+ *
  * @param item The evidence item.
  */
 export function needsImage(item: Pick<Evidence, 'type' | 'src'>): boolean {

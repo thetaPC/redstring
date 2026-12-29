@@ -42,6 +42,7 @@ describe('pinPoint', () => {
 describe('stringShape', () => {
   it('draws a quadratic curve from pin to pin', () => {
     const { d } = stringShape({ x: 0, y: 0 }, { x: 400, y: 0 }, sag);
+
     expect(d).toBe('M 0 0 Q 200 40 400 0');
   });
 
@@ -59,6 +60,7 @@ describe('stringShape', () => {
 
   it('sags downwards even when the string runs uphill', () => {
     const { d } = stringShape({ x: 0, y: 300 }, { x: 400, y: 0 }, sag);
+
     expect(d).toBe('M 0 300 Q 200 200 400 0');
   });
 });
@@ -77,12 +79,14 @@ describe('nextWheelZoom', () => {
   it('zooms by the same percentage per notch at any zoom level', () => {
     const outFromOne = nextWheelZoom(1, notch(1), zoom) / 1;
     const outFromFar = nextWheelZoom(0.2, notch(1), zoom) / 0.2;
+
     expect(outFromOne).toBeCloseTo(outFromFar, 10);
     expect(outFromOne).toBeCloseTo(0.86, 2);
   });
 
   it('zooms in and back out to the same place', () => {
     const zoomedIn = nextWheelZoom(0.4, notch(-1), zoom);
+
     expect(zoomedIn).toBeGreaterThan(0.4);
     expect(nextWheelZoom(zoomedIn, notch(1), zoom)).toBeCloseTo(0.4, 10);
   });
@@ -90,20 +94,24 @@ describe('nextWheelZoom', () => {
   it('needs many notches to cross the whole zoom range, not one', () => {
     let scale = 0.4;
     let notches = 0;
+
     while (scale > zoom.minZoom) {
       scale = nextWheelZoom(scale, notch(1), zoom);
       notches++;
     }
+
     expect(notches).toBeGreaterThan(10);
   });
 
   it('uses the pinch speed for trackpad pinches', () => {
     const pinch = { deltaY: 10, deltaMode: 0, ctrlKey: true };
+
     expect(nextWheelZoom(1, pinch, zoom)).toBeCloseTo(Math.exp(-0.1), 10);
   });
 
   it('converts Firefox line scrolling to pixels', () => {
     const lines = { deltaY: 3, deltaMode: 1, ctrlKey: false };
+
     expect(nextWheelZoom(1, lines, zoom)).toBeCloseTo(Math.exp(-48 * 0.0015), 10);
   });
 
@@ -145,6 +153,7 @@ describe('cardBounds', () => {
       { x: 500, y: 400, width: 200, height: 250 },
       { x: 900, y: 600, width: 100, height: 100 },
     ];
+
     expect(cardBounds(cards, 50)).toEqual({ x: 450, y: 350, width: 600, height: 400 });
   });
 
@@ -166,6 +175,7 @@ const metrics: LabelMetrics = {
 describe('pointOnString', () => {
   it('runs from one pin to the other through the sagging middle', () => {
     const shape = stringShape({ x: 0, y: 0 }, { x: 400, y: 0 }, sag);
+
     expect(pointOnString(shape, 0)).toEqual({ x: 0, y: 0 });
     expect(pointOnString(shape, 1)).toEqual({ x: 400, y: 0 });
     expect(pointOnString(shape, 0.5)).toEqual(shape.mid);
@@ -190,13 +200,16 @@ describe('placeLabel', () => {
   it('moves along the string to get clear of a card in the middle', () => {
     const card = { x: 400, y: 0, width: 200, height: 200 };
     const center = placeLabel(shape, size, [card], 4);
+
     expect(center).not.toEqual(shape.mid);
     const box = { x: center.x - 54, y: center.y - 19, width: 108, height: 38 };
+
     expect(overlapArea(box, card)).toBe(0);
   });
 
   it('settles for the least covered spot when nothing is clear', () => {
     const wall = { x: -100, y: -100, width: 1200, height: 400 };
+
     expect(placeLabel(shape, size, [wall], 4)).toEqual(shape.mid);
   });
 });
@@ -209,6 +222,7 @@ describe('stringNumberSpot', () => {
 
   it('puts the number on the string, the gap out from the card edge', () => {
     const spot = stringNumberSpot(shape, true, card, [], 24, 30);
+
     expect(spot.y).toBeCloseTo(10);
     expect(spot.x).toBeGreaterThan(230);
     expect(spot.x).toBeLessThan(240);
@@ -218,6 +232,7 @@ describe('stringNumberSpot', () => {
     const reversed = stringShape({ x: 600, y: 10 }, { x: 100, y: 10 }, flat);
     const back = stringNumberSpot(reversed, false, card, [], 24, 30);
     const forth = stringNumberSpot(shape, true, card, [], 24, 30);
+
     expect(back.x).toBeCloseTo(forth.x);
     expect(back.y).toBeCloseTo(forth.y);
   });
@@ -225,6 +240,7 @@ describe('stringNumberSpot', () => {
   it('moves further out to stay clear of numbers already placed', () => {
     const first = stringNumberSpot(shape, true, card, [], 24, 30);
     const second = stringNumberSpot(shape, true, card, [first], 24, 30);
+
     expect(second.x - first.x).toBeGreaterThanOrEqual(24);
   });
 });
@@ -235,17 +251,20 @@ describe('readingOrder', () => {
 
   it('reads row by row from the top, left to right within a row', () => {
     const cards = [at(400, 300), at(0, 0), at(200, 300), at(300, 10)];
+
     expect(readingOrder(cards, 50)).toEqual([1, 3, 2, 0]);
   });
 
   it('keeps a slightly lower card in the row it belongs to', () => {
     /* The right card sits 40 lower than the left one: still the same row. */
     const cards = [at(300, 40), at(0, 0), at(0, 300)];
+
     expect(readingOrder(cards, 50)).toEqual([1, 0, 2]);
   });
 
   it('starts a new row once a card sits further down than the tolerance', () => {
     const cards = [at(0, 0), at(300, 60)];
+
     expect(readingOrder(cards, 50)).toEqual([0, 1]);
     expect(readingOrder([at(300, 0), at(0, 60)], 50)).toEqual([0, 1]);
   });
@@ -310,12 +329,14 @@ describe('zoomOutToShow', () => {
   it('zooms out just enough to bring the box in from the right', () => {
     /* The box's right edge is 980 px right of the middle; only 480 px fit. */
     const factor = zoomOutToShow(view, { x: 1300, y: 380, width: 180, height: 40 }, 20);
+
     expect(factor).toBeCloseTo(480 / 980);
   });
 
   it('uses whichever side needs the most room', () => {
     /* Above: 520 px out, 380 fit; left: 200 px out, 480 fit. */
     const factor = zoomOutToShow(view, { x: 300, y: -120, width: 100, height: 40 }, 20);
+
     expect(factor).toBeCloseTo(380 / 520);
   });
 });
@@ -336,6 +357,7 @@ describe('lightboxStringLayout', () => {
       settings,
       [],
     );
+
     /* Right: the panel's edge is at 700, the screen's at 1000, so the tag is at 850. */
     expect(right).toEqual({ end: { x: 1000, y: 400 }, tag: { x: 850, y: 400 } });
     /* Up: the panel's edge is at 250, the screen's at 0, so the tag is at 125. */
@@ -355,6 +377,7 @@ describe('lightboxStringLayout', () => {
       },
       [],
     );
+
     expect(place!.tag.x).toBe(900);
   });
 
@@ -373,6 +396,7 @@ describe('lightboxStringLayout', () => {
     const [a, b] = places.map((p) => p.tag);
     const apartX = Math.abs(a!.x - b!.x) >= size.width + settings.minGap;
     const apartY = Math.abs(a!.y - b!.y) >= size.height + settings.minGap;
+
     expect(apartX || apartY).toBe(true);
   });
 });
@@ -383,6 +407,7 @@ describe('clockwiseFromUp', () => {
     const right = clockwiseFromUp({ x: 1, y: 0 });
     const down = clockwiseFromUp({ x: 0, y: 1 });
     const left = clockwiseFromUp({ x: -1, y: 0 });
+
     expect(up).toBe(0);
     expect(up < right && right < down && down < left).toBe(true);
   });

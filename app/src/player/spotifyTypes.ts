@@ -21,6 +21,7 @@ export interface SpotifyPlaybackState {
 export interface SpotifyEmbedController {
   /**
    * Listens for the player's events.
+   *
    * @param event `ready` once the player has loaded, `playback_update` as playback changes.
    * @param listener Called with the event; `playback_update` events carry the player's state.
    */
@@ -36,6 +37,7 @@ export interface SpotifyEmbedController {
   pause(): void;
   /**
    * Jumps to a position.
+   *
    * @param seconds Seconds from the start of the episode.
    */
   seek(seconds: number): void;

@@ -26,6 +26,7 @@ describe('cardStringsInOrder', () => {
       ],
       pins,
     );
+
     expect(strings.map((s) => s.other)).toEqual(['above', 'right', 'below', 'left']);
     expect(strings.map((s) => s.fromStart)).toEqual([true, false, false, true]);
     expect(strings[1]!.direction).toEqual({ x: 100, y: 0 });
@@ -37,6 +38,7 @@ describe('cardStringsInOrder', () => {
       [string('c1', 'left', 'right'), string('c2', 'hub', 'gone'), string('c3', 'hub', 'below')],
       pins,
     );
+
     expect(strings.map((s) => s.connection.cueId)).toEqual(['c3']);
   });
 });

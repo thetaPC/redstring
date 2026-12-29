@@ -75,10 +75,6 @@ export function Terminal({ episodes }: TerminalProps) {
   });
   const searchRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    warmedUp = true;
-  }, []);
-
   const found = searchEpisodes(episodes, query);
   /** Finds an episode in the results by its slug. */
   const bySlug = (slug: string | null) => found.find(({ episode }) => episode.slug === slug);
@@ -98,7 +94,9 @@ export function Terminal({ episodes }: TerminalProps) {
 
   /** Esc clears the search. */
   const onSearchKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && query) {
+    const clears = event.key === 'Escape' && query !== '';
+
+    if (clears) {
       event.preventDefault();
       search('');
     }
@@ -109,7 +107,13 @@ export function Terminal({ episodes }: TerminalProps) {
     const links = [...event.currentTarget.querySelectorAll('a')];
     const at = links.indexOf(document.activeElement as HTMLAnchorElement);
     const to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: links.length - 1 }[event.key];
-    if (at < 0 || to === undefined) return;
+    /** Not on a link, or not a key that moves. */
+    const staysPut = at < 0 || to === undefined;
+
+    if (staysPut) {
+      return;
+    }
+
     event.preventDefault();
     links[Math.max(0, Math.min(to, links.length - 1))]?.focus();
   };
@@ -118,16 +122,29 @@ export function Terminal({ episodes }: TerminalProps) {
   const search = (text: string) => {
     setQuery(text);
     setStopSlug(null);
-    if (!text) setCursor({ at: 0, scrolled: 0 });
+
+    if (!text) {
+      setCursor({ at: 0, scrolled: 0 });
+    }
   };
+
+  useEffect(() => {
+    warmedUp = true;
+  }, []);
 
   return (
     <div className={warmUp ? `${styles.terminal} ${styles.warmUp}` : styles.terminal}>
       <form
         role="search"
         onSubmit={(event) => {
+          const firstMatch = found[0];
+          const opensMatch = query.trim() !== '' && firstMatch !== undefined;
+
           event.preventDefault();
-          if (query.trim() && found[0]) void navigate(pathOf(found[0]));
+
+          if (opensMatch) {
+            void navigate(pathOf(firstMatch));
+          }
         }}
       >
         <label className={styles.search} data-tour="search">
@@ -178,6 +195,7 @@ export function Terminal({ episodes }: TerminalProps) {
             <ul className={styles.rows}>
               {inYear.map((bundle) => {
                 const { slug, title, publishedAt } = bundle.episode;
+
                 return (
                   <li key={slug}>
                     <Link

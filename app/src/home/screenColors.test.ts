@@ -20,6 +20,7 @@ describe('screenColors', () => {
   it('keeps every piece of text at the minimum contrast, however the knobs are turned', () => {
     for (const knobs of EVERY_SETTING) {
       const colors = screenColors(knobs, minTextContrast);
+
       /* Text on the glass. */
       expect(contrastRatio(colors.glow, colors.glassCenter)).toBeGreaterThanOrEqual(
         minTextContrast,
@@ -37,6 +38,7 @@ describe('screenColors', () => {
         { contrast: 0, brightness: brightness / knobSteps },
         minTextContrast,
       );
+
       expect(contrastRatio(colors.dim, colors.glassCenter)).toBeLessThan(minTextContrast + 0.1);
     }
   });
@@ -61,6 +63,7 @@ describe('screenColors', () => {
               minTextContrast,
             ),
           );
+
         expect(at(step, fixed)).not.toBe(at(step - 1, fixed));
         expect(at(fixed, step)).not.toBe(at(fixed, step - 1));
       }
@@ -70,6 +73,7 @@ describe('screenColors', () => {
   it('turning contrast up raises the contrast, and brightness up lightens the glass', () => {
     const low = screenColors({ contrast: 0.2, brightness: 0.2 }, minTextContrast);
     const high = screenColors({ contrast: 0.8, brightness: 0.8 }, minTextContrast);
+
     expect(contrastRatio(high.glow, high.glassCenter)).toBeGreaterThan(
       contrastRatio(low.glow, low.glassCenter),
     );

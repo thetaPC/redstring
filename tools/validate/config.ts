@@ -251,6 +251,7 @@ export interface RedstringConfig {
 
 /**
  * Reads `redstring.config.json`.
+ *
  * @param file Path to the config file. Defaults to the one at the repo root.
  */
 export function loadConfig(file = CONFIG_PATH): RedstringConfig {
