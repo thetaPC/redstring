@@ -20,6 +20,7 @@ export function TourNote({
 }: TooltipRenderProps) {
   const titleId = useId();
   const bodyId = useId();
+
   return (
     <div
       {...tooltipProps}

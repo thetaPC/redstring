@@ -2,8 +2,8 @@
  * Shared set-up for the end-to-end tests: opening the sample episode at a moment, finding its
  * cards, and pressing Tab in a way that works in every browser.
  *
- * Every test starts as a visitor who has seen the tours, so a tour doesn't cover the page;
- * `test.use({ firstVisit: true })` starts as someone who hasn't.
+ * Every test starts as a visitor who has seen the tours and the tips, so neither covers the
+ * page; `test.use({ firstVisit: true })` starts as someone who hasn't.
  *
  * The tests use the made-up sample episode, so they need no network, and tagging a real
  * episode can't break them. Its cards, in reading order (the order Tab goes through them):
@@ -39,29 +39,40 @@ interface Fixtures {
    * reaches them. So WebKit on a Mac gets Option+Tab.
    */
   tab: (back?: 'back') => Promise<void>;
-  /** Start as a first-time visitor, who hasn't seen any tour. Off unless a test file turns it on. */
+  /** Start as a first-time visitor, who hasn't seen any tour or tip. Off unless a test file turns it on. */
   firstVisit: boolean;
 }
 
 /** Every tour, as the settings name them. */
-const TOURS = ['home'];
+const TOURS = ['home', 'episode'];
+
+/** Every tip, as the settings name them. */
+const HINTS = ['first-flip', 'first-pick', 'first-open', 'went-back'];
 
 /** Playwright's `test`, with {@link Fixtures}. Fails any test whose page throws an error. */
 export const test = base.extend<Fixtures>({
   firstVisit: [false, { option: true }],
   page: async ({ page, firstVisit }, use) => {
     if (!firstVisit) {
-      /* Before any page script runs, on every load: add the tours to whatever settings are saved. */
-      await page.addInitScript((tours) => {
-        const key = 'redstring:settings';
-        let saved: Record<string, unknown> = {};
-        try {
-          saved = JSON.parse(window.localStorage.getItem(key) ?? '{}') as Record<string, unknown>;
-        } catch {
-          /* Unreadable: start over. */
-        }
-        window.localStorage.setItem(key, JSON.stringify({ ...saved, toursSeen: tours }));
-      }, TOURS);
+      /* Before any page script runs, on every load: add the tours and tips to whatever settings are saved. */
+      await page.addInitScript(
+        ({ tours, hints }) => {
+          const key = 'redstring:settings';
+          let saved: Record<string, unknown> = {};
+
+          try {
+            saved = JSON.parse(window.localStorage.getItem(key) ?? '{}') as Record<string, unknown>;
+          } catch {
+            /* Unreadable: start over. */
+          }
+
+          window.localStorage.setItem(
+            key,
+            JSON.stringify({ ...saved, toursSeen: tours, hintsSeen: hints }),
+          );
+        },
+        { tours: TOURS, hints: HINTS },
+      );
     }
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
