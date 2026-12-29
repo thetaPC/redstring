@@ -208,7 +208,9 @@
 
 /* A button in the panel, such as "Take the tour again": a real button, the panel's full width. */
 .settingsAction {
+  display: block;
   width: 100%;
+  box-sizing: border-box;
   margin-top: 4px;
   padding: 6px 10px;
   border: 1px solid #3a3632;
@@ -219,6 +221,10 @@
   font-size: 14px;
   text-align: left;
   cursor: pointer;
+}
+
+.settingsAction:is(a) {
+  text-decoration: none;
 }
 
 .settingsAction:hover {

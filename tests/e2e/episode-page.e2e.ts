@@ -60,5 +60,21 @@ test.describe('Episode page', () => {
       await card(page, 'keeper').click();
       await expect(keyCap).toBeVisible();
     });
+
+    test('"Report a problem" opens a site issue in a new tab, with the page and time filled in', async ({
+      page,
+    }) => {
+      await openEpisode(page, 130);
+      await page.getByRole('button', { name: 'Settings' }).click();
+      const report = page.getByRole('link', { name: 'Report a problem' });
+
+      await expect(report).toBeVisible();
+      await expect(report).toHaveAttribute('target', '_blank');
+      const url = new URL((await report.getAttribute('href'))!);
+
+      expect(url.searchParams.get('template')).toBe('site-problem.yml');
+      expect(url.searchParams.get('page')).toBe(page.url());
+      expect(url.searchParams.get('time')).toBe('2:10');
+    });
   });
 });

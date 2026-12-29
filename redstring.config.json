@@ -98,9 +98,10 @@
   },
   "repo": {
     "url": "https://github.com/thetaPC/redstring",
-    "$comment": "Where listeners report problems. The lightbox links to a new issue using this form (.github/ISSUE_TEMPLATE/).",
+    "$comment": "Where listeners report problems, with these forms (.github/ISSUE_TEMPLATE/): the lightbox's link uses the evidence form; Settings and the home page use the site form.",
     "newIssueUrl": "https://github.com/thetaPC/redstring/issues/new",
-    "evidenceIssueTemplate": "evidence-problem.yml"
+    "evidenceIssueTemplate": "evidence-problem.yml",
+    "siteIssueTemplate": "site-problem.yml"
   },
   "player": {
     "clockSampleHz": 4,

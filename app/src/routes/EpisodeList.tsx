@@ -6,8 +6,11 @@
  * tagging.
  *
  * A first visit gets a short tour; "Take the tour" in the small print shows it again.
+ * "Report a problem" there opens a new GitHub issue about the site.
  */
+import config from '../../../redstring.config.json';
 import { episodes, listedEpisodes } from '../data/episodes.ts';
+import { siteIssueUrl } from '../data/issueLink.ts';
 import { takeTourAgain } from '../guide/toursSeen.ts';
 import { Computer } from '../home/Computer.tsx';
 import { HomeTour } from '../home/HomeTour.tsx';
@@ -42,6 +45,14 @@ export function EpisodeList() {
           <button type="button" className={styles.tourLink} onClick={() => takeTourAgain('home')}>
             Take the tour
           </button>
+          {' · '}
+          <a
+            href={siteIssueUrl(config.repo, { pageUrl: window.location.href })}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Report a problem
+          </a>
         </p>
       </footer>
       <HomeTour />
