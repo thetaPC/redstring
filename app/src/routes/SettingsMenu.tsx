@@ -7,8 +7,12 @@
  *   episode. For this visit only, so nobody comes back to an episode already spoiled.
  * - Every episode: "Show keyboard hints", saved in the browser so it lasts between visits
  *   (off at first).
+ * - Help: "Take the tour again", which also brings back the one-time tips. A button, not a
+ *   setting, in a group of its own so it doesn't read as one.
  */
-import { useId } from 'react';
+import { useId, useRef } from 'react';
+import { showHintsAgain } from '../guide/hints.ts';
+import { takeTourAgain } from '../guide/toursSeen.ts';
 import { useSettings } from './settings.ts';
 import styles from './routes.module.css';
 
@@ -24,12 +28,26 @@ export interface SettingsMenuProps {
 export function SettingsMenu({ showWholeBoard, onShowWholeBoard }: SettingsMenuProps) {
   const [settings, update] = useSettings();
   const panelId = useId();
+  const helpId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+
   return (
     <>
-      <button type="button" className={styles.settingsButton} popoverTarget={panelId}>
+      <button
+        type="button"
+        className={styles.settingsButton}
+        popoverTarget={panelId}
+        data-tour="settings"
+      >
         Settings
       </button>
-      <div id={panelId} popover="auto" className={styles.settingsPanel} aria-label="Settings">
+      <div
+        ref={panelRef}
+        id={panelId}
+        popover="auto"
+        className={styles.settingsPanel}
+        aria-label="Settings"
+      >
         <fieldset className={styles.settingsGroup}>
           <legend className={styles.settingsHeading}>This episode</legend>
           <label className={styles.settingsOption}>
@@ -52,6 +70,23 @@ export function SettingsMenu({ showWholeBoard, onShowWholeBoard }: SettingsMenuP
             Show keyboard hints
           </label>
         </fieldset>
+        <div className={styles.settingsGroup} role="group" aria-labelledby={helpId}>
+          <h2 id={helpId} className={styles.settingsHeading}>
+            Help
+          </h2>
+          <button
+            type="button"
+            className={styles.settingsAction}
+            onClick={() => {
+              /* Close the panel first, so the tour has the page to itself. */
+              panelRef.current?.hidePopover?.();
+              takeTourAgain('episode');
+              showHintsAgain();
+            }}
+          >
+            Take the tour again
+          </button>
+        </div>
       </div>
     </>
   );

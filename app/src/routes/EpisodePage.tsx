@@ -19,11 +19,17 @@
  * than one version has a "Playing on" menu in the player's corner; switching keeps the
  * place and saves the choice for every episode. Either way the clock speaks main-version
  * time (the time cues use), converting through the version's anchors.
+ *
+ * The first time any episode opens, a short tour shows how the page works; after that,
+ * one-time tips explain things as they first happen (see `guide/hints.ts`). This page asks
+ * for the tip about going back; the board asks for the ones about its cards.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import config from '../../../redstring.config.json';
 import { Board } from '../board/Board.tsx';
+import { Hints } from '../guide/Hints.tsx';
+import { showHint } from '../guide/hints.ts';
 import { episodes, type EpisodeBundle } from '../data/episodes.ts';
 import type { Source } from '../data/types.generated.ts';
 import { formatClock } from '../data/formatClock.ts';
@@ -40,6 +46,7 @@ import { YouTubePlayer } from '../player/YouTubePlayer.tsx';
 import { useSettings } from './settings.ts';
 import { NotFound } from './NotFound.tsx';
 import { CueTicks } from './CueTicks.tsx';
+import { EpisodeTour } from './EpisodeTour.tsx';
 import { SettingsMenu } from './SettingsMenu.tsx';
 import styles from './routes.module.css';
 
@@ -93,6 +100,9 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
   const [explore, setExplore] = useState(false);
   /** True for a moment after the dev server's "copy t" button copied the time. */
   const [copied, setCopied] = useState(false);
+  /** The docked player and our timeline, for tips to point at. */
+  const dockRef = useRef<HTMLElement>(null);
+  const timelineRef = useRef<HTMLElement>(null);
 
   const clock = playerClock ?? mockClock;
   const { time, playing, duration } = useClockTime(clock, config.player.clockSampleHz);
@@ -120,6 +130,27 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
   const titles = useMemo(() => new Map(evidence.map((item) => [item.id, item.title])), [evidence]);
   /** Our own timeline: on the dev server, or wherever there's no official player to use. */
   const showTimeline = import.meta.env.DEV || !source || playerError !== null;
+
+  /*
+   * The first time cards turn face down again while following the episode (the viewer went
+   * back), a tip says why, beside the episode's player (or our timeline, if there's no
+   * player). Leaving "Show whole board" turns cards face down too, but that isn't going back.
+   */
+  const pinnedCount = state.pinned.length;
+  const before = useRef({ pinnedCount, explore });
+
+  useEffect(() => {
+    const last = before.current;
+    const wentBack = !explore && !last.explore && pinnedCount < last.pinnedCount;
+
+    before.current = { pinnedCount, explore };
+
+    if (!wentBack) {
+      return;
+    }
+
+    showHint('went-back', dockRef.current ?? timelineRef.current);
+  }, [pinnedCount, explore]);
 
   /* Once the new player is ready after a switch, send it to where the viewer was. */
   useEffect(() => {
@@ -223,7 +254,13 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
 
         {/* Marked as covering the board, so the board keeps picked labels out from under it. */}
         {source && (
-          <aside className={styles.dock} aria-label="Episode player" data-covers-board>
+          <aside
+            ref={dockRef}
+            className={styles.dock}
+            aria-label="Episode player"
+            data-covers-board
+            data-tour="player"
+          >
             <div className={styles.dockHeader}>
               {episode.sources.length > 1 ? (
                 <label className={styles.sourceSwitch}>
@@ -256,7 +293,7 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
                 Cards may turn over early or late:{' '}
                 {warning === 'not-lined-up'
                   ? `this board was timed on ${mainName}.`
-                  : `this ${SOURCE_THING[source.kind]}'s length has changed since the board was timed.`}
+                  : `ads have changed this ${SOURCE_THING[source.kind]}'s length since the board was timed.`}
               </p>
             )}
             {playerError ? (
@@ -293,7 +330,7 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
       </main>
 
       {showTimeline && (
-        <footer className={styles.timeline}>
+        <footer ref={timelineRef} className={styles.timeline} data-tour="timeline">
           <button
             type="button"
             className={styles.playButton}
@@ -373,6 +410,9 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
           )}
         </footer>
       )}
+
+      <EpisodeTour hasPlayer={source !== undefined} hasVersions={episode.sources.length > 1} />
+      <Hints />
     </div>
   );
 }

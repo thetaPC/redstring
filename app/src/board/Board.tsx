@@ -37,6 +37,10 @@
  * like clicking it, and the picked card looks the same as a focused one. Each newly pinned
  * item is announced to screen readers. Animations respect the user's
  * reduced-motion setting.
+ *
+ * One-time tips (see `guide/hints.ts`) explain the cards as things first happen: the first
+ * card turning over (or every card, with "Show whole board"), the first card picked (if it
+ * has strings) and the first card opened. Doing what a tip says puts it away.
  */
 import { useMemo, useRef, useState, useEffect } from 'react';
 import { MotionConfig } from 'motion/react';
@@ -47,6 +51,7 @@ import {
 } from 'react-zoom-pan-pinch';
 import config from '../../../redstring.config.json';
 import { needsImage } from '../data/evidence.ts';
+import { dismissHint, showHint, WHOLE_BOARD_FLIP_TEXT } from '../guide/hints.ts';
 import { evidenceIssueUrl } from '../data/issueLink.ts';
 import type { Episode, Evidence, EvidenceList } from '../data/types.generated.ts';
 import type { BoardState } from '../player/cueEngine.ts';
@@ -450,6 +455,81 @@ export function Board(props: BoardProps) {
     panToCard(transformRef.current, boardRef.current, focusId, animationTime);
   }, [focusId, exploring, animationTime]);
 
+  /*
+   * The first time a card turns over, a tip beside it says what that means, once it has
+   * finished turning. With "Show whole board", every card turns over at once: the tip goes
+   * on the first card in reading order.
+   */
+  const pinnedCount = state.pinned.length;
+  const shownBefore = useRef(pinnedCount);
+  const turnedOver = exploring ? cardItems[0]?.id : state.pinned.at(-1);
+  const revealMs = reducedMotion ? 0 : REVEAL.pinOutMs + REVEAL.flipMs + REVEAL.pinInMs;
+
+  useEffect(() => {
+    const before = shownBefore.current;
+    const noCardTurned = pinnedCount <= before || !turnedOver;
+    const text = exploring ? WHOLE_BOARD_FLIP_TEXT : undefined;
+
+    shownBefore.current = pinnedCount;
+
+    if (noCardTurned) {
+      return;
+    }
+
+    /* Not cancelled when the next card turns over: a card no longer on screen is skipped anyway. */
+    window.setTimeout(
+      () => showHint('first-flip', document.getElementById(cardElementId(turnedOver)), text),
+      revealMs,
+    );
+  }, [pinnedCount, turnedOver, exploring, revealMs]);
+
+  /*
+   * Picking a card is what the first tip asks for, so it puts that tip away. The first card
+   * picked that has strings gets a tip on how they work; picking another card, or none,
+   * puts that one away.
+   */
+  const hasStrings = numberedStrings.length > 0;
+
+  useEffect(() => {
+    if (!card) {
+      dismissHint('first-pick');
+
+      return;
+    }
+
+    dismissHint('first-flip');
+    dismissHint('first-pick');
+
+    if (hasStrings) {
+      showHint('first-pick', document.getElementById(cardElementId(card)));
+    }
+  }, [card, hasStrings]);
+
+  /*
+   * Opening a card is what the pick tip ends with, so it puts that away. The first card
+   * opened gets a tip on its tabs, beside them (cards with only one part have no tabs, and
+   * no tip).
+   */
+  const openId = openItem?.id ?? null;
+
+  useEffect(() => {
+    if (!openId) {
+      dismissHint('first-open');
+
+      return;
+    }
+
+    /* Next frame: once the lightbox is open and laid out. */
+    const frame = requestAnimationFrame(() =>
+      showHint('first-open', document.querySelector('dialog[open] [role="tablist"]')),
+    );
+
+    dismissHint('first-flip');
+    dismissHint('first-pick');
+
+    return () => cancelAnimationFrame(frame);
+  }, [openId]);
+
   /**
    * A card was clicked: pick it (moving over to it if it's partly out of view), or open it
    * if it's already picked.
@@ -631,6 +711,7 @@ export function Board(props: BoardProps) {
         <div className={styles.controls}>
           <button
             type="button"
+            data-tour="fit"
             onClick={() => {
               noteUserMove();
               void transformRef.current?.fitToView({ animationTime });

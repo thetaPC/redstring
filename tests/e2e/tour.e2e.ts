@@ -48,10 +48,12 @@ test.describe('Home tour', () => {
   test('closes with Esc, and "Take the tour" shows it again, giving focus back after', async ({
     page,
   }) => {
+    const takeTour = page.getByRole('button', { name: 'Take the tour' });
+
     await expect(stop(page)).toHaveText('Case files');
     await page.keyboard.press('Escape');
     await expect(note(page)).toHaveCount(0);
-    const takeTour = page.getByRole('button', { name: 'Take the tour' });
+
     /* From the keyboard: Safari doesn't focus a button that's clicked, so there'd be no focus to give back. */
     await takeTour.focus();
     await page.keyboard.press('Enter');

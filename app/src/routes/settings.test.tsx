@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  *
  * Tests for the viewer's settings: defaults, saving, ignoring a broken saved entry, a player that doesn't exist, a knob
- * step out of range or a tour that doesn't exist, and components updating when a setting changes.
+ * step out of range or a tour or tip that doesn't exist, and components updating when a setting changes.
  */
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -73,6 +73,15 @@ describe('settings', () => {
       window.localStorage.setItem(SETTINGS_KEY, JSON.stringify({ toursSeen: saved }));
       expect(readSettings().toursSeen).toEqual([]);
     }
+  });
+
+  it('keeps only the seen tips that exist, each once', () => {
+    expect(readSettings().hintsSeen).toEqual([]);
+    window.localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ hintsSeen: ['first-pick', 'first-pick', 'first-tab'] }),
+    );
+    expect(readSettings().hintsSeen).toEqual(['first-pick']);
   });
 
   it('updates components when a setting changes', () => {

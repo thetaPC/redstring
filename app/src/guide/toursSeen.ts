@@ -6,15 +6,21 @@ import { readSettings, updateSettings, type TourName } from '../routes/settings.
 
 /**
  * Remembers a tour as seen, so it doesn't show again.
+ *
  * @param name The tour seen.
  */
 export function markSeen(name: TourName): void {
   const { toursSeen } = readSettings();
-  if (!toursSeen.includes(name)) updateSettings({ toursSeen: [...toursSeen, name] });
+  const seenBefore = toursSeen.includes(name);
+
+  if (!seenBefore) {
+    updateSettings({ toursSeen: [...toursSeen, name] });
+  }
 }
 
 /**
  * Shows a tour again, at once if its page is open, or else the next time it's visited.
+ *
  * @param name The tour to show.
  */
 export function takeTourAgain(name: TourName): void {

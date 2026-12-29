@@ -1,6 +1,6 @@
 /**
  * The viewer's settings (whether to show keyboard hints, which version of an episode to play,
- * where the home page's monitor knobs are turned, and which tours they've seen), kept in the browser's
+ * where the home page's monitor knobs are turned, and which tours and tips they've seen), kept in the browser's
  * localStorage so they last between visits. Nothing is sent anywhere: the site has no
  * backend. Every part of the page that reads them updates when they change, including in
  * other tabs.
@@ -13,10 +13,25 @@ import type { Source } from '../data/types.generated.ts';
 const KNOB_STEPS = config.home.knobSteps;
 
 /** The pages with a first-visit tour. */
-export type TourName = 'home';
+export type TourName = 'home' | 'episode';
 
 /** Every tour, to check saved `toursSeen` against. */
-const TOUR_NAMES: readonly TourName[] = ['home'];
+const TOUR_NAMES: readonly TourName[] = ['home', 'episode'];
+
+/**
+ * The one-time tips on an episode's board, each shown the first time something happens:
+ * the first card turning over, the first card picked, the first card opened and the first
+ * jump back.
+ */
+export type HintName = 'first-flip' | 'first-pick' | 'first-open' | 'went-back';
+
+/** Every tip, to check saved `hintsSeen` against. */
+export const HINT_NAMES: readonly HintName[] = [
+  'first-flip',
+  'first-pick',
+  'first-open',
+  'went-back',
+];
 
 /** Everything the viewer can set. */
 export interface Settings {
@@ -40,13 +55,18 @@ export interface Settings {
    * again takes its name out.
    */
   toursSeen: TourName[];
+  /**
+   * The tips the viewer has seen (dismissed, or moved on from), so each shows only once.
+   * Taking the episode tour again brings them all back.
+   */
+  hintsSeen: HintName[];
 }
 
 /**
  * Settings for someone who hasn't changed anything. Keyboard hints start off, so a first
  * visit isn't crowded with key caps; viewers who want them turn them on. Episodes play on
  * Spotify, where every episode is (early ones aren't on YouTube). The knobs start
- * halfway (rounded down if the steps are odd). No tour has been seen yet.
+ * halfway (rounded down if the steps are odd). No tour or tip has been seen yet.
  */
 export const DEFAULT_SETTINGS: Settings = {
   showKeyHints: false,
@@ -54,6 +74,7 @@ export const DEFAULT_SETTINGS: Settings = {
   screenContrast: Math.floor(KNOB_STEPS / 2),
   screenBrightness: Math.floor(KNOB_STEPS / 2),
   toursSeen: [],
+  hintsSeen: [],
 };
 
 /** Every kind of player an episode can play on, to check a saved `playOn` against. */
@@ -95,7 +116,8 @@ export function readSettings(): Settings {
       : DEFAULT_SETTINGS.playOn,
     screenContrast: knobStep(saved.screenContrast, DEFAULT_SETTINGS.screenContrast),
     screenBrightness: knobStep(saved.screenBrightness, DEFAULT_SETTINGS.screenBrightness),
-    toursSeen: toursSeen(saved.toursSeen),
+    toursSeen: namesSeen(saved.toursSeen, TOUR_NAMES),
+    hintsSeen: namesSeen(saved.hintsSeen, HINT_NAMES),
   };
   cache = { raw, settings };
   return settings;
@@ -108,10 +130,21 @@ function knobStep(saved: unknown, fallback: number): number {
     : fallback;
 }
 
-/** The saved tours that still exist, each once; anything that isn't a list counts as none seen. */
-function toursSeen(saved: unknown): TourName[] {
-  if (!Array.isArray(saved)) return DEFAULT_SETTINGS.toursSeen;
-  return TOUR_NAMES.filter((name) => saved.includes(name));
+/**
+ * The saved tours or tips that still exist, each once; anything that isn't a list counts as
+ * none seen.
+ *
+ * @param saved What was saved.
+ * @param names Every tour or tip there is.
+ */
+function namesSeen<Name extends string>(saved: unknown, names: readonly Name[]): Name[] {
+  const isList = Array.isArray(saved);
+
+  if (!isList) {
+    return [];
+  }
+
+  return names.filter((name) => saved.includes(name));
 }
 
 /**

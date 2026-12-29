@@ -28,7 +28,7 @@ const STOPS: TourStop[] = [
     title: 'Pick one',
     body: (
       <p>
-        Click a case to open its board. With the keyboard, the Up and Down arrow keys move through
+        Select a case to open its board. With the keyboard, the Up and Down arrow keys move through
         the list.
       </p>
     ),
@@ -39,7 +39,7 @@ const STOPS: TourStop[] = [
     title: 'Hard to read?',
     body: (
       <>
-        <p>Click the knobs to change the screen's contrast and brightness. We'll remember them.</p>
+        <p>Select the knobs to change the screen's contrast and brightness. We'll remember them.</p>
         <p className={styles.aside}>"Take the tour" at the bottom of the page shows this again.</p>
       </>
     ),

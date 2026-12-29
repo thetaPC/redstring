@@ -1,0 +1,103 @@
+/* A tip: a small dark bubble beside one thing, which gets a soft red ring. */
+
+.bubble {
+  z-index: 900;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(270px, calc(100vw - 20px));
+  padding: 10px 12px;
+  border: 1px solid #3a3632;
+  border-radius: 8px;
+  background: #161412;
+  color: #f2efea;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
+  font:
+    13.5px/1.4 system-ui,
+    sans-serif;
+  text-align: left;
+}
+
+.words {
+  margin: 0;
+}
+
+.gotIt {
+  display: block;
+  margin: 8px 0 0 auto;
+  padding: 3px 9px;
+  border: none;
+  border-radius: 5px;
+  background: #3a3632;
+  color: #f2efea;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.gotIt:hover {
+  background: #4a4540;
+}
+
+.gotIt:focus-visible {
+  outline: 2px solid #c8372d;
+  outline-offset: 2px;
+}
+
+/* The arrow: a turned square, on the side facing the thing, with the bubble's border on its outer edges. */
+.arrow {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 1px solid #3a3632;
+  background: #161412;
+  transform: rotate(45deg);
+}
+
+.arrow[data-side='top'] {
+  top: -7px;
+  border-right: none;
+  border-bottom: none;
+}
+
+.arrow[data-side='bottom'] {
+  bottom: -7px;
+  border-top: none;
+  border-left: none;
+}
+
+.arrow[data-side='left'] {
+  left: -7px;
+  border-top: none;
+  border-right: none;
+}
+
+.arrow[data-side='right'] {
+  right: -7px;
+  border-bottom: none;
+  border-left: none;
+}
+
+/* The ring around the thing a tip is about; placed every frame from the thing's box. */
+.ring {
+  position: fixed;
+  z-index: 899;
+  top: 0;
+  left: 0;
+  border-radius: 10px;
+  outline: 2px solid #c8372d;
+  outline-offset: 3px;
+  pointer-events: none;
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    outline-color: rgb(200 55 45 / 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    animation: none;
+  }
+}

@@ -346,7 +346,7 @@ describe('length warning', () => {
     await screen.findByRole('button', { name: 'Play' });
     reportSpotify({ durationSec: onBoth.episode.durationSec + 90, playing: true });
     expect(warning()).toHaveTextContent(
-      "Cards may turn over early or late: this episode's length has changed since the board was timed.",
+      "Cards may turn over early or late: ads have changed this episode's length since the board was timed.",
     );
   });
 

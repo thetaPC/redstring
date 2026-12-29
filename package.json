@@ -27,6 +27,7 @@
     "ci": "npm run check:types && npm run validate && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build"
   },
   "dependencies": {
+    "@floating-ui/react-dom": "^2.1.10",
     "@fontsource/kalam": "^5.3.1",
     "@fontsource/special-elite": "^5.3.1",
     "@fontsource/vt323": "^5.3.1",

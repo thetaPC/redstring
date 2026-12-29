@@ -35,13 +35,19 @@ const COLORS = {
 
 /** Whether a tour event means the viewer is done with the tour: finished, skipped or closed with Esc. */
 function endsTour(event: EventData): boolean {
-  if (event.type === EVENTS.TOUR_END) return true;
+  if (event.type === EVENTS.TOUR_END) {
+    return true;
+  }
+
   return event.action === ACTIONS.SKIP || event.action === ACTIONS.CLOSE;
 }
 
 /** Where a stop's note goes: its chosen side, the side with most room, or the middle of the page if it points at nothing. */
 function placementOf(stop: TourStop): Placement | 'auto' | 'center' {
-  if (!stop.target) return 'center';
+  if (!stop.target) {
+    return 'center';
+  }
+
   return stop.placement ?? 'auto';
 }
 
@@ -61,7 +67,11 @@ export default function TourRun({ stops, lastLabel, onEnd }: TourRunProps) {
       steps={steps}
       tooltipComponent={TourNote}
       onEvent={(event) => {
-        if (endsTour(event)) onEnd();
+        const ended = endsTour(event);
+
+        if (ended) {
+          onEnd();
+        }
       }}
       locale={{ back: 'Back', next: 'Next', last: lastLabel, skip: 'Skip tour' }}
       options={{

@@ -9,6 +9,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import config from '../../../redstring.config.json';
 import { useSettings, type TourName } from '../routes/settings.ts';
+import { setTourOpen } from './hints.ts';
 import { markSeen } from './toursSeen.ts';
 
 /** One stop on a tour. */
@@ -47,8 +48,12 @@ const TourRun = lazy(loadTourRun);
 
 /** Whether a stop can be shown now: it points at nothing, or at a part of the page that's on screen (a small window hides the monitor knobs, for one). */
 function isOnPage(stop: TourStop): boolean {
-  if (!stop.target) return true;
+  if (!stop.target) {
+    return true;
+  }
+
   const part = document.querySelector(stop.target);
+
   return part !== null && part.getClientRects().length > 0;
 }
 
@@ -63,22 +68,40 @@ export function Tour({ name, stops, lastLabel }: TourProps) {
    * the page opened with the tour already seen. Taking the tour again then starts it at once.
    */
   const settled = useRef(seen);
+  /* Open once it has started, until it's seen. No tips while it's open. */
+  const open = !seen && shown !== null;
 
   useEffect(() => {
-    if (seen) return;
+    const delay = settled.current ? 0 : START_DELAY_MS;
+
+    if (seen) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      settled.current = true;
+      setShown(stops.filter(isOnPage));
+    }, delay);
+
     /* Fetch the tour's code while the page settles, so it's ready when the tour starts. */
     void loadTourRun();
-    const timer = window.setTimeout(
-      () => {
-        settled.current = true;
-        setShown(stops.filter(isOnPage));
-      },
-      settled.current ? 0 : START_DELAY_MS,
-    );
+
     return () => window.clearTimeout(timer);
   }, [seen, stops]);
 
-  if (seen || !shown) return null;
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    setTourOpen(true);
+
+    return () => setTourOpen(false);
+  }, [open]);
+
+  if (!open) {
+    return null;
+  }
 
   return (
     <Suspense fallback={null}>
