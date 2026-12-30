@@ -1,0 +1,89 @@
+/*
+ * The stand-in for a loading player, laid over the player's space at the same size.
+ * Spotify's shape: artwork on the left, the text and a progress bar beside it. YouTube's:
+ * one video frame with the text in the middle. The gray shimmers slowly, unless the viewer
+ * prefers reduced motion.
+ */
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #1c1a19;
+}
+
+.art,
+.bar,
+.loading[data-kind='youtube'] {
+  background-image: linear-gradient(90deg, #2a2725 0%, #3a3633 50%, #2a2725 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+.art {
+  flex: none;
+  aspect-ratio: 1;
+  height: 100%;
+  border-radius: 8px;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.message {
+  margin: 0;
+  color: #d8d2ca;
+}
+
+.message a {
+  color: inherit;
+}
+
+.bar {
+  height: 6px;
+  margin-top: auto;
+  border-radius: 3px;
+}
+
+/* A video frame: square corners, the whole frame shimmers, the text in the middle. */
+.loading[data-kind='youtube'] {
+  align-items: center;
+  border-radius: 0;
+  background-image: linear-gradient(90deg, #1c1a19 0%, #2a2725 50%, #1c1a19 100%);
+  text-align: center;
+}
+
+.loading[data-kind='youtube'] .art,
+.loading[data-kind='youtube'] .bar {
+  display: none;
+}
+
+.loading[data-kind='youtube'] .text {
+  justify-content: center;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art,
+  .bar,
+  .loading[data-kind='youtube'] {
+    animation: none;
+  }
+}

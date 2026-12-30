@@ -114,6 +114,7 @@
     "jumpLeadSec": 5,
     "seekDetectSec": 2,
     "spotifyEmbedHeight": 152,
+    "slowLoadSec": 10,
     "focusIdleSec": 10,
     "reviewPrerollSec": 3,
     "nudgeSmallSec": 0.5,

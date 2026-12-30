@@ -327,6 +327,11 @@
   cursor: pointer;
 }
 
+/* Holds the player, and the stand-in laid over it while it loads. */
+.dockBody {
+  position: relative;
+}
+
 /*
  * Collapsed but still in the page, so the episode keeps playing; the players' iframes stop
  * if it's removed or set to display: none.
