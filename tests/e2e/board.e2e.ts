@@ -1,6 +1,6 @@
 /**
  * The corkboard: moving between cards with the keyboard, clicks on bare cork, picking
- * strings, and the camera.
+ * strings, and the camera (centering, and scrolling sideways to pan).
  */
 import {
   READING_ORDER,
@@ -157,6 +157,29 @@ test.describe('Board', () => {
       expect(await zoom()).toBeLessThan(before);
       expect(await zoom()).toBeGreaterThan(1);
       await expect(card(page, 'lighthouse-photo')).toBeInViewport({ ratio: 0.99 });
+    });
+
+    test('scrolling sideways pans the board without zooming', async ({ page }) => {
+      await openEpisode(page);
+      const frame = (await page.locator('.react-transform-wrapper').boundingBox())!;
+      const start = await boxOf(card(page, 'keeper'));
+
+      await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
+      await page.mouse.wheel(200, 0);
+      const swiped = await boxOf(card(page, 'keeper'));
+
+      expect(swiped.x).toBeCloseTo(start.x - 200, 0);
+      expect(swiped.y).toBeCloseTo(start.y, 0);
+      expect(swiped.width).toBeCloseTo(start.width, 0);
+
+      /* A mouse wheel with Shift held goes sideways too, back to where it started. */
+      await page.keyboard.down('Shift');
+      await page.mouse.wheel(0, -200);
+      await page.keyboard.up('Shift');
+      const shifted = await boxOf(card(page, 'keeper'));
+
+      expect(shifted.x).toBeCloseTo(start.x, 0);
+      expect(shifted.width).toBeCloseTo(start.width, 0);
     });
 
     test('picking a string centers its label', async ({ page }) => {

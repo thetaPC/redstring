@@ -11,6 +11,7 @@ import {
   labelSize,
   lightboxStringLayout,
   nextWheelZoom,
+  wheelAction,
   panInReach,
   overlapArea,
   pinPoint,
@@ -118,6 +119,47 @@ describe('nextWheelZoom', () => {
   it('stays within the zoom limits', () => {
     expect(nextWheelZoom(0.06, { deltaY: 5000, deltaMode: 0, ctrlKey: false }, zoom)).toBe(0.05);
     expect(nextWheelZoom(3.9, { deltaY: -5000, deltaMode: 0, ctrlKey: false }, zoom)).toBe(4);
+  });
+});
+
+describe('wheelAction', () => {
+  /** A scroll with nothing held, in pixels. */
+  const scroll = (deltaX: number, deltaY: number) => ({
+    deltaX,
+    deltaY,
+    deltaMode: 0,
+    ctrlKey: false,
+    shiftKey: false,
+  });
+
+  it('zooms when scrolling up and down', () => {
+    expect(wheelAction(scroll(0, 100))).toEqual({ kind: 'zoom' });
+  });
+
+  it('pans when scrolling sideways', () => {
+    expect(wheelAction(scroll(40, 0))).toEqual({ kind: 'pan', pixels: 40 });
+    expect(wheelAction(scroll(-40, 0))).toEqual({ kind: 'pan', pixels: -40 });
+  });
+
+  it('goes with the bigger direction on a diagonal swipe', () => {
+    expect(wheelAction(scroll(30, 10))).toEqual({ kind: 'pan', pixels: 30 });
+    expect(wheelAction(scroll(10, 30))).toEqual({ kind: 'zoom' });
+  });
+
+  it('pans with Shift held, whichever way the browser reports it', () => {
+    const turned = { ...scroll(100, 0), shiftKey: true };
+    const kept = { ...scroll(0, 100), shiftKey: true };
+
+    expect(wheelAction(turned)).toEqual({ kind: 'pan', pixels: 100 });
+    expect(wheelAction(kept)).toEqual({ kind: 'pan', pixels: 100 });
+  });
+
+  it('always zooms on a trackpad pinch', () => {
+    expect(wheelAction({ ...scroll(30, 10), ctrlKey: true })).toEqual({ kind: 'zoom' });
+  });
+
+  it('converts Firefox line scrolling to pixels', () => {
+    expect(wheelAction({ ...scroll(3, 0), deltaMode: 1 })).toEqual({ kind: 'pan', pixels: 48 });
   });
 });
 
