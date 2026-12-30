@@ -32,6 +32,14 @@ export interface RedstringConfig {
      */
     dateLocale: string;
   };
+  /** Which layout a screen gets. */
+  layout: {
+    /**
+     * Screens up to this wide, in CSS pixels, get the phone layout of an episode's page: the
+     * player above the board, a one-line header, and no string numbers or keyboard hints.
+     */
+    phoneMaxWidthPx: number;
+  };
   /** Board layout and camera. Sizes are in board units (pixels at zoom 1). */
   board: {
     /**
@@ -67,10 +75,10 @@ export interface RedstringConfig {
     /** Space kept between a label and any card. */
     labelClearance: number;
     /**
-     * Space to keep between a picked string's label and the edge of the screen, in screen
-     * pixels. If the label is off screen, the board zooms out just enough to show it.
+     * Space to keep around a picked card or string label when the board centers it, in screen
+     * pixels.
      */
-    labelViewMargin: number;
+    viewMargin: number;
     /**
      * How far out from a picked card its strings' numbers sit, in board units: far enough
      * that they don't crowd the card.
@@ -115,6 +123,11 @@ export interface RedstringConfig {
     stringSagMin: number;
     /** Largest sag for long strings. */
     stringSagMax: number;
+    /**
+     * The zoom at which cards and labels are readable (1 = actual size). Picking a card or a
+     * string centers it and zooms in at least this far.
+     */
+    readableZoom: number;
     /** How far out the viewer can zoom (1 = actual size). */
     minZoom: number;
     /** How far in the viewer can zoom. */

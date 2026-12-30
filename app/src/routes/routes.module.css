@@ -1,7 +1,8 @@
 /*
  * Styles for the app's pages. Episode page: header, board filling the middle (with the
- * player docked in its corner), timeline at the bottom. "Not found": a single column. The
- * home page's styles are in app/src/home/.
+ * player docked in its corner), timeline at the bottom; on a phone, the player sits above
+ * the board instead (see the end of the episode page's styles). "Not found": a single column.
+ * The home page's styles are in app/src/home/.
  */
 
 .page {
@@ -160,6 +161,26 @@
 }
 
 /* The settings panel, under the button at the top right of the window. */
+/* The episode's full title and date, at the top of the panel on a phone. */
+.settingsEpisode {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #3a3632;
+}
+
+.settingsEpisodeTitle {
+  margin: 0;
+  font:
+    600 16px/1.25 Georgia,
+    serif;
+}
+
+.settingsEpisodeDate {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #a8a29a;
+}
+
 .settingsPanel {
   inset: 48px 12px auto auto;
   width: 220px;
@@ -324,6 +345,113 @@
 
 .warning a {
   color: #fff;
+}
+
+/* ---- Episode page on a phone (data-layout="phone", layout.phoneMaxWidthPx) ---- */
+
+/* One line: the arrow back, as much of the title as fits, and Settings (with the rest). */
+.page[data-layout='phone'] .header {
+  align-items: center;
+  padding: 8px 12px;
+}
+
+.page[data-layout='phone'] .back {
+  font-size: 20px;
+}
+
+.page[data-layout='phone'] .title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.page[data-layout='phone'] .meta {
+  display: none;
+}
+
+/* Still read out: the link's name is "Episodes". */
+.page[data-layout='phone'] .backWord {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * The player above the board, like a video app, so it never lies over a card. It moves
+ * with order, not in the page: moving it there would reload the player (and stop the
+ * episode) whenever the screen crosses the phone width, such as a phone turned sideways.
+ */
+.page[data-layout='phone'] .boardArea {
+  display: flex;
+  flex-direction: column;
+}
+
+.page[data-layout='phone'] .boardArea > * {
+  flex: 1;
+  min-height: 0;
+}
+
+.page[data-layout='phone'] .dock {
+  position: static;
+  order: -1;
+  flex: none;
+  width: auto;
+  border-radius: 0;
+  box-shadow: none;
+  border-bottom: 1px solid #262422;
+}
+
+/*
+ * The timeline in two rows: the slider (with the dev server's cue ticks) across the whole
+ * width, so it's long enough to drag with a finger, and the buttons and time below it.
+ */
+.page[data-layout='phone'] .timeline {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    'track track track'
+    'play time copy';
+  gap: 12px;
+  padding: 20px 12px 12px;
+}
+
+.page[data-layout='phone'] .scrubberTrack {
+  grid-area: track;
+}
+
+.page[data-layout='phone'] .playButton {
+  grid-area: play;
+  padding: 10px 16px;
+}
+
+.page[data-layout='phone'] .time {
+  grid-area: time;
+}
+
+.page[data-layout='phone'] .copyTime {
+  grid-area: copy;
+  padding: 9px 12px;
+}
+
+/* Taller ticks, and a touch area wider than the tick itself. */
+.page[data-layout='phone'] .ticks {
+  top: -14px;
+  height: 12px;
+}
+
+.page[data-layout='phone'] .tick {
+  height: 12px;
+}
+
+.page[data-layout='phone'] .tick::before {
+  content: '';
+  position: absolute;
+  inset: -6px -7px;
 }
 
 /* ---- "Not found" page ---- */

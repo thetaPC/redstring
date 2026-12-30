@@ -302,6 +302,49 @@ describe('episode page', () => {
   });
 });
 
+describe('episode page on a phone', () => {
+  beforeEach(() => {
+    /* A phone-sized screen: only the phone-width query matches. */
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.startsWith('(max-width'),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  it('marks the page for the phone layout and keeps the back link named', () => {
+    renderAt(`/episodes/${sample.episode.slug}`);
+    const page = screen.getByRole('main').parentElement!;
+
+    expect(page).toHaveAttribute('data-layout', 'phone');
+    expect(screen.getByRole('link', { name: '← Episodes' })).toBeInTheDocument();
+  });
+
+  it('shows the full title and date in Settings, and no keyboard hints', () => {
+    window.localStorage.setItem('redstring:settings', JSON.stringify({ showKeyHints: true }));
+    renderAt(`/episodes/${sample.episode.slug}`);
+    const panel = screen.getByLabelText('Settings', { selector: '[popover]' });
+    const page = screen.getByRole('main').parentElement!;
+
+    expect(within(panel).getByText(sample.episode.title)).toBeInTheDocument();
+    expect(within(panel).getByText('January 1, 2026')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('checkbox', { name: 'Show keyboard hints', hidden: true }),
+    ).toBeNull();
+    /* Turned on before, but there are no keys to press on a phone. */
+    expect(page).toHaveAttribute('data-key-hints', 'off');
+  });
+});
+
 describe('choosing the version', () => {
   /** Opens an episode on both players and waits until Spotify's player is ready. */
   async function openOnSpotify() {

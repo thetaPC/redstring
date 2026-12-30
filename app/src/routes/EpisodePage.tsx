@@ -45,6 +45,7 @@ import { useClockTime } from '../player/useClockTime.ts';
 import { versionIndex } from '../player/versionIndex.ts';
 import { YouTubePlayer } from '../player/YouTubePlayer.tsx';
 import { useSettings } from './settings.ts';
+import { usePhoneLayout } from './usePhoneLayout.ts';
 import { NotFound } from './NotFound.tsx';
 import { CueTicks } from './CueTicks.tsx';
 import { EpisodeTour } from './EpisodeTour.tsx';
@@ -87,6 +88,8 @@ interface EpisodeViewProps {
 function EpisodeView({ bundle }: EpisodeViewProps) {
   const { episode, evidence, cues, imageUrl } = bundle;
   const [settings, updateSettings] = useSettings();
+  /** True on a phone-sized screen: the phone layout. */
+  const phoneLayout = usePhoneLayout();
   /** Which version plays: the one on the viewer's chosen player, or else the main one. */
   const [sourceIndex, setSourceIndex] = useState(() =>
     versionIndex(episode.sources, settings.playOn),
@@ -213,6 +216,10 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
 
   /** The main version's name: the cue times were taken from it. */
   const mainName = episode.sources[0] ? SOURCE_NAME[episode.sources[0].kind] : '';
+  /** When the episode came out, as shown: "July 12, 2021". */
+  const published = formatDate(episode.publishedAt, config.display.dateLocale);
+  /** Key caps show only where there's a keyboard to press them on, and only if asked for. */
+  const keyHints = settings.showKeyHints && !phoneLayout;
   /** "Report a problem" in Settings: the episode, the version playing and where it's at. */
   const reportUrl = siteIssueUrl(config.repo, {
     pageUrl: window.location.href,
@@ -266,20 +273,28 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
   }
 
   return (
-    /* The board's key caps hide while the viewer has turned keyboard hints off. */
-    <div className={styles.page} data-key-hints={settings.showKeyHints ? 'on' : 'off'}>
+    /*
+     * The board's key caps hide while keyboard hints are off. On a phone the page lays out
+     * differently (see routes.module.css): the player above the board, a one-line header.
+     */
+    <div
+      className={styles.page}
+      data-key-hints={keyHints ? 'on' : 'off'}
+      data-layout={phoneLayout ? 'phone' : 'wide'}
+    >
       <header className={styles.header}>
         <Link className={styles.back} to="/">
-          ← Episodes
+          ← <span className={styles.backWord}>Episodes</span>
         </Link>
         <h1 className={styles.title}>{episode.title}</h1>
-        <span className={styles.meta}>
-          {formatDate(episode.publishedAt, config.display.dateLocale)}
-        </span>
+        <span className={styles.meta}>{published}</span>
         <SettingsMenu
           showWholeBoard={explore}
           onShowWholeBoard={showWholeBoard}
           reportUrl={reportUrl}
+          episodeTitle={episode.title}
+          episodeDate={published}
+          phoneLayout={phoneLayout}
         />
       </header>
 
@@ -292,6 +307,7 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
           allPinned={allPinned}
           pinTimes={pinTimes}
           onJump={jumpTo}
+          phoneLayout={phoneLayout}
         />
 
         {/* Marked as covering the board, so the board keeps picked labels out from under it. */}
@@ -457,7 +473,11 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
         </footer>
       )}
 
-      <EpisodeTour hasPlayer={source !== undefined} hasVersions={episode.sources.length > 1} />
+      <EpisodeTour
+        hasPlayer={source !== undefined}
+        hasVersions={episode.sources.length > 1}
+        phoneLayout={phoneLayout}
+      />
       <Hints />
     </div>
   );

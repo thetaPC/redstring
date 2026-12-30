@@ -10,6 +10,9 @@
  * - Help: "Take the tour again", which also brings back the one-time tips, and "Report a
  *   problem", a new GitHub issue about the site with the episode, version and time filled
  *   in. Not settings, so they're in a group of their own.
+ *
+ * In the phone layout the panel starts with the episode's full title and date (the header
+ * has room for one line of the title only), and leaves out "Show keyboard hints".
  */
 import { useId, useRef } from 'react';
 import { showHintsAgain } from '../guide/hints.ts';
@@ -25,10 +28,18 @@ export interface SettingsMenuProps {
   onShowWholeBoard: (on: boolean) => void;
   /** Link to a new GitHub issue about the site, with the episode's details filled in. */
   reportUrl: string;
+  /** The episode's title, shown at the top of the panel in the phone layout. */
+  episodeTitle: string;
+  /** When the episode came out, as shown ("July 12, 2021"), beside the title in the phone layout. */
+  episodeDate: string;
+  /** True on a phone-sized screen. */
+  phoneLayout: boolean;
 }
 
 /** The header's settings button and panel. */
-export function SettingsMenu({ showWholeBoard, onShowWholeBoard, reportUrl }: SettingsMenuProps) {
+export function SettingsMenu(props: SettingsMenuProps) {
+  const { showWholeBoard, onShowWholeBoard, reportUrl, episodeTitle, episodeDate, phoneLayout } =
+    props;
   const [settings, update] = useSettings();
   const panelId = useId();
   const helpId = useId();
@@ -51,6 +62,12 @@ export function SettingsMenu({ showWholeBoard, onShowWholeBoard, reportUrl }: Se
         className={styles.settingsPanel}
         aria-label="Settings"
       >
+        {phoneLayout && (
+          <div className={styles.settingsEpisode}>
+            <p className={styles.settingsEpisodeTitle}>{episodeTitle}</p>
+            <p className={styles.settingsEpisodeDate}>{episodeDate}</p>
+          </div>
+        )}
         <fieldset className={styles.settingsGroup}>
           <legend className={styles.settingsHeading}>This episode</legend>
           <label className={styles.settingsOption}>
@@ -62,17 +79,20 @@ export function SettingsMenu({ showWholeBoard, onShowWholeBoard, reportUrl }: Se
             Show whole board
           </label>
         </fieldset>
-        <fieldset className={styles.settingsGroup}>
-          <legend className={styles.settingsHeading}>Every episode</legend>
-          <label className={styles.settingsOption}>
-            <input
-              type="checkbox"
-              checked={settings.showKeyHints}
-              onChange={(event) => update({ showKeyHints: event.currentTarget.checked })}
-            />
-            Show keyboard hints
-          </label>
-        </fieldset>
+        {/* Phones have no keyboard, so no key caps either. */}
+        {!phoneLayout && (
+          <fieldset className={styles.settingsGroup}>
+            <legend className={styles.settingsHeading}>Every episode</legend>
+            <label className={styles.settingsOption}>
+              <input
+                type="checkbox"
+                checked={settings.showKeyHints}
+                onChange={(event) => update({ showKeyHints: event.currentTarget.checked })}
+              />
+              Show keyboard hints
+            </label>
+          </fieldset>
+        )}
         <div className={styles.settingsGroup} role="group" aria-labelledby={helpId}>
           <h2 id={helpId} className={styles.settingsHeading}>
             Help

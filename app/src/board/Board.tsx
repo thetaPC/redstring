@@ -14,7 +14,8 @@
  * - A focus cue pans gently to its card if it's out of view, unless the user moved the
  *   camera in the last `player.focusIdleSec` seconds (we never fight the user for the
  *   camera). It never changes the zoom.
- * - Tabbing to a card that's out of view pans to it, also without changing the zoom.
+ * - Picking a card (clicking it, following a string to it, or tabbing to it) or a string
+ *   centers it (or its label) and zooms in so it can be read; see {@link centerOn}.
  *
  * Picking things out on a busy board:
  * - Click a card to pick it: its strings turn bold, each with a small number (clockwise
@@ -28,6 +29,10 @@
  * - Click a card at the other end to move over to it. A string not on the picked card
  *   picks out that string alone and shows its label.
  * - Esc steps back (string, then card); a click on bare cork clears everything.
+ * - In the phone layout (`phoneLayout`), with no keyboard: strings get no numbers, and
+ *   selecting the picked string again follows it. The board starts filling its area (on a
+ *   tall screen, the board's full height) so cards are big enough to read, at its top left,
+ *   where the first card is; "Fit board" still shows everything.
  *
  * Panning is free until the board's edge reaches the middle of the screen, so a card at
  * the very edge can still be brought to the middle to read.
@@ -57,16 +62,16 @@ import type { Episode, Evidence, EvidenceList } from '../data/types.generated.ts
 import type { BoardState } from '../player/cueEngine.ts';
 import { EvidenceCard, type CardEmphasis } from './EvidenceCard.tsx';
 import {
+  cameraToCenter,
+  overlapArea,
   cardBounds,
   cardSize,
   nextCardAfter,
   nextWheelZoom,
-  overlapArea,
   panInReach,
   pinPoint,
   readingOrder,
   viewBeside,
-  zoomOutToShow,
   type Point,
   type Rect,
 } from './geometry.ts';
@@ -100,6 +105,11 @@ export interface BoardProps {
    * offers no jump.
    */
   onJump?: (t: number) => void;
+  /**
+   * True on a phone-sized screen: no string numbers, selecting the picked string again
+   * follows it, and the board starts filling its area rather than fitting in it.
+   */
+  phoneLayout?: boolean;
 }
 
 /** Layout settings from redstring.config.json. */
@@ -117,7 +127,7 @@ const sizeOf = (item: Evidence) => cardSize(item, BOARD.cardSizes);
 
 /** The interactive corkboard for one episode. */
 export function Board(props: BoardProps) {
-  const { episode, evidence, imageUrl, state, allPinned, pinTimes, onJump } = props;
+  const { episode, evidence, imageUrl, state, allPinned, pinTimes, onJump, phoneLayout } = props;
   const reducedMotion = usePrefersReducedMotion();
   const animationTime = reducedMotion ? 0 : BOARD.cameraAnimationMs;
   const transformRef = useRef<ReactZoomPanPinchRef>(null);
@@ -223,14 +233,31 @@ export function Board(props: BoardProps) {
           : 'faded';
 
   /**
-   * Picks a card (clicked, tabbed to, or reached by following a string) and moves over to it
-   * if it's partly out of view.
+   * Picks a card (clicked, or reached by following a string), centers it and zooms in so it's
+   * readable.
    */
   const selectCard = (item: Evidence) => {
     setShowNeedsImage(false);
     setSelectedCard(item.id);
     setSelectedString(null);
-    panToCard(transformRef.current, boardRef.current, item.id, animationTime);
+    centerOn(transformRef.current, document.getElementById(cardElementId(item.id)), animationTime);
+  };
+
+  /**
+   * Picks out one string, then (once its label is drawn) centers the label and zooms in so
+   * it's readable.
+   *
+   * @param cueId The string's cue ID.
+   */
+  const selectString = (cueId: string) => {
+    setSelectedString(cueId);
+    requestAnimationFrame(() =>
+      centerOn(
+        transformRef.current,
+        boardRef.current?.querySelector('[data-string-label]') ?? null,
+        animationTime,
+      ),
+    );
   };
 
   /*
@@ -309,16 +336,10 @@ export function Board(props: BoardProps) {
     }
   };
 
-  /*
-   * When a string is picked on the board, its label must be readable: if it's off screen
-   * (zoomed in too far), or under something drawn over the board (marked
-   * `data-covers-board`, like the docked player), zoom out around the middle of the view
-   * just enough to show it.
-   */
-  const labeledCue = openItem ? null : (selected?.cueId ?? null);
-
   /** Records that the user moved the camera themselves. */
   const noteUserMove = () => {
+    /* Only ever runs in event handlers, never while rendering. */
+    /* eslint-disable-next-line react-hooks/purity */
     lastUserMove.current = performance.now();
   };
 
@@ -374,14 +395,31 @@ export function Board(props: BoardProps) {
     }
   };
 
+  /** Follows the picked string to the card at its other end (its label, or F). */
+  const followSelected = () => {
+    if (followItem) {
+      selectCard(followItem);
+    }
+  };
+
   /**
    * A string or its label was clicked: pick out that string alone, or, if it already is, go
-   * back to all of the picked card's strings. A string not on the picked card drops the card.
+   * back to all of the picked card's strings (in the phone layout, follow it instead). A
+   * string not on the picked card drops the card.
    */
   const clickString = (cueId: string) => {
+    const again = cueId === selected?.cueId;
+
     setShowNeedsImage(false);
 
-    if (cueId === selected?.cueId) {
+    /* On a phone, selecting the picked string again follows it, as its label does. */
+    if (again && phoneLayout) {
+      followSelected();
+
+      return;
+    }
+
+    if (again) {
       setSelectedString(null);
 
       return;
@@ -399,10 +437,10 @@ export function Board(props: BoardProps) {
       setSelectedCard(null);
     }
 
-    setSelectedString(cueId);
+    selectString(cueId);
   };
 
-  /** Picks a card reached with the keyboard, the same as clicking it, and brings it smoothly into view. */
+  /** Picks a card reached with the keyboard, the same as clicking it, and centers it smoothly. */
   const showCard = (item: Evidence) => {
     noteUserMove();
     setShowNeedsImage(false);
@@ -410,7 +448,11 @@ export function Board(props: BoardProps) {
     setSelectedString(null);
     /* Next frame: after any scroll the focus caused has been undone (see above). */
     requestAnimationFrame(() =>
-      panToCard(transformRef.current, boardRef.current, item.id, animationTime),
+      centerOn(
+        transformRef.current,
+        document.getElementById(cardElementId(item.id)),
+        animationTime,
+      ),
     );
   };
 
@@ -533,9 +575,12 @@ export function Board(props: BoardProps) {
       } else if (follows) {
         event.preventDefault();
         selectCard(followItem);
+      } else if (numbered === selectedString) {
+        event.preventDefault();
+        setSelectedString(null);
       } else if (numbered) {
         event.preventDefault();
-        setSelectedString((current) => (current === numbered ? null : numbered));
+        selectString(numbered);
       }
     };
 
@@ -543,66 +588,6 @@ export function Board(props: BoardProps) {
 
     return () => document.removeEventListener('keydown', onKey);
   });
-
-  useEffect(() => {
-    if (!labeledCue) {
-      return;
-    }
-
-    /* Wait a frame, so the label is in the page and laid out. */
-    const frame = requestAnimationFrame(() => {
-      const transform = transformRef.current;
-      const wrapper = transform?.instance.wrapperComponent;
-      const label = boardRef.current?.querySelector('[data-string-label]');
-
-      if (!transform || !wrapper || !label) {
-        return;
-      }
-
-      const view = wrapper.getBoundingClientRect();
-      const box = rectOf(label.getBoundingClientRect());
-      /*
-       * Fit the label in the view. If it would then land under something covering the
-       * board, fit it in the clear part beside that instead.
-       */
-      let area = rectOf(view);
-      let factor = zoomOutToShow(area, box, BOARD.labelViewMargin);
-      const { positionX, positionY, scale } = transform.state;
-
-      for (const cover of document.querySelectorAll('[data-covers-board]')) {
-        const covered = rectOf(cover.getBoundingClientRect());
-        const labelClear = overlapArea(covered, zoomedBox(box, area, factor)) === 0;
-
-        if (labelClear) {
-          continue;
-        }
-
-        area = viewBeside(area, covered);
-        factor = zoomOutToShow(area, box, BOARD.labelViewMargin);
-      }
-
-      if (factor >= 1) {
-        return;
-      }
-
-      const next = Math.max(scale * factor, BOARD.minZoom);
-      const ratio = next / scale;
-      /* Zoom around the middle of the area it fits in (in the wrapper's own coordinates). */
-      const middle = {
-        x: area.x - view.left + area.width / 2,
-        y: area.y - view.top + area.height / 2,
-      };
-
-      transform.setTransform(
-        middle.x - (middle.x - positionX) * ratio,
-        middle.y - (middle.y - positionY) * ratio,
-        next,
-        animationTime,
-      );
-    });
-
-    return () => cancelAnimationFrame(frame);
-  }, [labeledCue, animationTime]);
 
   /*
    * Scroll and trackpad-pinch zoom, handled here instead of by the library: the library
@@ -739,13 +724,16 @@ export function Board(props: BoardProps) {
   return (
     /* Motion's spring animations follow the viewer's reduced-motion setting. */
     <MotionConfig reducedMotion="user">
-      <div ref={boardRef} className={styles.board}>
+      <div ref={boardRef} className={styles.board} data-layout={phoneLayout ? 'phone' : undefined}>
         <TransformWrapper
           ref={transformRef}
           disabled={openItem !== null}
           minScale={BOARD.minZoom}
           maxScale={BOARD.maxZoom}
-          fitOnInit
+          fitOnInit={phoneLayout ? 'cover' : true}
+          /* On a phone, start at the top left, where the first card in reading order is. */
+          initialPositionX={phoneLayout ? 'left' : undefined}
+          initialPositionY={phoneLayout ? 'top' : undefined}
           centerZoomedOut
           limitToBounds={false}
           autoAlignment={{ disabled: true }}
@@ -813,7 +801,7 @@ export function Board(props: BoardProps) {
                   initialConnections={initialConnections}
                   highlighted={highlighted ? new Set(highlighted.map((c) => c.cueId)) : null}
                   numbered={
-                    card
+                    card && !phoneLayout
                       ? {
                           card: cardRects[cardItems.findIndex((item) => item.id === card)]!,
                           strings: numberedStrings.map(({ connection, fromStart, other }) => ({
@@ -827,7 +815,7 @@ export function Board(props: BoardProps) {
                   labeled={selected?.cueId ?? null}
                   followTo={followItem?.title}
                   onStringClick={clickString}
-                  onFollow={() => followItem && selectCard(followItem)}
+                  onFollow={followSelected}
                 />
               </div>
             </div>
@@ -907,21 +895,56 @@ export function Board(props: BoardProps) {
 }
 
 /**
- * Where a box on screen ends up after zooming by `factor` around the middle of `area`.
+ * Centers an element on the board (a picked card or string label) and zooms so it's readable
+ * (see {@link cameraToCenter}). If it would then land under something drawn over the board
+ * (marked `data-covers-board`, like the docked player), it's centered in the clear part beside
+ * that instead.
  *
- * @param box The box, in screen pixels.
- * @param area The area whose middle stays put.
- * @param factor How much the zoom is multiplied by.
+ * @param transform The pan-and-zoom controller.
+ * @param element The element to center; nothing happens without one.
+ * @param animationTime How long the move takes, in milliseconds.
  */
-function zoomedBox(box: Rect, area: Rect, factor: number): Rect {
-  const middle = { x: area.x + area.width / 2, y: area.y + area.height / 2 };
+function centerOn(
+  transform: ReactZoomPanPinchRef | null,
+  element: Element | null,
+  animationTime: number,
+) {
+  const wrapper = transform?.instance.wrapperComponent;
 
-  return {
-    x: middle.x + (box.x - middle.x) * factor,
-    y: middle.y + (box.y - middle.y) * factor,
-    width: box.width * factor,
-    height: box.height * factor,
-  };
+  if (!transform || !wrapper || !element) {
+    return;
+  }
+
+  const frame = rectOf(wrapper.getBoundingClientRect());
+  const screenBox = rectOf(element.getBoundingClientRect());
+  const { positionX, positionY, scale } = transform.state;
+  const now = { x: positionX, y: positionY, scale };
+  /* The camera and the boxes are measured from the frame's top left. */
+  const fromFrame = (rect: Rect): Rect => ({ ...rect, x: rect.x - frame.x, y: rect.y - frame.y });
+  const box = fromFrame(screenBox);
+  let area: Rect = { ...frame, x: 0, y: 0 };
+  let camera = cameraToCenter(now, area, box, BOARD);
+
+  for (const cover of document.querySelectorAll('[data-covers-board]')) {
+    const covered = fromFrame(rectOf(cover.getBoundingClientRect()));
+    const ratio = camera.scale / scale;
+    const landed = {
+      x: camera.x + (box.x - positionX) * ratio,
+      y: camera.y + (box.y - positionY) * ratio,
+      width: box.width * ratio,
+      height: box.height * ratio,
+    };
+    const landsClear = overlapArea(covered, landed) === 0;
+
+    if (landsClear) {
+      continue;
+    }
+
+    area = viewBeside(area, covered);
+    camera = cameraToCenter(now, area, box, BOARD);
+  }
+
+  transform.setTransform(camera.x, camera.y, camera.scale, animationTime);
 }
 
 /** A DOM box as a {@link Rect}. */

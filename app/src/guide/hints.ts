@@ -15,6 +15,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { readSettings, updateSettings, type HintName } from '../routes/settings.ts';
+import { isPhoneLayout } from '../routes/usePhoneLayout.ts';
 
 /** Which side of the thing it points at a tip goes on, if there's room. */
 export type HintSide = 'top' | 'bottom' | 'left' | 'right';
@@ -25,6 +26,8 @@ interface HintText {
   text: string;
   /** Which side of its thing it goes on. */
   side: HintSide;
+  /** Other words or another side in the phone layout (no keyboard, player above the board). */
+  phone?: Partial<Pick<HintText, 'text' | 'side'>>;
 }
 
 /** Every tip's words and side. */
@@ -36,15 +39,23 @@ export const HINTS: Record<HintName, HintText> = {
   'first-pick': {
     text: 'These are its strings. Select one to see what it means, then select its label to follow it to the other card. Select the card again to open it.',
     side: 'bottom',
+    phone: {
+      text: 'These are its strings. Select one to see what it means, then select it again to follow it to the other card. Select the card again to open it.',
+    },
   },
   'first-open': {
     text: 'The tabs say where this comes from and when it comes up in the episode. The time jumps you there. Esc or × takes you back to the board.',
     /* Beside the tabs, over the dimmed board, not over the text under them. */
     side: 'left',
+    phone: {
+      text: 'The tabs say where this comes from and when it comes up in the episode. The time jumps you there. × takes you back to the board.',
+    },
   },
   'went-back': {
     text: 'Went back? Cards from later turn face down again until the hosts get to them.',
     side: 'top',
+    /* The player is above the board there. */
+    phone: { side: 'bottom' },
   },
 };
 
@@ -131,6 +142,8 @@ export function showHint(
   const alreadySeen = readSettings().hintsSeen.includes(name);
   const popover = openPopover();
   const canBeSeen = onScreen(anchor);
+  /** Its words and side, with the phone layout's variant over them. */
+  const words = isPhoneLayout() ? { ...HINTS[name], ...HINTS[name].phone } : HINTS[name];
 
   if (!anchor || shown || tourOpen || alreadySeen) {
     return false;
@@ -146,7 +159,7 @@ export function showHint(
     return false;
   }
 
-  shown = { name, anchor, text: text ?? HINTS[name].text, side: HINTS[name].side };
+  shown = { name, anchor, text: text ?? words.text, side: words.side };
   changed();
 
   return true;

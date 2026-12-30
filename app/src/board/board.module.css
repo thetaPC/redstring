@@ -442,6 +442,11 @@
   cursor: pointer;
 }
 
+/* A finger needs more room than a mouse pointer, and the board is zoomed out on a phone. */
+.board[data-layout='phone'] .stringHit {
+  stroke-width: 44;
+}
+
 /* ---- A selected string (click a string or its label) ---- */
 
 /*

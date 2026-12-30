@@ -154,6 +154,20 @@ export async function clickCorkRightOf(page: Page, id: string): Promise<void> {
 }
 
 /**
+ * Checks that something has come to rest in the middle of the board's frame (within 5 px).
+ *
+ * @param page The browser page.
+ * @param locator What should be in the middle.
+ */
+export async function expectCentered(page: Page, locator: Locator): Promise<void> {
+  const box = await boxOf(locator);
+  const frame = (await page.locator('.react-transform-wrapper').boundingBox())!;
+
+  expect(box.x + box.width / 2).toBeCloseTo(frame.x + frame.width / 2, -1);
+  expect(box.y + box.height / 2).toBeCloseTo(frame.y + frame.height / 2, -1);
+}
+
+/**
  * Zooms in with the mouse wheel, over the middle of a card.
  *
  * @param page The browser page.

@@ -226,36 +226,64 @@ export function stringNumberSpot(
   return firstOutside ?? pointOnString(shape, 0.5);
 }
 
-/**
- * How much to zoom out, around the middle of the view, so a box comes fully into view
- * (keeping `margin` from the view's edges). Zooming out around the middle keeps everything
- * already in view in view, so nothing else moves out of sight.
- *
- * @param view The visible area, in screen pixels.
- * @param box The box to show, in screen pixels.
- * @param margin Space to keep between the box and the view's edges.
- * @returns The factor to multiply the zoom by: 1 if the box is already in view, otherwise
- * less than 1 (as little less as will do).
- */
-export function zoomOutToShow(view: Rect, box: Rect, margin: number): number {
-  const center = { x: view.x + view.width / 2, y: view.y + view.height / 2 };
-  /** The largest factor that keeps `edge` within `limit` of the center (on one side). */
-  const fit = (edge: number, middle: number, limit: number) => {
-    const distance = Math.abs(edge - middle);
+/** Where the board sits in its frame and how far it's zoomed (the pan-and-zoom library's state). */
+export interface Camera {
+  /** How far the board's left edge is from the frame's, in screen pixels. */
+  x: number;
+  /** How far the board's top edge is from the frame's, in screen pixels. */
+  y: number;
+  /** The zoom: screen pixels per board unit. */
+  scale: number;
+}
 
-    return distance > limit ? limit / distance : 1;
+/** Settings for {@link cameraToCenter}: from `board` in the config. */
+export interface CenterSettings {
+  /** The zoom at which a card's text is readable: the board zooms in at least this far. */
+  readableZoom: number;
+  /** Space to keep between the box and the area's edges, in screen pixels. */
+  viewMargin: number;
+  /** The least the board zooms out. */
+  minZoom: number;
+  /** The most the board zooms in. */
+  maxZoom: number;
+}
+
+/**
+ * The camera that puts a box (a picked card, or a string's label) in the middle of an area,
+ * readable: zoomed in to `readableZoom` if the board is zoomed out further than that, and
+ * zoomed out only if the box wouldn't otherwise fit. In between, the zoom stays as it is.
+ *
+ * @param camera The camera now.
+ * @param area Where to center the box: the part of the frame nothing covers, in screen
+ * pixels from the frame's top left.
+ * @param box The box as it is on screen now, in screen pixels from the frame's top left.
+ * @param settings Zoom limits and the margin to keep.
+ */
+export function cameraToCenter(
+  camera: Camera,
+  area: Rect,
+  box: Rect,
+  settings: CenterSettings,
+): Camera {
+  const width = box.width / camera.scale;
+  const height = box.height / camera.scale;
+  const fits = Math.min(
+    (area.width - 2 * settings.viewMargin) / width,
+    (area.height - 2 * settings.viewMargin) / height,
+  );
+  const wanted = Math.min(Math.max(camera.scale, settings.readableZoom), fits);
+  const scale = Math.min(settings.maxZoom, Math.max(settings.minZoom, wanted));
+  /* The box's middle, in board units. */
+  const middle = {
+    x: (box.x + box.width / 2 - camera.x) / camera.scale,
+    y: (box.y + box.height / 2 - camera.y) / camera.scale,
   };
 
-  const halfW = view.width / 2 - margin;
-  const halfH = view.height / 2 - margin;
-
-  return Math.min(
-    1,
-    fit(box.x, center.x, halfW),
-    fit(box.x + box.width, center.x, halfW),
-    fit(box.y, center.y, halfH),
-    fit(box.y + box.height, center.y, halfH),
-  );
+  return {
+    x: area.x + area.width / 2 - middle.x * scale,
+    y: area.y + area.height / 2 - middle.y * scale,
+    scale,
+  };
 }
 
 /**
