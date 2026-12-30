@@ -11,13 +11,13 @@ import styles from '../guide/Tour.module.css';
 /** Props for {@link EpisodeTour}. */
 export interface EpisodeTourProps {
   /**
-   * Whether the episode plays in an official player (docked in the corner, or above the board on a phone); without one,
+   * Whether the episode plays in an official player (docked in the corner, or below the board on a phone); without one,
    * it plays from our own timeline at the bottom.
    */
   hasPlayer: boolean;
   /** Whether the episode has more than one version, so the player has a "Playing on" menu. */
   hasVersions: boolean;
-  /** True on a phone-sized screen: the player is above the board, and there's no mouse. */
+  /** True on a phone-sized screen: the player is below the board, and there's no mouse. */
   phoneLayout: boolean;
 }
 
@@ -93,12 +93,15 @@ export function EpisodeTour({ hasPlayer, hasVersions, phoneLayout }: EpisodeTour
  * Which side of the player (or timeline) the "Press play here" stop goes on.
  *
  * @param hasPlayer Whether there's an official player.
- * @param phoneLayout True on a phone, where the player is above the board.
+ * @param phoneLayout True on a phone, where the player is below the board, across the screen.
  */
 function playStopSide(hasPlayer: boolean, phoneLayout: boolean): TourStop['placement'] {
-  if (!hasPlayer) {
+  /* The timeline, and a phone's player, run across the bottom: the stop goes above them. */
+  const acrossTheBottom = !hasPlayer || phoneLayout;
+
+  if (acrossTheBottom) {
     return 'top';
   }
 
-  return phoneLayout ? 'bottom' : 'left';
+  return 'left';
 }

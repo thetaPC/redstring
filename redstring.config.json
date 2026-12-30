@@ -22,7 +22,7 @@
     "dateLocale": "en-US"
   },
   "layout": {
-    "$comment": "Screens up to phoneMaxWidthPx wide (CSS pixels) get the phone layout of an episode's page: the player above the board, a one-line header, no string numbers or keyboard hints.",
+    "$comment": "Screens up to phoneMaxWidthPx wide (CSS pixels) get the phone layout of an episode's page: the player below the board, a one-line header, no string numbers or keyboard hints.",
     "phoneMaxWidthPx": 699
   },
   "board": {

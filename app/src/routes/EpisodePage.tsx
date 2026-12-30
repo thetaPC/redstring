@@ -275,7 +275,7 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
   return (
     /*
      * The board's key caps hide while keyboard hints are off. On a phone the page lays out
-     * differently (see routes.module.css): the player above the board, a one-line header.
+     * differently (see routes.module.css): the player below the board, a one-line header.
      */
     <div
       className={styles.page}
@@ -310,7 +310,7 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
           phoneLayout={phoneLayout}
         />
 
-        {/* Marked as covering the board, so the board keeps picked labels out from under it. */}
+        {/* Marked as covering the board, so the board centers picked cards clear of it. */}
         {source && (
           <aside
             ref={dockRef}

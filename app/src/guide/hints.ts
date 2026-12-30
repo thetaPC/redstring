@@ -26,7 +26,7 @@ interface HintText {
   text: string;
   /** Which side of its thing it goes on. */
   side: HintSide;
-  /** Other words or another side in the phone layout (no keyboard, player above the board). */
+  /** Other words or another side in the phone layout (no keyboard, player below the board). */
   phone?: Partial<Pick<HintText, 'text' | 'side'>>;
 }
 
@@ -54,8 +54,6 @@ export const HINTS: Record<HintName, HintText> = {
   'went-back': {
     text: 'Went back? Cards from later turn face down again until the hosts get to them.',
     side: 'top',
-    /* The player is above the board there. */
-    phone: { side: 'bottom' },
   },
 };
 

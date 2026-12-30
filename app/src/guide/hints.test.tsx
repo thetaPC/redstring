@@ -40,15 +40,16 @@ describe('showHint', () => {
     expect(currentHint()).toEqual({ name: 'first-pick', anchor, text, side });
   });
 
-  it('uses the phone words and side on a phone-sized screen', () => {
+  it('uses the phone words on a phone-sized screen', () => {
     vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
 
     showHint('first-pick', thing());
     expect(currentHint()?.text).toBe(HINTS['first-pick'].phone?.text);
     dismissHint('first-pick');
 
+    /* A tip with no phone variant keeps its own words and side. */
     showHint('went-back', thing());
-    expect(currentHint()?.side).toBe('bottom');
+    expect(currentHint()?.side).toBe(HINTS['went-back'].side);
     expect(currentHint()?.text).toBe(HINTS['went-back'].text);
   });
 

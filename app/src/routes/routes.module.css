@@ -1,6 +1,6 @@
 /*
  * Styles for the app's pages. Episode page: header, board filling the middle (with the
- * player docked in its corner), timeline at the bottom; on a phone, the player sits above
+ * player docked in its corner), timeline at the bottom; on a phone, the player sits below
  * the board instead (see the end of the episode page's styles). "Not found": a single column.
  * The home page's styles are in app/src/home/.
  */
@@ -382,9 +382,8 @@
 }
 
 /*
- * The player above the board, like a video app, so it never lies over a card. It moves
- * with order, not in the page: moving it there would reload the player (and stop the
- * episode) whenever the screen crosses the phone width, such as a phone turned sideways.
+ * The player below the board, across the screen, so it never lies over a card. It comes
+ * after the board in the page, so it only stops floating here.
  */
 .page[data-layout='phone'] .boardArea {
   display: flex;
@@ -398,12 +397,11 @@
 
 .page[data-layout='phone'] .dock {
   position: static;
-  order: -1;
   flex: none;
   width: auto;
   border-radius: 0;
   box-shadow: none;
-  border-bottom: 1px solid #262422;
+  border-top: 1px solid #262422;
 }
 
 /*

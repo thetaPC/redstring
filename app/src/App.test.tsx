@@ -249,6 +249,15 @@ describe('episode page', () => {
     expect(box).not.toBeChecked();
   });
 
+  it('puts the player after the board in the page, the order a phone shows them in', () => {
+    renderAt(`/episodes/${onSpotify.episode.slug}`);
+    const player = screen.getByRole('complementary', { name: 'Episode player' });
+    const board = screen.getByRole('button', { name: 'Fit board' });
+    const boardFirst = player.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_PRECEDING;
+
+    expect(boardFirst).toBeTruthy();
+  });
+
   it('waits for the Spotify player, then drives it', async () => {
     renderAt(`/episodes/${onSpotify.episode.slug}`);
     expect(screen.getByRole('complementary', { name: 'Episode player' })).toBeInTheDocument();
