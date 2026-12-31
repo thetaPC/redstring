@@ -50,7 +50,13 @@ export interface EpisodeInput {
 }
 
 /** Types that are shown as an image. `note` and `person` are typed cards and need no image. */
-const IMAGE_TYPES = new Set<Evidence['type']>(['photo', 'document', 'map', 'clipping', 'location']);
+export const IMAGE_TYPES = new Set<Evidence['type']>([
+  'photo',
+  'document',
+  'map',
+  'clipping',
+  'location',
+]);
 /** Placeholder license that machine-drafted evidence stubs use until a person fills it in. */
 const TODO = 'TODO';
 

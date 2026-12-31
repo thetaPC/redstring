@@ -157,6 +157,21 @@ export interface RedstringConfig {
     maxLongEdgePx: number;
     /** Maximum file size, in bytes. */
     maxBytes: number;
+    /** Settings for the image tool, which finds pictures on Wikimedia Commons. */
+    search: {
+      /** The Commons API's address. */
+      apiUrl: string;
+      /** How many files to search for per card (before dropping those we can't use). */
+      resultsPerCard: number;
+      /** Width of the previews in the list of candidates, in pixels. */
+      previewWidthPx: number;
+      /** WebP quality a picture is saved at first, 0 to 100. */
+      webpQuality: number;
+      /** Lowest WebP quality tried to fit `maxBytes`. */
+      minWebpQuality: number;
+      /** How much the quality drops each try. */
+      qualityStep: number;
+    };
   };
   /** Defaults and limits for cues. */
   cues: {

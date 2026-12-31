@@ -14,10 +14,13 @@ export interface EvidenceImage {
   sourceUrl: string;
 }
 
+/** Keys that come after the image fields in evidence.json. */
+const AFTER_IMAGE = new Set(['photoStyle', 'board', 'tags']);
+
 /**
  * The evidence item with its image fields filled in, keeping the file's usual key order
- * (image fields after the caption, before the board placement). The item itself is not
- * changed.
+ * (image fields after the caption, before `photoStyle` and the board placement). The item
+ * itself is not changed.
  *
  * @param item The evidence item, as read from evidence.json.
  * @param image The image fields to set.
@@ -27,22 +30,25 @@ export function withImage(
   image: EvidenceImage,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
+  let placed = false;
 
   for (const [key, value] of Object.entries(item)) {
-    if (key in image) {
-      continue;
+    const isImageField = key in image;
+    const imageGoesHere = !placed && (isImageField || AFTER_IMAGE.has(key));
+
+    if (imageGoesHere) {
+      Object.assign(out, image);
+      placed = true;
     }
 
-    if (key === 'board') {
-      Object.assign(out, image);
+    if (isImageField) {
+      continue;
     }
 
     out[key] = value;
   }
 
-  const hadSrc = 'src' in out;
-
-  if (!hadSrc) {
+  if (!placed) {
     Object.assign(out, image);
   }
 

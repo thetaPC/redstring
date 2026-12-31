@@ -16,6 +16,7 @@
     "gen:types": "node tools/validate/gen-types.ts",
     "cards": "node tools/cards/cli.ts",
     "map": "node tools/maps/cli.ts",
+    "images": "node tools/images/cli.ts",
     "check:types": "node tools/validate/gen-types.ts --check",
     "typecheck": "tsc -b",
     "lint": "eslint .",
