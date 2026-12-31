@@ -318,28 +318,9 @@
   padding: 2px 4px;
 }
 
-.dockToggle {
-  padding: 4px 8px;
-  font: inherit;
-  color: #f2efea;
-  background: #262422;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
 /* Holds the player, and the stand-in laid over it while it loads. */
 .dockBody {
   position: relative;
-}
-
-/*
- * Collapsed but still in the page, so the episode keeps playing; the players' iframes stop
- * if it's removed or set to display: none.
- */
-.dockBodyHidden {
-  height: 0;
-  overflow: hidden;
 }
 
 .warning {

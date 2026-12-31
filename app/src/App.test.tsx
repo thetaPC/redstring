@@ -304,13 +304,11 @@ describe('episode page', () => {
     expect(youTubePlayer!.playVideo).toHaveBeenCalledOnce();
   });
 
-  it('can hide the player without stopping it', async () => {
-    renderAt(`/episodes/${onSpotify.episode.slug}`);
-    const toggle = screen.getByRole('button', { name: 'Hide player' });
+  it("has no way to hide the player, which YouTube's terms need in view", () => {
+    renderAt(`/episodes/${onBoth.episode.slug}`);
+    const dock = within(screen.getByRole('complementary', { name: 'Episode player' }));
 
-    await userEvent.setup().click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(toggle).toHaveTextContent('Show player');
+    expect(dock.queryByRole('button', { name: /hide|show/i })).toBeNull();
   });
 });
 
