@@ -1,7 +1,8 @@
 /**
  * The episode page on a phone-sized touch screen: a one-line header, Settings with the full
  * title and no keyboard hints, a board that starts zoomed in at its top left, strings
- * without numbers, a two-row timeline, and a lightbox in one column.
+ * without numbers, a two-row timeline, and a lightbox in one column. Held sideways: the
+ * header and timeline in a column beside a board the screen's full height.
  */
 import type { Page } from '@playwright/test';
 import { boxOf, card, expect, openEpisode, test, visibleFlags } from './fixtures.ts';
@@ -156,5 +157,27 @@ test.describe('Episode page on a phone', () => {
 
     await follow.tap();
     await expect(page.getByRole('dialog')).toHaveAccessibleName(to);
+  });
+});
+
+test.describe('Episode page on a phone held sideways', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+
+  test('puts the header and timeline in a column beside the full-height board', async ({
+    page,
+  }) => {
+    await openEpisode(page);
+    const frame = await boxOf(page.locator('.react-transform-wrapper'));
+    const header = await boxOf(page.getByRole('banner'));
+    const timeline = await boxOf(page.getByRole('contentinfo'));
+
+    await expect(page.locator('[data-orientation="landscape"]')).toHaveCount(1);
+    expect(frame.y).toBeCloseTo(0, 0);
+    expect(frame.height).toBeCloseTo(390, 0);
+    /* The column: right of the board, header at its top, timeline at its bottom. */
+    expect(header.x).toBeGreaterThanOrEqual(frame.x + frame.width - 1);
+    expect(timeline.x).toBeCloseTo(header.x, 0);
+    expect(header.y).toBeCloseTo(0, 0);
+    expect(timeline.y + timeline.height).toBeCloseTo(390, 0);
   });
 });

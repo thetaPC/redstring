@@ -357,6 +357,54 @@ describe('episode page on a phone', () => {
   });
 });
 
+describe('episode page on a phone held sideways', () => {
+  /**
+   * Fakes the screen's media queries.
+   *
+   * @param matches Whether a query matches.
+   */
+  const screenMatching = (matches: (query: string) => boolean) =>
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: matches(query),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('gets the phone layout, sideways', () => {
+    screenMatching((query) => query.includes('orientation: landscape'));
+    renderAt(`/episodes/${sample.episode.slug}`);
+    const page = screen.getByRole('main').parentElement!;
+
+    expect(page).toHaveAttribute('data-layout', 'phone');
+    expect(page).toHaveAttribute('data-orientation', 'landscape');
+  });
+
+  it('marks a small phone on its side as sideways, though it is narrow too', () => {
+    screenMatching(() => true);
+    renderAt(`/episodes/${sample.episode.slug}`);
+
+    expect(screen.getByRole('main').parentElement!).toHaveAttribute(
+      'data-orientation',
+      'landscape',
+    );
+  });
+
+  it('leaves an upright phone upright', () => {
+    screenMatching((query) => query.startsWith('(max-width'));
+    renderAt(`/episodes/${sample.episode.slug}`);
+
+    expect(screen.getByRole('main').parentElement!).not.toHaveAttribute('data-orientation');
+  });
+});
+
 describe('choosing the version', () => {
   /** Opens an episode on both players and waits until Spotify's player is ready. */
   async function openOnSpotify() {

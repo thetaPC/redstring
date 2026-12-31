@@ -46,7 +46,7 @@ import { useClockTime } from '../player/useClockTime.ts';
 import { versionIndex } from '../player/versionIndex.ts';
 import { YouTubePlayer } from '../player/YouTubePlayer.tsx';
 import { useSettings } from './settings.ts';
-import { usePhoneLayout } from './usePhoneLayout.ts';
+import { usePhoneLandscape, usePhoneLayout } from './usePhoneLayout.ts';
 import { NotFound } from './NotFound.tsx';
 import { CueTicks } from './CueTicks.tsx';
 import { EpisodeTour } from './EpisodeTour.tsx';
@@ -98,6 +98,7 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
   const [settings, updateSettings] = useSettings();
   /** True on a phone-sized screen: the phone layout. */
   const phoneLayout = usePhoneLayout();
+  const phoneLandscape = usePhoneLandscape();
   /** Which version plays: the one on the viewer's chosen player, or else the main one. */
   const [sourceIndex, setSourceIndex] = useState(() =>
     versionIndex(episode.sources, settings.playOn),
@@ -283,12 +284,14 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
   return (
     /*
      * The board's key caps hide while keyboard hints are off. On a phone the page lays out
-     * differently (see routes.module.css): the player below the board, a one-line header.
+     * differently (see routes.module.css): the player below the board, a one-line header;
+     * held sideways, the header and player in a column beside the board.
      */
     <div
       className={styles.page}
       data-key-hints={keyHints ? 'on' : 'off'}
       data-layout={phoneLayout ? 'phone' : 'wide'}
+      data-orientation={phoneLandscape ? 'landscape' : undefined}
     >
       <header className={styles.header}>
         <Link className={styles.back} to="/">
@@ -495,6 +498,7 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
         hasPlayer={source !== undefined}
         hasVersions={episode.sources.length > 1}
         phoneLayout={phoneLayout}
+        phoneLandscape={phoneLandscape}
       />
       <Hints />
     </div>

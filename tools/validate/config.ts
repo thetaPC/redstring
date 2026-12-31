@@ -36,9 +36,15 @@ export interface RedstringConfig {
   layout: {
     /**
      * Screens up to this wide, in CSS pixels, get the phone layout of an episode's page: the
-     * player above the board, a one-line header, and no string numbers or keyboard hints.
+     * player below the board, a one-line header, and no string numbers or keyboard hints.
      */
     phoneMaxWidthPx: number;
+    /**
+     * Touch screens held sideways (wider than tall) and at most this tall, in CSS pixels, get
+     * the phone layout sideways: the header and player in a column beside the board. A short
+     * computer window (no touch) keeps the computer layout.
+     */
+    phoneLandscapeMaxHeightPx: number;
   };
   /** Board layout and camera. Sizes are in board units (pixels at zoom 1). */
   board: {
