@@ -112,7 +112,6 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
   /** Where to send the next player once it's ready: the place the viewer switched versions at. */
   const resumeAt = useRef<number | null>(null);
   const [playerError, setPlayerError] = useState<Error | null>(null);
-  const [playerHidden, setPlayerHidden] = useState(false);
   /** True to show every cue applied (free-explore mode) instead of following the clock. */
   const [explore, setExplore] = useState(false);
   /** True for a moment after the dev server's "copy t" button copied the time. */
@@ -348,14 +347,6 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
               ) : (
                 <span>Playing on {SOURCE_NAME[source.kind]}</span>
               )}
-              <button
-                type="button"
-                className={styles.dockToggle}
-                aria-expanded={!playerHidden}
-                onClick={() => setPlayerHidden((hidden) => !hidden)}
-              >
-                {playerHidden ? 'Show player' : 'Hide player'}
-              </button>
             </div>
             {warning && (
               <p className={styles.warning} role="status">
@@ -374,10 +365,11 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
               </p>
             ) : (
               /*
-               * Hidden, not removed: removing the player would stop the episode. Until the
-               * player is ready, a stand-in covers its space so it doesn't look missing.
+               * Always in view: YouTube's terms need its player visible while it plays, so
+               * there's no way to hide either player. Until the player is ready, a stand-in
+               * covers its space so it doesn't look missing.
                */
-              <div className={`${styles.dockBody} ${playerHidden ? styles.dockBodyHidden : ''}`}>
+              <div className={styles.dockBody}>
                 {!playerClock && (
                   <PlayerLoading
                     key={`loading:${source.id}`}
