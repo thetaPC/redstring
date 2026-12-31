@@ -24,7 +24,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "ci": "npm run check:types && npm run validate && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build"
+    "ci": "npm run check:types && npm run validate && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build",
+    "ci:py": "uv run --frozen ruff check && uv run --frozen ruff format --check && uv run --frozen pytest -q"
   },
   "dependencies": {
     "@floating-ui/react-dom": "^2.1.10",

@@ -23,7 +23,7 @@ jobs:
       - name: Refuse media and transcripts
         # Backstop for .gitignore: these must never be committed (see DATA_LICENSE.md).
         run: |
-          bad=$(git ls-files | grep -Ei '\.(mp3|m4a|wav|mp4|webm|vtt|srt)$|(^|/)transcript[^/]*\.json$|(^|/)\.work/' || true)
+          bad=$(git ls-files | grep -Ei '\.(mp3|m4a|wav|mp4|webm|vtt|srt)$|(^|/)transcript[^/]*\.(json|md)$|(^|/)\.work/' || true)
           if [ -n "$bad" ]; then
             echo "::error::Media or transcript files are committed. Remove them:"
             echo "$bad"
@@ -57,3 +57,10 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # The Python tagging tools (tools/pipeline/): lint, formatting and unit tests. The
+      # speech-to-text libraries are an optional extra and aren't installed here.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Python tools
+        run: npm run ci:py

@@ -273,6 +273,26 @@ export interface RedstringConfig {
     /** Phrases (regular expressions) that suggest the hosts are linking two items. */
     connectPhrases: string[];
   };
+  /** Settings for the `fetch` tool that downloads an episode's audio for transcribing. */
+  fetch: {
+    /** The podcast's public RSS feed. Episodes are found in it by title. */
+    feedUrl: string;
+    /** The User-Agent sent with feed and audio requests. Generic on purpose: no personal details. */
+    userAgent: string;
+  };
+  /** Settings for the `transcribe` tool. */
+  transcribe: {
+    /** Spoken language, as an ISO 639-1 code (e.g. `en`). Setting it skips language detection. */
+    language: string;
+    /** Model used on Apple Silicon Macs (mlx-whisper, which runs on the Mac's GPU). */
+    mlxModel: string;
+    /** Model used everywhere else (faster-whisper). */
+    fasterWhisperModel: string;
+    /** The readable transcript starts a new paragraph after a pause this long, in seconds. */
+    paragraphGapSec: number;
+    /** The readable transcript starts a new paragraph after this much speech, in seconds. */
+    paragraphMaxSec: number;
+  };
 }
 
 /**
