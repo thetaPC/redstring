@@ -40,6 +40,7 @@ import { boardStateAt, createTimeline } from '../player/cueEngine.ts';
 import { createMockClock } from '../player/mockClock.ts';
 import { lengthWarning, type LengthWarning } from '../player/lengthWarning.ts';
 import { withAnchors } from '../player/sourceClock.ts';
+import { PlayerLoading } from '../player/PlayerLoading.tsx';
 import { SpotifyPlayer } from '../player/SpotifyPlayer.tsx';
 import { useClockTime } from '../player/useClockTime.ts';
 import { versionIndex } from '../player/versionIndex.ts';
@@ -76,6 +77,13 @@ function sourceUrl(source: Source): string {
   return source.kind === 'spotify'
     ? `https://open.spotify.com/episode/${source.id}`
     : `https://www.youtube.com/watch?v=${source.id}`;
+}
+
+/** The words for going to a version's own page: "listen on Spotify", "watch on YouTube". */
+function listenOn(source: Source): string {
+  const verb = source.kind === 'spotify' ? 'listen' : 'watch';
+
+  return `${verb} on ${SOURCE_NAME[source.kind]}`;
 }
 
 /** Props for {@link EpisodeView}. */
@@ -358,14 +366,24 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
               <p className={styles.warning} role="alert">
                 The {SOURCE_NAME[source.kind]} player couldn't load. Check your connection or any
                 content blocker, then reload. You can still{' '}
-                <a href={sourceUrl(source)}>
-                  {source.kind === 'spotify' ? 'listen' : 'watch'} on {SOURCE_NAME[source.kind]}
-                </a>{' '}
-                and use "Show whole board" in Settings.
+                <a href={sourceUrl(source)}>{listenOn(source)}</a> and use "Show whole board" in
+                Settings.
               </p>
             ) : (
-              /* Hidden, not removed: removing the player would stop the episode. */
-              <div className={playerHidden ? styles.dockBodyHidden : undefined}>
+              /*
+               * Hidden, not removed: removing the player would stop the episode. Until the
+               * player is ready, a stand-in covers its space so it doesn't look missing.
+               */
+              <div className={`${styles.dockBody} ${playerHidden ? styles.dockBodyHidden : ''}`}>
+                {!playerClock && (
+                  <PlayerLoading
+                    key={`loading:${source.id}`}
+                    kind={source.kind}
+                    name={SOURCE_NAME[source.kind]}
+                    url={sourceUrl(source)}
+                    linkText={listenOn(source)}
+                  />
+                )}
                 {source.kind === 'spotify' ? (
                   <SpotifyPlayer
                     key={source.id}

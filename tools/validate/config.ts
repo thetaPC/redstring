@@ -222,6 +222,11 @@ export interface RedstringConfig {
     seekDetectSec: number;
     /** Height of the Spotify embed in pixels. Spotify's layouts are 80 (compact) and 152. */
     spotifyEmbedHeight: number;
+    /**
+     * How long a player may take to load before the dock says it's still loading and links
+     * to the episode on Spotify or YouTube, in seconds.
+     */
+    slowLoadSec: number;
     /** A `focus` cue moves the camera only if the user hasn't moved it for this long, in seconds. */
     focusIdleSec: number;
     /** In review mode, how far before a cue the video jumps to, in seconds. */

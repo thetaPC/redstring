@@ -262,12 +262,14 @@ describe('episode page', () => {
     renderAt(`/episodes/${onSpotify.episode.slug}`);
     expect(screen.getByRole('complementary', { name: 'Episode player' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Loading…' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the Spotify player…');
 
     await vi.waitFor(() => expect(finishLoading).toBeDefined());
     act(() => finishLoading!());
 
     const play = await screen.findByRole('button', { name: 'Play' });
 
+    expect(screen.queryByText('Loading the Spotify player…')).not.toBeInTheDocument();
     await userEvent.setup().click(play);
     expect(controller!.play).toHaveBeenCalledOnce();
   });
@@ -294,6 +296,7 @@ describe('episode page', () => {
     /* The Spotify player goes, and the board waits for YouTube's. */
     expect(controller!.destroy).toHaveBeenCalledOnce();
     expect(screen.getByRole('button', { name: 'Loading…' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the YouTube player…');
     await vi.waitFor(() => expect(finishYouTube).toBeDefined());
     act(() => finishYouTube!());
 
