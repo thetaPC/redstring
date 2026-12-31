@@ -33,7 +33,8 @@
  * - In the phone layout (`phoneLayout`), with no keyboard: strings get no numbers, and
  *   selecting the picked string again follows it. The board starts filling its area (on a
  *   tall screen, the board's full height) so cards are big enough to read, at its top left,
- *   where the first card is; "Fit board" still shows everything.
+ *   where the first card is; "Fit board" still shows everything. The lightbox fills the
+ *   screen in one column, with the item's strings as a list.
  *
  * Panning is free until the board's edge reaches the middle of the screen, so a card at
  * the very edge can still be brought to the middle to read.
@@ -887,6 +888,7 @@ export function Board(props: BoardProps) {
               : undefined
           }
           strings={lightboxStrings}
+          phoneLayout={phoneLayout}
           onFollow={followString}
           onClose={closeLightbox}
           number={openItem ? allPinned.indexOf(openItem.id) + 1 : undefined}

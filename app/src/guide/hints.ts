@@ -49,6 +49,8 @@ export const HINTS: Record<HintName, HintText> = {
     side: 'left',
     phone: {
       text: 'The tabs say where this comes from and when it comes up in the episode. The time jumps you there. × takes you back to the board.',
+      /* The phone lightbox is one column, with no room beside the tabs. */
+      side: 'top',
     },
   },
   'went-back': {

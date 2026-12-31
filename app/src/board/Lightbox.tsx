@@ -21,6 +21,11 @@
  * lightbox moves to that item. Labels stay hidden until then, so tags stay small and don't
  * pile up. The numbers are always shown, as small key caps, so keyboard users can find them.
  *
+ * On a phone (`phoneLayout`) there's no room for strings and tags around the item, so the
+ * lightbox fills the screen in one column: a bar with the item's number and "×", the item
+ * sized to fit, its strings as a list (select one to see its label, select it again to
+ * follow it), then the index tabs.
+ *
  * Built on the browser's own `<dialog>` element, which closes on Esc, returns focus to the
  * card afterwards, and keeps the page behind out of reach. It would still let Tab move on
  * to the browser's own controls (the address bar), so Tab wraps from the last control back
@@ -32,6 +37,7 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from 'react';
 import config from '../../../redstring.config.json';
@@ -79,6 +85,8 @@ export interface LightboxProps {
   pinnedAt?: number;
   /** Jumps the episode to `pinnedAt` (the time is a link). Left out, the time is plain text. */
   onJump?: (t: number) => void;
+  /** The phone layout: one column filling the screen, the strings as a list. */
+  phoneLayout?: boolean;
 }
 
 /** Strings with a number key; the 10th and later can still be clicked. */
@@ -86,7 +94,18 @@ const MAX_NUMBERED = 9;
 
 /** A modal view of one evidence item and where its strings lead. Renders nothing while closed. */
 export function Lightbox(props: LightboxProps) {
-  const { item, imageUrl, strings, onFollow, reportUrl, onClose, number, pinnedAt, onJump } = props;
+  const {
+    item,
+    imageUrl,
+    strings,
+    onFollow,
+    reportUrl,
+    onClose,
+    number,
+    pinnedAt,
+    onJump,
+    phoneLayout,
+  } = props;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const viewport = useViewportSize();
   const [panelRef, panel] = useElementSize<HTMLDivElement>({ width: 640, height: 400 });
@@ -183,6 +202,97 @@ export function Lightbox(props: LightboxProps) {
     return null;
   }
 
+  /** The dialog's own handlers, the same in both layouts. */
+  const dialogProps = {
+    ref: dialogRef,
+    'aria-labelledby': 'lightbox-title',
+    onClose,
+    onClick: (event: ReactMouseEvent<HTMLDialogElement>) => {
+      /* A click on the dialog element itself (not its content) is a click on the backdrop. */
+      if (event.target === event.currentTarget) {
+        event.currentTarget.close();
+      }
+    },
+    onKeyDown: keepFocusInside,
+  };
+  const title = (
+    <h2
+      id="lightbox-title"
+      className={titleOnSpecimen(item, imageUrl) ? styles.visuallyHidden : styles.lightboxTitle}
+    >
+      {item.title}
+    </h2>
+  );
+  const tabs = <InfoTabs sections={infoSections(item, { number, pinnedAt, onJump, reportUrl })} />;
+
+  if (phoneLayout) {
+    return (
+      <dialog {...dialogProps} className={`${styles.lightbox} ${styles.phoneLightbox}`}>
+        {/* Keyed by item, so following a string starts it fresh (and refocuses Close). */}
+        <div key={item.id} className={styles.phoneLightboxColumn}>
+          <div className={styles.phoneLightboxBar}>
+            <span>{number ? `Evidence ${number}` : ''}</span>
+            <CloseButton />
+          </div>
+          {hasSpecimen(item, imageUrl) && (
+            <div className={styles.specimenFrame}>
+              <Specimen item={item} imageUrl={imageUrl} />
+            </div>
+          )}
+          {strings.length > 0 && (
+            <section className={styles.phoneStrings} aria-labelledby="lightbox-strings-title">
+              <h3 id="lightbox-strings-title" className={styles.phoneStringsTitle}>
+                Strings
+              </h3>
+              <ul className={styles.phoneStringList}>
+                {strings.map((string, i) => {
+                  const isPicked = string.cueId === pickedCue;
+
+                  return (
+                    <li key={string.cueId}>
+                      <button
+                        type="button"
+                        className={[
+                          styles.phoneString,
+                          !string.reviewed && styles.phoneStringUnverified,
+                          isPicked && styles.phoneStringPicked,
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                        aria-expanded={isPicked}
+                        aria-label={stringName(string, i, isPicked)}
+                        onClick={() => choose(string)}
+                      >
+                        <span className={styles.phoneStringNumber} aria-hidden="true">
+                          {i + 1}
+                        </span>
+                        <span className={styles.phoneStringText}>
+                          {string.to.title}
+                          {isPicked && string.label && (
+                            <small className={styles.phoneStringLabel}>{string.label}</small>
+                          )}
+                        </span>
+                        {isPicked && (
+                          <span className={styles.phoneStringFollow} aria-hidden="true">
+                            →
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+          <div className={styles.lightboxInfo}>
+            {title}
+            {tabs}
+          </div>
+        </div>
+      </dialog>
+    );
+  }
+
   const places = lightboxStringLayout(
     strings.map((string) => string.direction),
     viewport,
@@ -197,19 +307,7 @@ export function Lightbox(props: LightboxProps) {
   const center = { x: viewport.width / 2, y: viewport.height / 2 };
 
   return (
-    <dialog
-      ref={dialogRef}
-      className={styles.lightbox}
-      aria-labelledby="lightbox-title"
-      onClose={onClose}
-      onClick={(event) => {
-        /* A click on the dialog element itself (not its content) is a click on the backdrop. */
-        if (event.target === event.currentTarget) {
-          event.currentTarget.close();
-        }
-      }}
-      onKeyDown={keepFocusInside}
-    >
+    <dialog {...dialogProps} className={styles.lightbox}>
       {/* The strings, from behind the item out to their tags. */}
       <svg
         className={styles.lightboxStrings}
@@ -263,15 +361,8 @@ export function Lightbox(props: LightboxProps) {
         )}
         <div className={styles.lightboxInfo}>
           {!hasSpecimen(item, imageUrl) && <CloseButton />}
-          <h2
-            id="lightbox-title"
-            className={
-              titleOnSpecimen(item, imageUrl) ? styles.visuallyHidden : styles.lightboxTitle
-            }
-          >
-            {item.title}
-          </h2>
-          <InfoTabs sections={infoSections(item, { number, pinnedAt, onJump, reportUrl })} />
+          {title}
+          {tabs}
         </div>
       </div>
 
@@ -295,11 +386,7 @@ export function Lightbox(props: LightboxProps) {
             style={{ left: places[i]!.tag.x, top: places[i]!.tag.y }}
             aria-keyshortcuts={isPicked ? `${key ? `${key} ` : ''}F` : key}
             aria-expanded={isPicked}
-            aria-label={
-              isPicked
-                ? `Follow string${key ? ` ${key}` : ''} to ${string.to.title}${string.label ? `: ${string.label}` : ''}`
-                : `String${key ? ` ${key}` : ''}, to ${string.to.title}`
-            }
+            aria-label={stringName(string, i, isPicked)}
             onClick={() => choose(string)}
           >
             {/* The picked tag shows only its F key cap, so it doesn't carry two. */}
@@ -323,6 +410,25 @@ export function Lightbox(props: LightboxProps) {
       })}
     </dialog>
   );
+}
+
+/**
+ * What a string's tag or list row is called for screen readers: where it leads, and once
+ * it's picked, that selecting it again follows it (with its label).
+ *
+ * @param string The string.
+ * @param index Its place in the item's strings, from 0.
+ * @param isPicked Whether it's the picked string.
+ */
+function stringName(string: LightboxString, index: number, isPicked: boolean): string {
+  const key = index < MAX_NUMBERED ? ` ${index + 1}` : '';
+  const label = string.label ? `: ${string.label}` : '';
+
+  if (isPicked) {
+    return `Follow string${key} to ${string.to.title}${label}`;
+  }
+
+  return `String${key}, to ${string.to.title}`;
 }
 
 /**
