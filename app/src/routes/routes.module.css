@@ -1,7 +1,8 @@
 /*
  * Styles for the app's pages. Episode page: header, board filling the middle (with the
  * player docked in its corner), timeline at the bottom; on a phone, the player sits below
- * the board instead (see the end of the episode page's styles). "Not found": a single column.
+ * the board instead, and held sideways, in a column beside it with the header (see the end
+ * of the episode page's styles). "Not found": a single column.
  * The home page's styles are in app/src/home/.
  */
 
@@ -455,6 +456,60 @@
   content: '';
   position: absolute;
   inset: -6px -7px;
+}
+
+/*
+ * ---- A phone held sideways (data-orientation="landscape", layout.phoneLandscapeMaxHeightPx) ----
+ *
+ * The board takes the screen's full height on the left; the header, the player and (when
+ * there's one) the timeline stack in a column on the right. The page keeps its order
+ * (header, board and player, timeline): the board area spans both columns as a subgrid, so
+ * the board and the player land in their own columns without moving in the page. The
+ * column is 380px so YouTube's player stays at least 200px tall (its terms' minimum).
+ */
+.page[data-layout='phone'][data-orientation='landscape'] {
+  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+/* The header and timeline sit over the board area's empty cells, so they come out on top. */
+.page[data-layout='phone'][data-orientation='landscape'] .header,
+.page[data-layout='phone'][data-orientation='landscape'] .timeline {
+  position: relative;
+  z-index: 1;
+  grid-column: 2;
+  border-left: 1px solid #262422;
+}
+
+.page[data-layout='phone'][data-orientation='landscape'] .header {
+  grid-row: 1;
+}
+
+.page[data-layout='phone'][data-orientation='landscape'] .timeline {
+  grid-row: 3;
+}
+
+.page[data-layout='phone'][data-orientation='landscape'] .boardArea {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+}
+
+.page[data-layout='phone'][data-orientation='landscape'] .boardArea > :not(.dock) {
+  grid-column: 1;
+  grid-row: 1 / -1;
+}
+
+/* Scrolls if the player and the warnings don't fit, rather than pushing the timeline off. */
+.page[data-layout='phone'][data-orientation='landscape'] .dock {
+  grid-column: 2;
+  grid-row: 2;
+  min-height: 0;
+  overflow-y: auto;
+  border-top: none;
+  border-left: 1px solid #262422;
 }
 
 /* ---- "Not found" page ---- */

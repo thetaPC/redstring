@@ -19,12 +19,19 @@ export interface EpisodeTourProps {
   hasVersions: boolean;
   /** True on a phone-sized screen: the player is below the board, and there's no mouse. */
   phoneLayout: boolean;
+  /** True on a phone held sideways: the player (or timeline) is in a column right of the board. */
+  phoneLandscape?: boolean;
 }
 
 /** The episode page's tour, shown the first time any episode opens. */
-export function EpisodeTour({ hasPlayer, hasVersions, phoneLayout }: EpisodeTourProps) {
-  /** Where the play stop sits: beside the docked player, below it on a phone, or above our timeline. */
-  const playSide = playStopSide(hasPlayer, phoneLayout);
+export function EpisodeTour({
+  hasPlayer,
+  hasVersions,
+  phoneLayout,
+  phoneLandscape = false,
+}: EpisodeTourProps) {
+  /** Where the play stop sits: beside the docked player or a sideways phone's column, else above. */
+  const playSide = playStopSide(hasPlayer, phoneLayout, phoneLandscape);
   /** How to move around: by mouse, or by finger on a phone. */
   const moveAround = phoneLayout
     ? 'Drag to move around the board and pinch to zoom.'
@@ -94,10 +101,20 @@ export function EpisodeTour({ hasPlayer, hasVersions, phoneLayout }: EpisodeTour
  *
  * @param hasPlayer Whether there's an official player.
  * @param phoneLayout True on a phone, where the player is below the board, across the screen.
+ * @param phoneLandscape True on a phone held sideways, where the player (or timeline) is in a
+ *   column right of the board.
  */
-function playStopSide(hasPlayer: boolean, phoneLayout: boolean): TourStop['placement'] {
-  /* The timeline, and a phone's player, run across the bottom: the stop goes above them. */
+function playStopSide(
+  hasPlayer: boolean,
+  phoneLayout: boolean,
+  phoneLandscape: boolean,
+): TourStop['placement'] {
+  /* The timeline, and an upright phone's player, run across the bottom: the stop goes above them. */
   const acrossTheBottom = !hasPlayer || phoneLayout;
+
+  if (phoneLandscape) {
+    return 'left';
+  }
 
   if (acrossTheBottom) {
     return 'top';
