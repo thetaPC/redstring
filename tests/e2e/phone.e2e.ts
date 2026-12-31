@@ -1,7 +1,7 @@
 /**
  * The episode page on a phone-sized touch screen: a one-line header, Settings with the full
  * title and no keyboard hints, a board that starts zoomed in at its top left, strings
- * without numbers, and a two-row timeline.
+ * without numbers, a two-row timeline, and a lightbox in one column.
  */
 import type { Page } from '@playwright/test';
 import { boxOf, card, expect, openEpisode, test, visibleFlags } from './fixtures.ts';
@@ -130,5 +130,31 @@ test.describe('Episode page on a phone', () => {
       .locator('xpath=ancestor::*[contains(@class, "cardSlot")][1]');
 
     await expect(slot).toHaveClass(/selectedCard/);
+  });
+
+  test('opens the lightbox in one column, its strings as a list', async ({ page }) => {
+    await openEpisode(page);
+    await page.getByRole('button', { name: 'Fit board' }).tap();
+    await card(page, 'keeper').tap();
+    await card(page, 'keeper').tap();
+    const dialog = page.getByRole('dialog');
+    const strings = dialog.getByRole('region', { name: 'Strings' }).getByRole('button');
+
+    await expect(dialog.getByText('Evidence 2', { exact: true })).toBeVisible();
+    await expect(strings).toHaveCount(2);
+    /* Only the list's two rows: no tags out around the item as well. The rows fit the screen. */
+    await expect(dialog.getByRole('button', { name: /^String \d, to/ })).toHaveCount(2);
+    expect((await boxOf(strings.first())).width).toBeLessThanOrEqual(390);
+
+    await strings.first().tap();
+    const follow = dialog.getByRole('button', { name: /^Follow string 1 to / });
+
+    await expect(follow).toHaveAttribute('aria-expanded', 'true');
+    const to = (await follow.getAttribute('aria-label'))!
+      .replace(/^Follow string 1 to /, '')
+      .replace(/: .*$/, '');
+
+    await follow.tap();
+    await expect(page.getByRole('dialog')).toHaveAccessibleName(to);
   });
 });

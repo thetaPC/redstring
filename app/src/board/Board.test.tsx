@@ -753,6 +753,30 @@ describe('Board in the phone layout', () => {
     expect(slot('The tent').className).not.toMatch(/selectedCard/);
   });
 
+  it('opens the lightbox in one column, its strings as a list to pick and follow', async () => {
+    const user = userEvent.setup();
+
+    renderAt(Infinity, true);
+    await openCard(user, 'The tent');
+    const dialog = within(screen.getByRole('dialog', { name: 'The tent' }));
+    const strings = within(dialog.getByRole('region', { name: 'Strings' }));
+    const row = strings.getByRole('button', { name: 'String 1, to Cut from inside?' });
+
+    expect(dialog.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    expect(row).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(row);
+    const picked = strings.getByRole('button', {
+      name: 'Follow string 1 to Cut from inside?: inside',
+    });
+
+    expect(picked).toHaveAttribute('aria-expanded', 'true');
+    expect(picked).toHaveTextContent('inside');
+
+    await user.click(picked);
+    expect(screen.getByRole('dialog', { name: 'Cut from inside?' })).toBeInTheDocument();
+  });
+
   it('marks itself for the phone styles, which widen the strings for a finger', () => {
     const { container } = renderAt(Infinity, true);
 

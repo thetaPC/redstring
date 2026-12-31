@@ -1256,6 +1256,158 @@
   background: #ece3d3;
 }
 
+/* ---- The lightbox on a phone ---- */
+
+/*
+ * One column filling the screen, on a solid background: no strings run out from the item,
+ * so nothing needs to show around it. Too tall for the screen, it scrolls.
+ */
+.phoneLightbox {
+  height: 100dvh;
+  overflow-y: auto;
+  background: #191715;
+  color: #f2efea;
+}
+
+.phoneLightboxColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 0 12px 28px;
+}
+
+/* The item's number and the "×", in a bar along the top. */
+.phoneLightboxBar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  margin: 0 -12px;
+  padding: 0 12px;
+  border-bottom: 1px solid #2a2724;
+  background: #191715;
+  font:
+    600 15px/1.3 system-ui,
+    sans-serif;
+}
+
+.phoneLightboxBar .lightboxCloseForm {
+  position: static;
+}
+
+.phoneLightboxBar .lightboxClose {
+  width: 36px;
+  height: 36px;
+  background: #f2efea;
+}
+
+/* The item, as big as fits, leaving the strings and tabs in reach below it. */
+.phoneLightbox .specimenImage {
+  max-height: 45dvh;
+}
+
+.phoneLightbox .specimenNote,
+.phoneLightbox .specimenIndexCard {
+  min-height: 0;
+}
+
+/*
+ * A person's name, smaller, so a long one wraps onto two lines that still fit above the
+ * red line (one line sits on it).
+ */
+.phoneLightbox .specimenIndexCard .specimenIndexTitle {
+  display: flex;
+  align-items: flex-end;
+  font-size: 18px;
+  line-height: 20px;
+}
+
+.phoneStringsTitle {
+  margin: 0 4px 8px;
+  font:
+    600 11px/1.3 system-ui,
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a8a29a;
+}
+
+.phoneStringList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A string: its number, what it leads to, and once picked, its label and an arrow to follow. */
+.phoneString {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 8px;
+  background: #262422;
+  color: #f2efea;
+  font:
+    14px/1.3 system-ui,
+    sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.phoneString:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.phoneStringPicked {
+  outline: 2px solid #c62828;
+  background: #3a2a2a;
+}
+
+/* A machine-drafted string nobody has checked yet: dashed, like its yarn on the board. */
+.phoneStringUnverified {
+  border: 1.5px dashed #8a7f74;
+}
+
+.phoneStringNumber {
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: #b3201c;
+  color: #fff;
+  font:
+    700 13px/24px system-ui,
+    sans-serif;
+  text-align: center;
+}
+
+.phoneStringText {
+  display: grid;
+  gap: 2px;
+}
+
+.phoneStringLabel {
+  font-size: 12px;
+  color: #cfc8bf;
+}
+
+.phoneStringFollow {
+  margin-left: auto;
+  font-weight: 700;
+}
+
 /* ---- Utilities ---- */
 
 /* Hidden on screen but read by screen readers. */
