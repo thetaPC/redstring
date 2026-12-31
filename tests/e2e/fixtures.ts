@@ -154,17 +154,25 @@ export async function clickCorkRightOf(page: Page, id: string): Promise<void> {
 }
 
 /**
- * Checks that something has come to rest in the middle of the board's frame (within 5 px).
+ * Checks that something comes to the middle of the board's frame (within 5 px). Waits for
+ * it, since the board may center it a frame after the action (after a Tab, for one), and a
+ * slow browser can look settled before then.
  *
  * @param page The browser page.
  * @param locator What should be in the middle.
  */
 export async function expectCentered(page: Page, locator: Locator): Promise<void> {
-  const box = await boxOf(locator);
   const frame = (await page.locator('.react-transform-wrapper').boundingBox())!;
 
-  expect(box.x + box.width / 2).toBeCloseTo(frame.x + frame.width / 2, -1);
-  expect(box.y + box.height / 2).toBeCloseTo(frame.y + frame.height / 2, -1);
+  await expect
+    .poll(async () => {
+      const box = (await locator.boundingBox())!;
+      const across = box.x + box.width / 2 - (frame.x + frame.width / 2);
+      const down = box.y + box.height / 2 - (frame.y + frame.height / 2);
+
+      return Math.max(Math.abs(across), Math.abs(down));
+    })
+    .toBeLessThan(5);
 }
 
 /**
