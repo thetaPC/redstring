@@ -11,16 +11,24 @@ import styles from '../guide/Tour.module.css';
 /** Props for {@link EpisodeTour}. */
 export interface EpisodeTourProps {
   /**
-   * Whether the episode plays in an official player (docked in the corner); without one,
+   * Whether the episode plays in an official player (docked in the corner, or below the board on a phone); without one,
    * it plays from our own timeline at the bottom.
    */
   hasPlayer: boolean;
   /** Whether the episode has more than one version, so the player has a "Playing on" menu. */
   hasVersions: boolean;
+  /** True on a phone-sized screen: the player is below the board, and there's no mouse. */
+  phoneLayout: boolean;
 }
 
 /** The episode page's tour, shown the first time any episode opens. */
-export function EpisodeTour({ hasPlayer, hasVersions }: EpisodeTourProps) {
+export function EpisodeTour({ hasPlayer, hasVersions, phoneLayout }: EpisodeTourProps) {
+  /** Where the play stop sits: beside the docked player, below it on a phone, or above our timeline. */
+  const playSide = playStopSide(hasPlayer, phoneLayout);
+  /** How to move around: by mouse, or by finger on a phone. */
+  const moveAround = phoneLayout
+    ? 'Drag to move around the board and pinch to zoom.'
+    : 'Drag to move around the board and scroll to zoom.';
   const stops = useMemo<TourStop[]>(
     () => [
       {
@@ -37,7 +45,7 @@ export function EpisodeTour({ hasPlayer, hasVersions }: EpisodeTourProps) {
       },
       {
         target: hasPlayer ? '[data-tour="player"]' : '[data-tour="timeline"]',
-        placement: hasPlayer ? 'left' : 'top',
+        placement: playSide,
         title: 'Press play here',
         body: (
           <>
@@ -54,10 +62,7 @@ export function EpisodeTour({ hasPlayer, hasVersions }: EpisodeTourProps) {
         title: 'Move around',
         body: (
           <>
-            <p>
-              Drag to move around the board and scroll to zoom. "Fit board" brings it all back into
-              view.
-            </p>
+            <p>{moveAround} "Fit board" brings it all back into view.</p>
             <p>We'll show you the cards themselves when the first one turns over.</p>
           </>
         ),
@@ -78,8 +83,25 @@ export function EpisodeTour({ hasPlayer, hasVersions }: EpisodeTourProps) {
         ),
       },
     ],
-    [hasPlayer, hasVersions],
+    [hasPlayer, hasVersions, playSide, moveAround],
   );
 
   return <Tour name="episode" stops={stops} lastLabel="Start the case" />;
+}
+
+/**
+ * Which side of the player (or timeline) the "Press play here" stop goes on.
+ *
+ * @param hasPlayer Whether there's an official player.
+ * @param phoneLayout True on a phone, where the player is below the board, across the screen.
+ */
+function playStopSide(hasPlayer: boolean, phoneLayout: boolean): TourStop['placement'] {
+  /* The timeline, and a phone's player, run across the bottom: the stop goes above them. */
+  const acrossTheBottom = !hasPlayer || phoneLayout;
+
+  if (acrossTheBottom) {
+    return 'top';
+  }
+
+  return 'left';
 }

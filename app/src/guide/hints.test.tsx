@@ -4,7 +4,7 @@
  * Tests for the one-time tips: one at a time, each once (until shown again), none during a
  * tour, and none beside something off screen.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readSettings } from '../routes/settings.ts';
 import { currentHint, dismissHint, HINTS, setTourOpen, showHint, showHintsAgain } from './hints.ts';
 
@@ -26,6 +26,7 @@ afterEach(() => {
   }
 
   setTourOpen(false);
+  vi.restoreAllMocks();
   window.localStorage.clear();
   document.body.replaceChildren();
 });
@@ -33,9 +34,23 @@ afterEach(() => {
 describe('showHint', () => {
   it('shows a tip beside its thing, with its words and side', () => {
     const anchor = thing();
+    const { text, side } = HINTS['first-pick'];
 
     expect(showHint('first-pick', anchor)).toBe(true);
-    expect(currentHint()).toEqual({ name: 'first-pick', anchor, ...HINTS['first-pick'] });
+    expect(currentHint()).toEqual({ name: 'first-pick', anchor, text, side });
+  });
+
+  it('uses the phone words on a phone-sized screen', () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+
+    showHint('first-pick', thing());
+    expect(currentHint()?.text).toBe(HINTS['first-pick'].phone?.text);
+    dismissHint('first-pick');
+
+    /* A tip with no phone variant keeps its own words and side. */
+    showHint('went-back', thing());
+    expect(currentHint()?.side).toBe(HINTS['went-back'].side);
+    expect(currentHint()?.text).toBe(HINTS['went-back'].text);
   });
 
   it('takes other words for a variant of the moment', () => {

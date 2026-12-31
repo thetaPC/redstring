@@ -70,8 +70,13 @@ const timeline = createTimeline(cues);
 /** The visible strings (each string also has an invisible, wider copy for clicking). */
 const STRINGS = '[data-testid="string"]';
 
-/** Renders the board as it looks at time `t`. */
-function renderAt(t: number) {
+/**
+ * Renders the board as it looks at time `t`.
+ *
+ * @param t The episode time, or `Infinity` for the whole board.
+ * @param phoneLayout True for the phone layout.
+ */
+function renderAt(t: number, phoneLayout = false) {
   return render(
     <Board
       episode={episode}
@@ -79,6 +84,7 @@ function renderAt(t: number) {
       imageUrl={(src) => `/assets/${src}`}
       state={boardStateAt(timeline, t)}
       allPinned={boardStateAt(timeline, Infinity).pinned}
+      phoneLayout={phoneLayout}
     />,
   );
 }
@@ -716,5 +722,40 @@ describe('Board', () => {
   it('has a fit-board button', () => {
     renderAt(0);
     expect(screen.getByRole('button', { name: 'Fit board' })).toBeInTheDocument();
+  });
+});
+
+describe('Board in the phone layout', () => {
+  it('picks a card with no string numbers, its strings still bold', async () => {
+    const { container } = renderAt(Infinity, true);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'The tent' }));
+
+    expect(slot('The tent').className).toMatch(/selectedCard/);
+    expect(container.querySelector(STRINGS)!.getAttribute('class')).toMatch(/selected/);
+    expect(screen.queryByRole('button', { name: /^String 1/ })).toBeNull();
+  });
+
+  it("shows a string's label on the first selection, and follows it on the second", async () => {
+    const { container } = renderAt(Infinity, true);
+    const user = userEvent.setup();
+    const hit = container.querySelector('[data-testid="string-hit"]')!;
+
+    await user.click(screen.getByRole('button', { name: 'The tent' }));
+    await user.click(hit);
+    expect(
+      screen.getByRole('button', { name: 'Follow to Cut from inside?: inside' }),
+    ).toBeVisible();
+
+    await user.click(hit);
+    expect(slot('Cut from inside?').className).toMatch(/selectedCard/);
+    expect(slot('The tent').className).not.toMatch(/selectedCard/);
+  });
+
+  it('marks itself for the phone styles, which widen the strings for a finger', () => {
+    const { container } = renderAt(Infinity, true);
+
+    expect(container.querySelector('[data-layout="phone"]')).not.toBeNull();
   });
 });

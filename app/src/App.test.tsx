@@ -249,6 +249,15 @@ describe('episode page', () => {
     expect(box).not.toBeChecked();
   });
 
+  it('puts the player after the board in the page, the order a phone shows them in', () => {
+    renderAt(`/episodes/${onSpotify.episode.slug}`);
+    const player = screen.getByRole('complementary', { name: 'Episode player' });
+    const board = screen.getByRole('button', { name: 'Fit board' });
+    const boardFirst = player.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_PRECEDING;
+
+    expect(boardFirst).toBeTruthy();
+  });
+
   it('waits for the Spotify player, then drives it', async () => {
     renderAt(`/episodes/${onSpotify.episode.slug}`);
     expect(screen.getByRole('complementary', { name: 'Episode player' })).toBeInTheDocument();
@@ -299,6 +308,49 @@ describe('episode page', () => {
     await userEvent.setup().click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(toggle).toHaveTextContent('Show player');
+  });
+});
+
+describe('episode page on a phone', () => {
+  beforeEach(() => {
+    /* A phone-sized screen: only the phone-width query matches. */
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.startsWith('(max-width'),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  it('marks the page for the phone layout and keeps the back link named', () => {
+    renderAt(`/episodes/${sample.episode.slug}`);
+    const page = screen.getByRole('main').parentElement!;
+
+    expect(page).toHaveAttribute('data-layout', 'phone');
+    expect(screen.getByRole('link', { name: '← Episodes' })).toBeInTheDocument();
+  });
+
+  it('shows the full title and date in Settings, and no keyboard hints', () => {
+    window.localStorage.setItem('redstring:settings', JSON.stringify({ showKeyHints: true }));
+    renderAt(`/episodes/${sample.episode.slug}`);
+    const panel = screen.getByLabelText('Settings', { selector: '[popover]' });
+    const page = screen.getByRole('main').parentElement!;
+
+    expect(within(panel).getByText(sample.episode.title)).toBeInTheDocument();
+    expect(within(panel).getByText('January 1, 2026')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('checkbox', { name: 'Show keyboard hints', hidden: true }),
+    ).toBeNull();
+    /* Turned on before, but there are no keys to press on a phone. */
+    expect(page).toHaveAttribute('data-key-hints', 'off');
   });
 });
 

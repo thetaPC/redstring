@@ -21,6 +21,10 @@
     "$comment": "How dates are shown in the app, e.g. July 20, 2020. Data files always store ISO yyyy-mm-dd. Set dateLocale to \"auto\" to follow each visitor's browser language.",
     "dateLocale": "en-US"
   },
+  "layout": {
+    "$comment": "Screens up to phoneMaxWidthPx wide (CSS pixels) get the phone layout of an episode's page: the player below the board, a one-line header, no string numbers or keyboard hints.",
+    "phoneMaxWidthPx": 699
+  },
   "board": {
     "$comment": "Board layout and camera. Sizes are in board units (pixels at zoom 1).",
     "cardSizes": {
@@ -53,7 +57,7 @@
     "labelPaddingY": 5,
     "labelMaxWidth": 260,
     "labelClearance": 6,
-    "labelViewMargin": 24,
+    "viewMargin": 24,
     "stringNumberGap": 56,
     "stringNumberRoom": 26,
     "lightboxTagMargin": { "x": 130, "y": 44 },
@@ -64,6 +68,7 @@
     "stringSagRatio": 0.12,
     "stringSagMin": 24,
     "stringSagMax": 140,
+    "readableZoom": 1,
     "minZoom": 0.05,
     "maxZoom": 4,
     "wheelZoomSpeed": 0.0015,

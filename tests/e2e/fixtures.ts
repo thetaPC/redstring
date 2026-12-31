@@ -89,7 +89,13 @@ export const test = base.extend<Fixtures>({
 });
 
 /**
- * Opens the sample episode with the timeline at a moment.
+ * Opens the sample episode with the timeline at a moment, once the board has its starting
+ * layout.
+ *
+ * The pan-and-zoom library lays the board out when it first measures it, at the end of a
+ * frame. Headless WebKit on Linux draws no frame until something asks for one, so a camera
+ * move made straight away (a Tab, say) would land in that first frame and be undone by it.
+ * Waiting for two frames lets the layout happen first, as it always has in a real browser.
  *
  * @param page The browser page.
  * @param t The time in seconds. Left out, the end, when every card is face up.
@@ -97,6 +103,12 @@ export const test = base.extend<Fixtures>({
 export async function openEpisode(page: Page, t = 1800): Promise<void> {
   await page.goto(EPISODE);
   await page.getByRole('slider', { name: 'Episode position' }).fill(String(t));
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
 }
 
 /** An item's title, from its evidence ID. */
@@ -151,6 +163,28 @@ export async function clickCorkRightOf(page: Page, id: string): Promise<void> {
   const box = await boxOf(card(page, id));
 
   await page.mouse.click(box.x + box.width + 20, box.y + box.height * 0.85);
+}
+
+/**
+ * Checks that something comes to the middle of the board's frame (within 5 px). Waits for
+ * it, since the board may center it a frame after the action (after a Tab, for one), and a
+ * slow browser can look settled before then.
+ *
+ * @param page The browser page.
+ * @param locator What should be in the middle.
+ */
+export async function expectCentered(page: Page, locator: Locator): Promise<void> {
+  const frame = (await page.locator('.react-transform-wrapper').boundingBox())!;
+
+  await expect
+    .poll(async () => {
+      const box = (await locator.boundingBox())!;
+      const across = box.x + box.width / 2 - (frame.x + frame.width / 2);
+      const down = box.y + box.height / 2 - (frame.y + frame.height / 2);
+
+      return Math.max(Math.abs(across), Math.abs(down));
+    })
+    .toBeLessThan(5);
 }
 
 /**

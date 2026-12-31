@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  cameraToCenter,
   cardBounds,
   cardSize,
   clockwiseFromUp,
@@ -20,7 +21,6 @@ import {
   stringNumberSpot,
   stringShape,
   viewBeside,
-  zoomOutToShow,
   type LabelMetrics,
   type SagSettings,
   type WheelZoomSettings,
@@ -318,26 +318,47 @@ describe('viewBeside', () => {
   });
 });
 
-describe('zoomOutToShow', () => {
-  /* A 1000 × 800 view; its middle is (500, 400), and 20 px is kept from each edge. */
-  const view = { x: 0, y: 0, width: 1000, height: 800 };
+describe('cameraToCenter', () => {
+  /* A 1000 × 800 area at the frame's top left; its middle is (500, 400). */
+  const area = { x: 0, y: 0, width: 1000, height: 800 };
+  const settings = { readableZoom: 1, viewMargin: 20, minZoom: 0.05, maxZoom: 4 };
 
-  it('keeps the zoom when the box is already in view', () => {
-    expect(zoomOutToShow(view, { x: 100, y: 100, width: 200, height: 40 }, 20)).toBe(1);
+  it('zooms in to the readable zoom and centers the box', () => {
+    /* At zoom 0.5 a 220 × 270 card is 110 × 135 on screen; its middle is board (400, 300). */
+    const camera = { x: 0, y: 0, scale: 0.5 };
+    const next = cameraToCenter(
+      camera,
+      area,
+      { x: 145, y: 82.5, width: 110, height: 135 },
+      settings,
+    );
+
+    expect(next).toEqual({ x: 100, y: 100, scale: 1 });
   });
 
-  it('zooms out just enough to bring the box in from the right', () => {
-    /* The box's right edge is 980 px right of the middle; only 480 px fit. */
-    const factor = zoomOutToShow(view, { x: 1300, y: 380, width: 180, height: 40 }, 20);
+  it('keeps a closer zoom that still fits', () => {
+    const camera = { x: 0, y: 0, scale: 2 };
+    const next = cameraToCenter(camera, area, { x: 0, y: 0, width: 440, height: 540 }, settings);
 
-    expect(factor).toBeCloseTo(480 / 980);
+    expect(next.scale).toBe(2);
+    expect(next.x + 110 * 2).toBeCloseTo(500);
+    expect(next.y + 135 * 2).toBeCloseTo(400);
   });
 
-  it('uses whichever side needs the most room', () => {
-    /* Above: 520 px out, 380 fit; left: 200 px out, 480 fit. */
-    const factor = zoomOutToShow(view, { x: 300, y: -120, width: 100, height: 40 }, 20);
+  it('zooms out just enough for a box too big for the area', () => {
+    /* 400 board units tall: 760 px fit, so the zoom is 1.9. */
+    const camera = { x: 0, y: 0, scale: 3 };
+    const next = cameraToCenter(camera, area, { x: 0, y: 0, width: 300, height: 1200 }, settings);
 
-    expect(factor).toBeCloseTo(380 / 520);
+    expect(next.scale).toBeCloseTo(1.9);
+  });
+
+  it('centers in the area, not the whole frame', () => {
+    const strip = { x: 400, y: 0, width: 600, height: 800 };
+    const camera = { x: 0, y: 0, scale: 1 };
+    const next = cameraToCenter(camera, strip, { x: 0, y: 0, width: 100, height: 100 }, settings);
+
+    expect(next).toEqual({ x: 650, y: 350, scale: 1 });
   });
 });
 

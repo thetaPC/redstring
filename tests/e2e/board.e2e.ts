@@ -8,6 +8,7 @@ import {
   card,
   clickCorkRightOf,
   expect,
+  expectCentered,
   openEpisode,
   test,
   visibleFlags,
@@ -50,6 +51,8 @@ test.describe('Board', () => {
     test('Tab goes to the next card', async ({ page, tab }) => {
       await openEpisode(page);
       await card(page, 'boathouse').click();
+      /* Picking the boathouse zooms in on it: show the keeper again. */
+      await page.getByRole('button', { name: 'Fit board' }).click();
       await clickCorkRightOf(page, 'keeper');
       await expect(visibleFlags(page)).toHaveCount(0);
       await tab();
@@ -59,6 +62,8 @@ test.describe('Board', () => {
     test('Shift+Tab goes to the card before', async ({ page, tab }) => {
       await openEpisode(page);
       await card(page, 'boathouse').click();
+      /* Picking the boathouse zooms in on it: show the keeper again. */
+      await page.getByRole('button', { name: 'Fit board' }).click();
       await clickCorkRightOf(page, 'keeper');
       await expect(visibleFlags(page)).toHaveCount(0);
       await tab('back');
@@ -114,35 +119,51 @@ test.describe('Board', () => {
   });
 
   test.describe('the camera', () => {
-    test('the board pans to a card reached with Tab, without zooming', async ({ page, tab }) => {
+    test('picking a card centers it, zoomed in so it can be read', async ({ page }) => {
       await openEpisode(page);
-      await card(page, 'logbook-page').focus();
-      await zoomInOn(page, 'lighthouse-photo');
-      const map = card(page, 'coast-map');
+      const before = await boxOf(card(page, 'coast-map'));
 
-      await expect(map).not.toBeInViewport();
-      /* Measured on a card that isn't focused before or after: focus lifts a card a little. */
-      const before = await boxOf(card(page, 'keeper'));
-
-      await tab();
-      await expect(map).toBeFocused();
-      /* All of it, give or take rounding. */
-      await expect(map).toBeInViewport({ ratio: 0.99 });
-      expect((await boxOf(card(page, 'keeper'))).width).toBeCloseTo(before.width, 0);
+      await card(page, 'coast-map').click();
+      await expectCentered(page, card(page, 'coast-map'));
+      /* Readable means actual size: the map card is 260 board units wide. */
+      expect((await boxOf(card(page, 'coast-map'))).width).toBeGreaterThan(before.width);
+      expect((await boxOf(card(page, 'coast-map'))).width).toBeGreaterThanOrEqual(259);
     });
 
-    test("the board zooms out to show a picked string's label", async ({ page }) => {
+    test('a card reached with Tab is centered too', async ({ page, tab }) => {
+      await openEpisode(page);
+      await card(page, 'logbook-page').focus();
+      await tab();
+      await expect(card(page, 'coast-map')).toBeFocused();
+      await expectCentered(page, card(page, 'coast-map'));
+    });
+
+    test('zoomed in closer, picking a card zooms out only until it fits', async ({ page, tab }) => {
+      /* The board's zoom, from the transform on its content. */
+      const zoom = () =>
+        page
+          .locator('.react-transform-component')
+          .evaluate((content) => new DOMMatrix(getComputedStyle(content).transform).a);
+
       await openEpisode(page);
       await card(page, 'keeper').click();
       await zoomInOn(page, 'keeper');
-      const before = await boxOf(card(page, 'keeper'));
+      const before = await zoom();
 
+      await tab('back');
+      await expect(card(page, 'lighthouse-photo')).toBeFocused();
+      await expectCentered(page, card(page, 'lighthouse-photo'));
+      /* Still closer than actual size, but the whole card fits now. */
+      expect(await zoom()).toBeLessThan(before);
+      expect(await zoom()).toBeGreaterThan(1);
+      await expect(card(page, 'lighthouse-photo')).toBeInViewport({ ratio: 0.99 });
+    });
+
+    test('picking a string centers its label', async ({ page }) => {
+      await openEpisode(page);
+      await card(page, 'keeper').click();
       await page.keyboard.press('1');
-      /* All of it, give or take rounding: scaled sizes land between pixels. */
-      await expect(page.getByRole('button', { name: /^Follow to/ })).toBeInViewport({
-        ratio: 0.99,
-      });
-      expect((await boxOf(card(page, 'keeper'))).width).toBeLessThan(before.width);
+      await expectCentered(page, page.getByRole('button', { name: /^Follow to/ }));
     });
   });
 
