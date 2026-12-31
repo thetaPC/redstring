@@ -9,8 +9,9 @@
  * (spoiler-safe).
  *
  * Camera:
- * - Drag the background to pan; scroll or pinch to zoom (by the same percentage at any
- *   zoom level). "Fit board" shows everything.
+ * - Drag the background to pan; scroll up and down or pinch to zoom (by the same
+ *   percentage at any zoom level); scroll sideways (or hold Shift) to pan sideways.
+ *   "Fit board" shows everything.
  * - A focus cue pans gently to its card if it's out of view, unless the user moved the
  *   camera in the last `player.focusIdleSec` seconds (we never fight the user for the
  *   camera). It never changes the zoom.
@@ -68,6 +69,7 @@ import {
   cardSize,
   nextCardAfter,
   nextWheelZoom,
+  wheelAction,
   panInReach,
   pinPoint,
   readingOrder,
@@ -592,7 +594,8 @@ export function Board(props: BoardProps) {
   /*
    * Scroll and trackpad-pinch zoom, handled here instead of by the library: the library
    * adds a fixed amount per pixel scrolled, which jumps wildly when zoomed out. Multiplying
-   * instead zooms by the same percentage per notch at any level, like a map.
+   * instead zooms by the same percentage per notch at any level, like a map. Scrolling
+   * sideways pans instead (see wheelAction), as far as panning by hand could.
    * A native listener is needed because React's wheel listener can't block page scrolling.
    */
   useEffect(() => {
@@ -625,6 +628,14 @@ export function Board(props: BoardProps) {
 
       event.preventDefault();
       lastUserMove.current = performance.now();
+      const action = wheelAction(event);
+
+      if (action.kind === 'pan') {
+        panSideways(transform, action.pixels);
+
+        return;
+      }
+
       const current = transform.state.scale;
       const next = nextWheelZoom(current, event, BOARD);
 
@@ -986,4 +997,29 @@ function panToCard(
   }
 
   void transform.zoomToElement(card, transform.state.scale, animationTime);
+}
+
+/**
+ * Pans the board sideways, as far as dragging it could go (see {@link panInReach}).
+ *
+ * @param transform The pan-and-zoom controller.
+ * @param pixels How far to move the view right, in screen pixels (negative moves it left).
+ */
+function panSideways(transform: ReactZoomPanPinchRef, pixels: number) {
+  const { wrapperComponent, contentComponent } = transform.instance;
+  const { positionX, positionY, scale } = transform.state;
+
+  if (!wrapperComponent || !contentComponent) {
+    return;
+  }
+
+  const x = panInReach(
+    positionX - pixels,
+    contentComponent.offsetWidth * scale,
+    wrapperComponent.clientWidth,
+  );
+
+  if (x !== positionX) {
+    transform.setTransform(x, positionY, scale, 0);
+  }
 }

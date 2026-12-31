@@ -456,6 +456,71 @@ export interface WheelInput {
   ctrlKey: boolean;
 }
 
+/** The parts of a browser `WheelEvent` needed to tell zooming from sideways panning. */
+export interface ScrollInput extends WheelInput {
+  /** Distance scrolled sideways; positive means scrolling right. */
+  deltaX: number;
+  /** True while Shift is held, which turns a mouse wheel sideways. */
+  shiftKey: boolean;
+}
+
+/** What one scroll event does to the board: zoom it, or pan it sideways. */
+export type WheelAction =
+  | {
+      /** Zoom with {@link nextWheelZoom}. */
+      kind: 'zoom';
+    }
+  | {
+      /** Pan sideways. */
+      kind: 'pan';
+      /** How far to move the view right, in screen pixels (negative moves it left). */
+      pixels: number;
+    };
+
+/**
+ * A scroll distance in pixels, whatever unit the browser reported it in.
+ *
+ * @param delta The distance, in the event's unit.
+ * @param deltaMode The unit: 0 pixels, 1 lines, 2 pages.
+ * @returns The distance in pixels.
+ */
+function scrollPixels(delta: number, deltaMode: number): number {
+  if (deltaMode === 1) {
+    return delta * 16;
+  }
+
+  if (deltaMode === 2) {
+    return delta * 800;
+  }
+
+  return delta;
+}
+
+/**
+ * Whether a scroll zooms the board or pans it sideways. Scrolling up and down zooms (as
+ * does a trackpad pinch); scrolling sideways (a trackpad swipe, a tilting wheel, or a
+ * wheel with Shift held) pans. On a diagonal swipe the bigger direction wins.
+ *
+ * @param input The scroll event.
+ * @returns What to do with it.
+ */
+export function wheelAction(input: ScrollInput): WheelAction {
+  /*
+   * Most browsers report Shift+wheel as sideways already; some keep it in deltaY. Either way
+   * it's all sideways.
+   */
+  const sideways = input.shiftKey ? input.deltaX || input.deltaY : input.deltaX;
+  const upAndDown = input.shiftKey ? 0 : input.deltaY;
+  const mostlySideways = Math.abs(sideways) > Math.abs(upAndDown);
+  const pans = !input.ctrlKey && mostlySideways;
+
+  if (!pans) {
+    return { kind: 'zoom' };
+  }
+
+  return { kind: 'pan', pixels: scrollPixels(sideways, input.deltaMode) };
+}
+
 /**
  * The zoom level after one scroll or pinch event. Zoom is multiplied, not added to, so each
  * wheel notch zooms by the same percentage whether the board is zoomed in or out.
@@ -470,7 +535,7 @@ export function nextWheelZoom(
   input: WheelInput,
   settings: WheelZoomSettings,
 ): number {
-  const pixels = input.deltaY * (input.deltaMode === 1 ? 16 : input.deltaMode === 2 ? 800 : 1);
+  const pixels = scrollPixels(input.deltaY, input.deltaMode);
   const speed = input.ctrlKey ? settings.pinchZoomSpeed : settings.wheelZoomSpeed;
   const next = current * Math.exp(-pixels * speed);
 
