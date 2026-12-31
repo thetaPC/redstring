@@ -30,6 +30,7 @@ transcribe = [
 [project.scripts]
 redstring-fetch = "redstring_pipeline.fetch:main"
 redstring-transcribe = "redstring_pipeline.transcribe:main"
+redstring-draft = "redstring_pipeline.draft:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]

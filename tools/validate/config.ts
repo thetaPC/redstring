@@ -262,16 +262,28 @@ export interface RedstringConfig {
      */
     startDelayMs: number;
   };
-  /** Settings for the `propose` tool that drafts cues. */
-  propose: {
-    /** A candidate snaps to a scene cut at most this far away, in seconds. */
-    sceneSnapWindowSec: number;
-    /** Transcript context taken on each side of a candidate, in seconds. */
-    contextWindowSec: number;
-    /** Phrases (regular expressions) that suggest the hosts are showing something. */
-    showPhrases: string[];
-    /** Phrases (regular expressions) that suggest the hosts are linking two items. */
-    connectPhrases: string[];
+  /** Settings for the `draft` tool, which checks an AI's draft of a board and writes it out. */
+  draft: {
+    /**
+     * Fewest words a quote may have. Each item's quote says when it comes up, so it has to be
+     * long enough to be found in only one place in the transcript.
+     */
+    minQuoteWords: number;
+    /** A string goes up this long after the later of its two cards is pinned, in seconds. */
+    connectAfterPinSec: number;
+    /**
+     * Most words in a row a caption or title may copy from the transcript. Captions are our
+     * own words, never transcript excerpts.
+     */
+    maxCopiedCaptionWords: number;
+    /** Space between the board's edge and the first row and column of new cards, in board units. */
+    layoutMargin: number;
+    /** Space between new cards side by side, in board units. */
+    layoutGapX: number;
+    /** Space between rows of new cards, in board units. */
+    layoutGapY: number;
+    /** New cards are tilted by up to this much either way, in degrees. */
+    maxTiltDegrees: number;
   };
   /** Settings for the `fetch` tool that downloads an episode's audio for transcribing. */
   fetch: {
