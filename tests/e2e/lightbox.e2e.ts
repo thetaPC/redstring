@@ -1,4 +1,7 @@
-/** The lightbox: where focus goes, its keys, its tabs, and getting back to the board. */
+/**
+ * The lightbox: where focus goes, its keys, its tabs, getting back to the board, and
+ * following a string on a phone.
+ */
 import type { Page } from '@playwright/test';
 import { card, expect, openEpisode, test, titleOf } from './fixtures.ts';
 
@@ -101,6 +104,32 @@ test.describe('Lightbox', () => {
       await expect(lightbox).toBeHidden();
       await expect(page.getByRole('slider', { name: 'Episode position' })).toHaveValue('535');
       await expect(card(page, 'logbook-page')).toHaveCount(0);
+    });
+  });
+
+  test.describe('on a phone', () => {
+    /* A short phone, so every item and its strings need scrolling. */
+    test.use({ viewport: { width: 390, height: 420 }, hasTouch: true });
+
+    test('following a string starts the next item at the top', async ({ page }) => {
+      await openEpisode(page);
+      /* The last focus cue panned the board away from the photo: show it again. */
+      await page.getByRole('button', { name: 'Fit board' }).tap();
+      await card(page, 'lighthouse-photo').tap();
+      await card(page, 'lighthouse-photo').tap();
+      const lightbox = page.getByRole('dialog');
+      const string = lightbox.getByRole('region', { name: 'Strings' }).getByRole('button').first();
+      const scrolled = () => lightbox.evaluate((dialog) => dialog.scrollTop);
+
+      await expect(lightbox).toHaveAccessibleName(titleOf('lighthouse-photo'));
+      /* Down at the strings, under the photo. */
+      await lightbox.evaluate((dialog) => dialog.scrollTo(0, dialog.scrollHeight));
+      expect(await scrolled()).toBeGreaterThan(0);
+
+      await string.tap();
+      await lightbox.getByRole('button', { name: /^Follow string 1 to / }).tap();
+      await expect(lightbox).not.toHaveAccessibleName(titleOf('lighthouse-photo'));
+      expect(await scrolled()).toBe(0);
     });
   });
 });
