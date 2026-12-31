@@ -131,18 +131,15 @@
     "$comment": "The first-visit tours. A tour waits startDelayMs after the page appears, so it starts once the page has settled (the home screen's warm-up takes 700 ms).",
     "startDelayMs": 900
   },
-  "propose": {
-    "sceneSnapWindowSec": 5,
-    "contextWindowSec": 30,
-    "showPhrases": [
-      "let me show you",
-      "here's a (picture|photo|map)",
-      "take a look",
-      "on screen",
-      "this is the",
-      "you can see"
-    ],
-    "connectPhrases": ["matches", "same as", "connected to"]
+  "draft": {
+    "$comment": "The draft tool (redstring-draft): an AI drafts a board from the transcript, and the tool checks the draft and writes it out. Quotes say when each item comes up; they must be at least minQuoteWords long so they're found in one place. A string goes up connectAfterPinSec after the later of its two cards. A caption may not copy more than maxCopiedCaptionWords words in a row from the transcript (captions are our own words). New cards are laid out in rows, in the order they're pinned, layoutGap apart, tilted up to maxTiltDegrees either way.",
+    "minQuoteWords": 3,
+    "connectAfterPinSec": 2,
+    "maxCopiedCaptionWords": 8,
+    "layoutMargin": 80,
+    "layoutGapX": 120,
+    "layoutGapY": 110,
+    "maxTiltDegrees": 3
   },
   "fetch": {
     "$comment": "The fetch tool downloads an episode's audio from the podcast's public RSS feed into .work/, only to transcribe it for tagging. Never commit or re-upload it.",

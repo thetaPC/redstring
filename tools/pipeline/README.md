@@ -50,14 +50,67 @@ Writes, in `.work/<slug>/`:
 On an M1 Max, a 54-minute episode takes a few minutes. Options: `--engine` (`mlx` or
 `faster-whisper`), `--model`, `--audio`.
 
+## 3. Draft the board
+
+An AI drafts the board from the transcript; the tool checks the draft and writes it out.
+Every cue is written `reviewed: false`, and the episode's status becomes `drafted`: a person
+reviews the whole board before it's shown.
+
+```sh
+uv run redstring-draft prompt <slug>
+```
+
+Writes `.work/<slug>/draft-prompt.md`: what to put on the board and the rules (case
+evidence only, captions in our own words, flag what the hosts call unverified…), the
+format of `draft.json`, then the readable transcript. Give it to an AI and save its answer
+as `.work/<slug>/draft.json`.
+
+The draft never gives times. For each item it quotes the words the hosts say when it comes
+up, and the tool finds them in `transcript.json`'s word timings. That keeps times exact and
+lets the tool catch made-up quotes.
+
+```sh
+uv run redstring-draft check <slug>
+```
+
+Finds every quote and reports, also in `.work/<slug>/draft-report.md`:
+
+- **problems** that stop `write`: quotes not found, too short or said more than once (add
+  `after` with words said shortly before), bad or repeated IDs, unknown types, labels over
+  `cues.connectLabelMaxLength`, strings to items that don't exist, captions that copy more
+  than `draft.maxCopiedCaptionWords` words of the transcript in a row;
+- things **worth a look**, such as a string quoted before its card is pinned;
+- the items the hosts call **unverified**, with their times;
+- the **check phrases**: one near the start, one just after each ad break, one near the
+  end.
+
 ### Times in the feed's copy vs the board
 
 The podcast host inserts ads when the file is downloaded, so the feed's copy is usually
-longer than the Spotify version the board is timed on, and its times run ahead. The tool
-says by how much. Before transcript times go into `cues.json`, convert them to the
-board's timing: note the time of a few phrases in the transcript and in the Spotify player
-(near the start, just after the mid-roll ad, near the end), and shift each cue by the
-difference before it.
+longer than the Spotify version the board is timed on, and its times run ahead. `check`
+writes `.work/<slug>/timing.json` with each check phrase's time in our copy and a `null` for
+each official player. Play each version on the dev server (the "Playing on" switch), note
+when each phrase is said ("copy t"), and fill them in. Running `check` again keeps them.
+
+```sh
+uv run redstring-draft write <slug>
+```
+
+Checks again, then moves every time onto the main version (the first source): before a
+phrase marked `after-ad`, times keep the earlier phrase's offset (the ad is just before
+it); between other phrases the offset changes evenly. Writes in `episodes/<slug>/`:
+
+- `evidence.json`: one stub per item, laid out in rows in the order they're pinned. Items
+  already on the board keep their picture and place.
+- `cues.json`: pins, then strings and focus moments `draft.connectAfterPinSec` after their
+  cards.
+- `typed-cards.json` and `maps.json` for items with a `card` or `map` (then run
+  `npm run cards -- <slug>` and `npm run map -- <slug>`).
+- the other versions' `anchors` in `episode.json`, from the same check phrases.
+
+It refuses to replace a board that's there without `--force`. `--cues-only` keeps
+`evidence.json`, `typed-cards.json` and `maps.json` and writes only the cues.
+`--transcript-times` writes transcript times as they are, before the phrases are checked.
 
 ## Development
 
