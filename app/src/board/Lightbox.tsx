@@ -135,6 +135,14 @@ export function Lightbox(props: LightboxProps) {
     }
   };
 
+  /*
+   * A new item (a string followed) starts at the top, so the item shows first. On a phone the
+   * dialog itself scrolls, and would stay where the last item was left, at its strings.
+   */
+  useEffect(() => {
+    dialogRef.current?.scrollTo?.(0, 0);
+  }, [item?.id]);
+
   /* Open the dialog as a modal whenever an item is set. */
   useEffect(() => {
     const dialog = dialogRef.current;
