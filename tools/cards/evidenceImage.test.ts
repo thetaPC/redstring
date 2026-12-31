@@ -28,6 +28,32 @@ describe('withImage', () => {
     ]);
   });
 
+  it('keeps the image fields before photoStyle when replacing them', () => {
+    const item = {
+      id: 'x',
+      caption: 'C',
+      alt: 'old',
+      src: 'img/old.webp',
+      credit: 'Old',
+      license: 'CC0-1.0',
+      sourceUrl: 'https://example.org',
+      photoStyle: 'plain',
+      board: { x: 0, y: 0 },
+    };
+
+    expect(Object.keys(withImage(item, image))).toEqual([
+      'id',
+      'caption',
+      'alt',
+      'src',
+      'credit',
+      'license',
+      'sourceUrl',
+      'photoStyle',
+      'board',
+    ]);
+  });
+
   it('replaces old image fields without moving them twice', () => {
     const item = { id: 'x', alt: 'old', src: 'img/x.webp', board: { x: 0, y: 0 } };
     const out = withImage(item, image);

@@ -79,7 +79,16 @@
   "images": {
     "allowedExtensions": [".webp"],
     "maxLongEdgePx": 1600,
-    "maxBytes": 409600
+    "maxBytes": 409600,
+    "search": {
+      "$comment": "The image tool (npm run images) searches Wikimedia Commons for cards that need a picture and keeps only files under a license we accept. It saves a picture as WebP at webpQuality, lowering it a step at a time (down to minWebpQuality) until the file fits maxBytes.",
+      "apiUrl": "https://commons.wikimedia.org/w/api.php",
+      "resultsPerCard": 6,
+      "previewWidthPx": 320,
+      "webpQuality": 82,
+      "minWebpQuality": 40,
+      "qualityStep": 6
+    }
   },
   "cues": {
     "connectLabelMaxLength": 60
