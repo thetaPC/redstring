@@ -284,6 +284,11 @@ export interface RedstringConfig {
     layoutGapY: number;
     /** New cards are tilted by up to this much either way, in degrees. */
     maxTiltDegrees: number;
+    /**
+     * `redstring-draft eval` matches a drafted card with a hand-tagged card that has another
+     * ID only if they are pinned at most this far apart, in seconds.
+     */
+    evalWindowSec: number;
   };
   /** Settings for the `fetch` tool that downloads an episode's audio for transcribing. */
   fetch: {

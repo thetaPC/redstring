@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .evaluate import Card, String, evaluate, render
 from .project import EPISODES_DIR, REPO_ROOT, format_clock, load_config, work_dir
 from .quotes import Transcript, count_words, load_words
 from .timing import Check, anchors, to_main
@@ -788,14 +789,21 @@ def _load_transcript(slug: str) -> Transcript:
     return Transcript(load_words(path))
 
 
-def _run_check(slug: str) -> tuple[Checked, list[str], dict[str, Any]]:
+def _run_check(
+    slug: str, draft_path: Path | None = None, quiet: bool = False
+) -> tuple[Checked, list[str], dict[str, Any]]:
     """Checks the draft, writes timing.json and draft-report.md, and prints the report.
+
+    Args:
+        slug: The episode.
+        draft_path: The draft to check. Defaults to .work/<slug>/draft.json.
+        quiet: Don't print the report.
 
     Returns:
         The checked draft, the episode's source kinds (main first), and the draft.
     """
     folder = work_dir(slug)
-    draft_path = folder / "draft.json"
+    draft_path = draft_path or folder / "draft.json"
     if not draft_path.exists():
         raise SystemExit(f"No draft yet: write {draft_path} (see redstring-draft prompt).")
     try:
@@ -812,7 +820,8 @@ def _run_check(slug: str) -> tuple[Checked, list[str], dict[str, Any]]:
         _write_json(timing_path, timing_file(checked.checks, kinds))
     text = report(checked, slug, kinds)
     (folder / "draft-report.md").write_text(text, encoding="utf-8")
-    print(text, end="")
+    if not quiet:
+        print(text, end="")
     return checked, kinds, draft
 
 
@@ -906,6 +915,84 @@ def run_write(slug: str, force: bool, cues_only: bool, transcript_times: bool) -
     return 0
 
 
+def run_eval(slug: str, draft_path: Path | None) -> int:
+    """Compares the draft with the episode's hand-tagged board and writes eval-report.md.
+
+    Args:
+        slug: The episode. Its cues.json is the hand-tagged board.
+        draft_path: The draft to compare. Defaults to .work/<slug>/draft.json.
+
+    Returns:
+        0 on success, 1 if the draft has problems or there's nothing to compare with.
+    """
+    checked, kinds, draft = _run_check(slug, draft_path, quiet=True)
+    folder = EPISODES_DIR / slug
+    config = load_config()
+    tagged_cues = _read_json(folder / "cues.json", [])
+    tagged_titles = {entry["id"]: entry for entry in _read_json(folder / "evidence.json", [])}
+    unknown = [check.where for check in checked.checks if kinds and check.players[kinds[0]] is None]
+    unreviewed = sum(1 for cue in tagged_cues if not cue.get("reviewed"))
+    notes = []
+    if checked.problems:
+        print(f"The draft has {len(checked.problems)} problems: see redstring-draft check {slug}.")
+        return 1
+    if not any(cue["action"] == "pin" for cue in tagged_cues):
+        print(f"Nothing to compare with: episodes/{slug}/cues.json has no pins.")
+        return 1
+    if unknown:
+        notes.append(
+            f"timing.json has no {kinds[0]} time for {', '.join(unknown)}, so the draft's times "
+            "are our copy's and run ahead of the board's: fill it in for a fair timing error."
+        )
+    if unreviewed:
+        notes.append(f"{unreviewed} hand-tagged cues aren't reviewed yet.")
+
+    def convert(time: float) -> float:
+        """Moves a transcript time onto the main version, if the phrases are timed."""
+        if unknown or not kinds:
+            return round(time, 1)
+        return to_main(time, checked.checks, kinds[0])
+
+    items = {_text(item, "id"): item for item in _list(draft, "items")}
+    drafted = build_cues(checked, convert, config["draft"]["connectAfterPinSec"])
+    drafted_cards, drafted_strings = _board(drafted, items)
+    tagged_cards, tagged_strings = _board(tagged_cues, tagged_titles)
+    result = evaluate(
+        drafted_cards,
+        drafted_strings,
+        tagged_cards,
+        tagged_strings,
+        config["draft"]["evalWindowSec"],
+    )
+    titles = {card.id: card.title for card in tagged_cards + drafted_cards}
+    text = render(result, slug, titles, notes)
+    (work_dir(slug) / "eval-report.md").write_text(text, encoding="utf-8")
+    print(text, end="")
+    return 0
+
+
+def _board(cues: list[dict[str, Any]], items: dict[str, dict[str, Any]]) -> tuple[list, list]:
+    """Reads a board's cards and strings from its cues.
+
+    Args:
+        cues: The board's cues.
+        items: Its evidence (or draft items) by ID, for types and titles.
+
+    Returns:
+        The cards (from pins) and strings (from connects).
+    """
+    cards = []
+    strings = []
+    for cue in cues:
+        if cue["action"] == "pin":
+            item = items.get(cue["evidence"], {})
+            title = _text(item, "title") or cue["evidence"]
+            cards.append(Card(cue["evidence"], _text(item, "type"), title, cue["t"]))
+        if cue["action"] == "connect":
+            strings.append(String(cue["from"], cue["to"], cue.get("label", ""), cue["t"]))
+    return cards, strings
+
+
 def _write_board(
     folder: Path,
     draft: dict[str, Any],
@@ -992,11 +1079,16 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="use transcript times as they are (no check phrases)",
     )
+    compare = commands.add_parser("eval", help="compare the draft with the hand-tagged board")
+    compare.add_argument("slug")
+    compare.add_argument("--draft", type=Path, help="the draft to compare (default draft.json)")
     args = parser.parse_args(argv)
     if args.command == "prompt":
         return run_prompt(args.slug)
     if args.command == "check":
         return run_check(args.slug)
+    if args.command == "eval":
+        return run_eval(args.slug, args.draft)
     return run_write(args.slug, args.force, args.cues_only, args.transcript_times)
 
 

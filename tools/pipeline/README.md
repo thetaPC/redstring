@@ -112,6 +112,30 @@ It refuses to replace a board that's there without `--force`. `--cues-only` keep
 `evidence.json`, `typed-cards.json` and `maps.json` and writes only the cues.
 `--transcript-times` writes transcript times as they are, before the phrases are checked.
 
+## 4. Judge the prompt
+
+```sh
+uv run redstring-draft eval <slug>
+uv run redstring-draft eval <slug> --draft .work/<slug>/another-draft.json
+```
+
+Compares a draft with the episode's hand-tagged board (its `cues.json`) and writes
+`.work/<slug>/eval-report.md`. Use it on an episode someone already tagged by hand, to see how
+well the prompt works before trusting it on a new one.
+
+- A drafted card matches a hand-tagged card with the same ID, or else one pinned at most
+  `draft.evalWindowSec` apart: same type first, then the closest in time. A string matches
+  when both its cards match the ends of a hand-tagged string.
+- **Precision**: the share of the draft's cards (or strings) that are on the hand-tagged
+  board. **Recall**: the share of the hand-tagged board's that the draft has. **Error**:
+  how far apart matched times are, mean and median.
+- It lists the cards and strings only one board has, the matches farthest apart in time,
+  and matches by time between different types (worth a look: they may not be the same
+  thing).
+
+Fill in `timing.json` first: until then the draft's times are our copy's, ahead of the
+board's by the ads.
+
 ## Development
 
 ```sh

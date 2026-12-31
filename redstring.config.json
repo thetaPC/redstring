@@ -132,14 +132,15 @@
     "startDelayMs": 900
   },
   "draft": {
-    "$comment": "The draft tool (redstring-draft): an AI drafts a board from the transcript, and the tool checks the draft and writes it out. Quotes say when each item comes up; they must be at least minQuoteWords long so they're found in one place. A string goes up connectAfterPinSec after the later of its two cards. A caption may not copy more than maxCopiedCaptionWords words in a row from the transcript (captions are our own words). New cards are laid out in rows, in the order they're pinned, layoutGap apart, tilted up to maxTiltDegrees either way.",
+    "$comment": "The draft tool (redstring-draft): an AI drafts a board from the transcript, and the tool checks the draft and writes it out. Quotes say when each item comes up; they must be at least minQuoteWords long so they're found in one place. A string goes up connectAfterPinSec after the later of its two cards. A caption may not copy more than maxCopiedCaptionWords words in a row from the transcript (captions are our own words). New cards are laid out in rows, in the order they're pinned, layoutGap apart, tilted up to maxTiltDegrees either way. redstring-draft eval matches a drafted card with a hand-tagged one (different IDs) only if they are pinned at most evalWindowSec apart.",
     "minQuoteWords": 3,
     "connectAfterPinSec": 2,
     "maxCopiedCaptionWords": 8,
     "layoutMargin": 80,
     "layoutGapX": 120,
     "layoutGapY": 110,
-    "maxTiltDegrees": 3
+    "maxTiltDegrees": 3,
+    "evalWindowSec": 60
   },
   "fetch": {
     "$comment": "The fetch tool downloads an episode's audio from the podcast's public RSS feed into .work/, only to transcribe it for tagging. Never commit or re-upload it.",
