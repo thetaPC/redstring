@@ -1,0 +1,61 @@
+# The Python tools that help tag episodes (tools/pipeline/). They run on a contributor's
+# own machine and write only to .work/, which is git-ignored.
+#
+#   uv sync --extra transcribe       install everything, including speech-to-text
+#   uv run redstring-fetch <slug>     download an episode's audio from the podcast feed
+#   uv run redstring-transcribe <slug>
+#
+# The speech-to-text libraries are an optional extra, so CI (which only lints and tests)
+# doesn't have to install them.
+
+[project]
+name = "redstring-pipeline"
+version = "0.0.0"
+description = "Local tools that help tag redstring episodes: fetch the audio, transcribe it."
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+transcribe = [
+  # Decodes the audio file. Bundles its own ffmpeg, so nothing else needs installing.
+  "av>=14",
+  "numpy>=2",
+  # Apple Silicon Macs: Whisper on the Mac's GPU, several times faster than the CPU.
+  "mlx-whisper>=0.4; sys_platform == 'darwin' and platform_machine == 'arm64'",
+  # Everything else: Whisper on the CPU (or an NVIDIA GPU).
+  "faster-whisper>=1.1; sys_platform != 'darwin' or platform_machine != 'arm64'",
+]
+
+[project.scripts]
+redstring-fetch = "redstring_pipeline.fetch:main"
+redstring-transcribe = "redstring_pipeline.transcribe:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["tools/pipeline/redstring_pipeline"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["tools/pipeline"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, pyupgrade, bugbear, and docstrings on everything (the repo
+# is public, so every module, class and function explains itself).
+select = ["E", "F", "I", "UP", "B", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest.ini_options]
+testpaths = ["tools/pipeline/tests"]

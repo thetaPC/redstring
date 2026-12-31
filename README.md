@@ -15,12 +15,14 @@ endorsed by the podcast or its hosts.
 
 ## Principles
 
-- **Episodes play only through official players** (the Spotify and YouTube embeds). redstring
-  never hosts, re-uploads or downloads the show's audio or video, so the creators keep every
-  play and view. Where an episode is on both, listeners choose.
-- **No transcripts, audio or video in this repository.** Contributor tools run on your own
-  machine and keep their scratch files in a git-ignored `.work/` folder. Only data we
-  write ourselves is committed: timestamps, short labels and board positions.
+- **Episodes play only through official players** (the Spotify and YouTube embeds). The
+  site never hosts or re-uploads the show's audio or video, so the creators keep every play
+  and view. Where an episode is on both, listeners choose.
+- **No transcripts, audio or video in this repository.** The tagging tools run on your own
+  machine and keep their scratch files in a git-ignored `.work/` folder. To transcribe an
+  episode, they download its audio from the podcast's public feed, as a podcast app would;
+  that copy stays on your machine and is never committed or re-uploaded. Only data we write
+  ourselves is committed: timestamps, short labels and board positions.
 - **Every image has a recorded credit, license and source.** CI rejects an image without
   them.
 - **The site is fully static** and hosted on GitHub Pages. There is no backend.

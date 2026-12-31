@@ -143,5 +143,18 @@
       "you can see"
     ],
     "connectPhrases": ["matches", "same as", "connected to"]
+  },
+  "fetch": {
+    "$comment": "The fetch tool downloads an episode's audio from the podcast's public RSS feed into .work/, only to transcribe it for tagging. Never commit or re-upload it.",
+    "feedUrl": "https://feeds.megaphone.fm/redweb",
+    "userAgent": "redstring-pipeline"
+  },
+  "transcribe": {
+    "$comment": "Speech-to-text settings. Models are downloaded once by the speech-to-text library and cached on your machine.",
+    "language": "en",
+    "mlxModel": "mlx-community/whisper-large-v3-turbo",
+    "fasterWhisperModel": "large-v3-turbo",
+    "paragraphGapSec": 1.5,
+    "paragraphMaxSec": 40
   }
 }

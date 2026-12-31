@@ -37,7 +37,8 @@ CI rejects any image entry that is missing one of these fields.
 ## What is never in this repository
 
 - Audio or video from the podcast, or any re-upload of it. Episodes play only
-  through the official YouTube embed.
-- Transcripts. The automation tools make them on a contributor's own machine,
-  in the git-ignored `.work/` folder, and they never leave it.
+  through the official Spotify and YouTube embeds.
+- Transcripts. The tagging tools make them on a contributor's own machine, in the
+  git-ignored `.work/` folder. They are never committed or published; a contributor may
+  send one to an AI service to help draft cues.
 - The show's logo, artwork, or the hosts' likenesses.

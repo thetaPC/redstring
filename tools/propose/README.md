@@ -1,7 +1,8 @@
 # propose (not built yet)
 
 Drafts `episodes/<slug>/cues.json` for a person to review, using files that
-`transcribe` and your own local tools left in `.work/<slug>/`:
+`redstring-transcribe` (see [tools/pipeline](../pipeline/README.md)) and your own local
+tools left in `.work/<slug>/`:
 
 - `transcript.json`: word-timestamped transcript (required)
 - `scenes.json`: scene cuts from your local copy of the video (optional; the most precise
@@ -22,5 +23,5 @@ What it will do:
 `propose --eval` will compare a draft against a hand-tagged episode and report precision,
 recall and mean timing error.
 
-Only short summaries we write ever leave your machine. The transcript itself is never
-committed.
+The transcript may be sent to an AI service to draft cues and evidence titles; it is never
+committed or published.
