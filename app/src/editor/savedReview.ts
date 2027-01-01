@@ -38,14 +38,17 @@ export function loadReview(slug: string, cues: readonly Cue[]): ReviewSession | 
   }
 
   try {
-    const saved = JSON.parse(text) as SavedReview;
+    /* Sessions saved before tag mode have no `added`. */
+    const saved = JSON.parse(text) as SavedReview & {
+      session: Partial<Pick<ReviewSession, 'added'>>;
+    };
     const sameBase = saved.base === formatCueFile(cues);
 
     if (!sameBase) {
       return null;
     }
 
-    return saved.session;
+    return { ...saved.session, added: saved.session.added ?? [] };
   } catch {
     return null;
   }

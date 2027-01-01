@@ -1,6 +1,8 @@
 /**
- * Review mode's state, as pure functions: stepping through the cues a draft left unchecked
- * (`reviewed: false`), accepting, rejecting or moving each one, with undo.
+ * The editor's state, as pure functions, with undo. Review mode steps through the cues a
+ * draft left unchecked (`reviewed: false`), accepting, rejecting or moving each one. Tag mode
+ * adds cues while the episode plays (a pin, or a string between two cards) and moves a pin to
+ * the moment it's said. Both work on the same session.
  *
  * Nothing here changes the episode's files. The editor exports the result as a new
  * cues.json, in the same format the repo keeps (see {@link formatCueFile}).
@@ -15,6 +17,8 @@ export interface ReviewSession {
   rejected: string[];
   /** IDs of the cues skipped for now: they come up again once the others are done. */
   skipped: string[];
+  /** IDs of the cues added in tag mode (they're `reviewed: true`: a person made them). */
+  added: string[];
   /** The cue being checked, or `null` when there's nothing left to check. */
   currentId: string | null;
 }
@@ -27,7 +31,14 @@ export interface ReviewState {
   history: ReviewSession[];
 }
 
-/** Something done in review mode. */
+/** A cue to add, before it has an ID. Added cues are always `reviewed: true`. */
+export type NewCue = Cue extends infer Each
+  ? Each extends Cue
+    ? Omit<Each, 'id' | 'reviewed'>
+    : never
+  : never;
+
+/** Something done in the editor. */
 export type ReviewAction =
   | {
       /** Marks the current cue checked and moves to the next. */
@@ -36,6 +47,8 @@ export type ReviewAction =
   | {
       /** Leaves the current cue out (with the strings and focus that need its card) and moves on. */
       type: 'reject';
+      /** Keeps the rejected cue current instead of moving on (tag mode's "Remove cue"). */
+      stay?: boolean;
     }
   | {
       /** Moves the current cue's time. */
@@ -58,6 +71,20 @@ export type ReviewAction =
       type: 'restore';
       /** The cue's ID. */
       id: string;
+    }
+  | {
+      /** Adds a cue (tag mode) and makes it the current one. */
+      type: 'add';
+      /** The cue, its time rounded to a tenth of a second. */
+      cue: NewCue;
+    }
+  | {
+      /** Moves a cue to a new time and marks it checked (tag mode: pinning a card now). */
+      type: 'retime';
+      /** The cue's ID. */
+      id: string;
+      /** The new time, in seconds. */
+      t: number;
     }
   | {
       /** Goes back one step. */
@@ -88,12 +115,51 @@ function byTime(cues: readonly Cue[]): Cue[] {
 }
 
 /**
+ * A time rounded to a tenth of a second, never below 0, as cues.json keeps it.
+ *
+ * @param t The time, in seconds.
+ */
+export function cueTime(t: number): number {
+  return Math.max(0, Math.round(t * 10) / 10);
+}
+
+/**
+ * An ID for a new cue: one more than the highest `c<number>` there is, with as many digits
+ * as the others (at least 2), so `c51` is followed by `c52`.
+ *
+ * @param cues Every cue there is, rejected ones too.
+ */
+export function nextCueId(cues: readonly Cue[]): string {
+  let highest = 0;
+  let digits = 2;
+
+  for (const cue of cues) {
+    const match = /^c(\d+)$/.exec(cue.id);
+    const number = match ? Number(match[1]) : 0;
+
+    if (match) {
+      digits = Math.max(digits, match[1]?.length ?? 0);
+    }
+
+    highest = Math.max(highest, number);
+  }
+
+  return `c${String(highest + 1).padStart(digits, '0')}`;
+}
+
+/**
  * Starts a review: the first unchecked cue is current.
  *
  * @param cues The episode's cues.
  */
 export function startReview(cues: readonly Cue[]): ReviewState {
-  const session: ReviewSession = { cues: byTime(cues), rejected: [], skipped: [], currentId: null };
+  const session: ReviewSession = {
+    cues: byTime(cues),
+    rejected: [],
+    skipped: [],
+    added: [],
+    currentId: null,
+  };
 
   return { session: { ...session, currentId: nextToCheck(session, null) }, history: [] };
 }
@@ -189,6 +255,27 @@ function apply(session: ReviewSession, action: Exclude<ReviewAction, { type: 'un
     return { ...session, rejected: session.rejected.filter((id) => id !== action.id) };
   }
 
+  if (action.type === 'add') {
+    const id = nextCueId(session.cues);
+    const cue = { ...action.cue, id, t: cueTime(action.cue.t), reviewed: true } as Cue;
+
+    return {
+      ...session,
+      cues: byTime([...session.cues, cue]),
+      added: [...session.added, id],
+      currentId: id,
+    };
+  }
+
+  if (action.type === 'retime') {
+    const t = cueTime(action.t);
+    const cues = byTime(
+      session.cues.map((cue) => (cue.id === action.id ? { ...cue, t, reviewed: true } : cue)),
+    );
+
+    return { ...session, cues, currentId: action.id };
+  }
+
   if (!current) {
     return session;
   }
@@ -205,15 +292,20 @@ function apply(session: ReviewSession, action: Exclude<ReviewAction, { type: 'un
   if (action.type === 'reject') {
     const alsoRejected = needingCard(session.cues, current);
     const rejected = [...new Set([...session.rejected, current.id, ...alsoRejected])];
+    const next = { ...session, rejected };
 
-    return moveOn({ ...session, rejected });
+    if (action.stay) {
+      return next;
+    }
+
+    return moveOn(next);
   }
 
   if (action.type === 'skip') {
     return moveOn({ ...session, skipped: [...new Set([...session.skipped, current.id])] });
   }
 
-  const t = Math.max(0, Math.round((current.t + action.bySec) * 10) / 10);
+  const t = cueTime(current.t + action.bySec);
   const cues = byTime(session.cues.map((cue) => (cue.id === current.id ? { ...cue, t } : cue)));
 
   return { ...session, cues };
@@ -255,18 +347,28 @@ export function keptCues(session: ReviewSession): Cue[] {
   return session.cues.filter((cue) => !session.rejected.includes(cue.id));
 }
 
+/** What {@link findProblems} needs besides the cues. */
+export interface ProblemContext {
+  /** Card titles by evidence ID, for the messages. */
+  titles: ReadonlyMap<string, string>;
+  /** The longest a string's label may be (`cues.connectLabelMaxLength`). */
+  labelMaxLength: number;
+}
+
 /**
- * Cues that would break the board as they stand: strings and focus moments before their
- * card is pinned.
+ * Cues `npm run validate` would complain about, as they stand: strings and focus moments
+ * before their card is pinned, a card pinned twice, strings joining a card to itself or two
+ * cards already joined, and labels too long. The validator has the last word;
+ * these are the ones the editor can cause.
  *
  * @param cues The cues kept, sorted by time.
- * @param titles Card titles by evidence ID, for the messages.
+ * @param context Titles and limits.
  */
-export function findProblems(
-  cues: readonly Cue[],
-  titles: ReadonlyMap<string, string> = new Map(),
-): CueProblem[] {
+export function findProblems(cues: readonly Cue[], context: ProblemContext): CueProblem[] {
+  const { titles, labelMaxLength } = context;
+  const nameOf = (card: string) => titles.get(card) ?? card;
   const pinnedAt = new Map<string, number>();
+  const joined = new Set<string>();
   const problems: CueProblem[] = [];
 
   for (const cue of cues) {
@@ -278,17 +380,50 @@ export function findProblems(
   }
 
   for (const cue of cues) {
-    const ends = cueCards(cue);
-    const early = ends.filter((card) => {
+    const messages: string[] = [];
+    const early = cueCards(cue).filter((card) => {
       const pinTime = pinnedAt.get(card);
 
       return pinTime === undefined || pinTime > cue.t;
     });
 
     if (cue.action !== 'pin' && early.length > 0) {
-      const names = early.map((card) => titles.get(card) ?? card);
+      messages.push(`Comes before ${early.map(nameOf).join(' and ')} is pinned.`);
+    }
 
-      problems.push({ id: cue.id, message: `Comes before ${names.join(' and ')} is pinned.` });
+    if (cue.action === 'pin') {
+      const firstPinTime = pinnedAt.get(cue.evidence);
+      const pinnedBefore = firstPinTime !== undefined && firstPinTime < cue.t;
+
+      if (pinnedBefore) {
+        messages.push(
+          `${nameOf(cue.evidence)} is already pinned at ${formatCueTime(firstPinTime)}.`,
+        );
+      }
+    }
+
+    if (cue.action === 'connect') {
+      /* Sorted so A→B and B→A count as the same string; \u0000 can't appear in an ID. */
+      const pair = [cue.from, cue.to].sort().join('\u0000');
+      const labelLength = cue.label?.length ?? 0;
+
+      if (cue.from === cue.to) {
+        messages.push('Joins a card to itself.');
+      }
+
+      if (joined.has(pair)) {
+        messages.push('These two cards are already joined.');
+      }
+
+      if (labelLength > labelMaxLength) {
+        messages.push(`The label is over ${labelMaxLength} characters.`);
+      }
+
+      joined.add(pair);
+    }
+
+    if (messages.length > 0) {
+      problems.push({ id: cue.id, message: messages.join(' ') });
     }
   }
 
