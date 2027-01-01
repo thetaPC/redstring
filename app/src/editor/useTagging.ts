@@ -3,6 +3,7 @@
  *
  * - P: the episode pauses and the card picker opens, listing the cards not on the board at
  *   that moment. Choosing one pins it then; a card pinned later has its pin moved instead.
+ *   A new card made there is added to evidence.json and pinned then.
  * - C: the episode pauses, then the first card selected on the board is where the string
  *   starts, and the second where it goes; a label step adds it.
  *
@@ -10,7 +11,8 @@
  * it was playing. Cancelling adds nothing.
  */
 import { useMemo, useState } from 'react';
-import type { Cue, Evidence } from '../data/types.generated.ts';
+import type { BoardPlacement, Cue, Evidence } from '../data/types.generated.ts';
+import type { NewCardFields } from './NewCardForm.tsx';
 import type { PlaybackClock } from '../player/clock.ts';
 import type { PinChoice } from './PinPicker.tsx';
 import { cueTime, type ReviewAction } from './review.ts';
@@ -39,6 +41,8 @@ export interface TaggingOptions {
   evidence: readonly Evidence[];
   /** The cues kept, sorted by time. */
   kept: readonly Cue[];
+  /** Where a new card goes. */
+  placeNewCard: () => BoardPlacement;
   /** Changes the review without playing anything (the episode carries on where it was). */
   change: (action: ReviewAction) => void;
 }
@@ -53,6 +57,8 @@ export interface Tagging {
   startPin: () => void;
   /** Pins a card at the held moment. */
   choosePin: (choice: PinChoice) => void;
+  /** Makes a new card and pins it at the held moment. */
+  createCard: (fields: NewCardFields) => void;
   /** Closes the picker without pinning. */
   cancelPin: () => void;
   /** The string being made, or `null`. */
@@ -73,7 +79,7 @@ export interface Tagging {
  * @param options The clock, cards and cues, and how to change the review.
  */
 export function useTagging(options: TaggingOptions): Tagging {
-  const { clock, evidence, kept, change } = options;
+  const { clock, evidence, kept, placeNewCard, change } = options;
   const [pinAt, setPinAt] = useState<HeldMoment | null>(null);
   const [string, setString] = useState<StringInProgress | null>(null);
 
@@ -143,6 +149,26 @@ export function useTagging(options: TaggingOptions): Tagging {
     playOn(pinAt);
   };
 
+  const createCard = (fields: NewCardFields) => {
+    if (!pinAt) {
+      return;
+    }
+
+    const { id, type, title, caption } = fields;
+    /* Keys in the schema's order, so evidence.json's diff is only the new card. */
+    const item: Evidence = {
+      id,
+      type,
+      title,
+      ...(caption === undefined ? {} : { caption }),
+      board: placeNewCard(),
+    };
+
+    change({ type: 'addCard', item, t: pinAt.t });
+    setPinAt(null);
+    playOn(pinAt);
+  };
+
   const cancelPin = () => {
     if (pinAt) {
       playOn(pinAt);
@@ -206,6 +232,7 @@ export function useTagging(options: TaggingOptions): Tagging {
     pinChoices,
     startPin,
     choosePin,
+    createCard,
     cancelPin,
     string,
     startString,

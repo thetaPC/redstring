@@ -327,6 +327,13 @@ class TestWrite:
         text = path.read_text(encoding="utf-8")
         assert format_cues(json.loads(text)) == text
 
+    @pytest.mark.parametrize("slug", ["sample-case", "the-watcher-house", "lake-city-quiet-pills"])
+    def test_evidence_json_keeps_its_format(self, slug):
+        """evidence.json comes out exactly as the repo (and the editor's export) formats it."""
+        path: Path = EPISODES_DIR / slug / "evidence.json"
+        text = path.read_text(encoding="utf-8")
+        assert format_json(json.loads(text)) + "\n" == text
+
     @pytest.mark.parametrize("slug", ["the-watcher-house", "lake-city-quiet-pills"])
     def test_episode_json_keeps_its_format(self, slug):
         """episode.json comes out exactly as the repo formats it."""

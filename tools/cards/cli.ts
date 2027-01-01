@@ -22,6 +22,7 @@ import { Resvg } from '@resvg/resvg-js';
 import sharp from 'sharp';
 import { loadConfig } from '../validate/config.ts';
 import { EPISODES_DIR, REPO_ROOT } from '../validate/paths.ts';
+import { writeEvidence } from '../validate/writeEvidence.ts';
 import { withImage } from './evidenceImage.ts';
 import { typedCardSvg, type TypedCard } from './layout.ts';
 import { woffToSfnt } from './woff.ts';
@@ -109,7 +110,7 @@ try {
     console.log(`✓ ${card.id}: ${src} (${Math.round(webp.byteLength / 1024)} KB)`);
   }
 
-  await writeFile(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`);
+  await writeEvidence(evidencePath, evidence);
 } finally {
   await rm(fontDir, { recursive: true, force: true });
 }

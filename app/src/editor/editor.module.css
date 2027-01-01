@@ -28,6 +28,22 @@
   border-bottom: 1px solid #262422;
 }
 
+/*
+ * Everything in the header keeps to one line; only the title gives way, with "…". Not the
+ * "How it works" panel, which sits in the header but opens over the page, and wraps.
+ */
+.header > :not([popover]) {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.header > .title {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .title {
   margin: 0;
   font:
@@ -489,4 +505,25 @@
   flex: none;
   color: #a8a29a;
   font-size: 12px;
+}
+
+/* "+ New card…", under the picker's list. */
+.newCard {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 7px 10px;
+  border: none;
+  border-top: 1px solid #3a3632;
+  background: transparent;
+  color: #b9a3f5;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.newCard:hover,
+.newCard:focus-visible {
+  background: #3a3632;
 }

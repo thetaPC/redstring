@@ -1453,3 +1453,24 @@
 .lightboxStringTitle {
   display: block;
 }
+
+/* The editor's tag mode: cards can be dragged into place. */
+:global(.board-draggable-card) {
+  cursor: grab;
+  touch-action: none;
+}
+
+/* Where the dragged card is, under it, in evidence.json units. */
+.dragReadout {
+  position: absolute;
+  z-index: 10;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #161412;
+  color: #f2efea;
+  font:
+    600 13px/1.3 ui-monospace,
+    monospace;
+  white-space: nowrap;
+  pointer-events: none;
+}

@@ -18,7 +18,14 @@
  * for the whole sequence, including the pin being pulled out first). Every card hangs from
  * a pushpin near its top edge (drawn by {@link StringLayer}) and is tilted around it.
  */
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { animate } from 'motion';
 import { motion } from 'motion/react';
@@ -28,7 +35,7 @@ import { ImagePlaceholder } from './ImagePlaceholder.tsx';
 import { pickFor } from './variety.ts';
 import config from '../../../redstring.config.json';
 import styles from './board.module.css';
-import { cardElementId } from './ids.ts';
+import { cardElementId, DRAGGABLE_CARD_CLASS } from './ids.ts';
 import { FLIP_FROM_EDGE, FLIP_TO_EDGE, SPRING_BOUNCE, type RevealTiming } from './reveal.ts';
 
 /** Props for {@link EvidenceCard}. */
@@ -64,6 +71,11 @@ export interface EvidenceCardProps {
   onOpen: (item: Evidence) => void;
   /** Called when a face-up card gets keyboard focus, so the board can pick it and bring it into view. */
   onKeyboardFocus: (item: Evidence) => void;
+  /**
+   * Given only while cards can be dragged (the editor's tag mode): called when a pointer goes
+   * down on the card, face up or face down.
+   */
+  onDragStart?: (item: Evidence, event: PointerEvent<HTMLDivElement>) => void;
 }
 
 /** How a card stands out while something on the board is picked out. */
@@ -94,7 +106,11 @@ const EMPHASIS: Record<CardEmphasis, string | undefined> = {
 
 /** One card, positioned and tilted from its `board` placement. */
 export function EvidenceCard(props: EvidenceCardProps) {
-  const { item, revealed, imageUrl, width, height, pinOffset, timing } = props;
+  const { item, revealed, imageUrl, width, height, pinOffset, timing, onDragStart } = props;
+  const emphasisClass = props.emphasis ? EMPHASIS[props.emphasis] : undefined;
+  const slotClass = [styles.cardSlot, emphasisClass, onDragStart ? DRAGGABLE_CARD_CLASS : undefined]
+    .filter(Boolean)
+    .join(' ');
   /*
    * `turning` is true from the moment the item is pinned until the card is edge-on. The
    * face only appears after that, so it is never seen early. Cards already face up when
@@ -166,9 +182,8 @@ export function EvidenceCard(props: EvidenceCardProps) {
 
   return (
     <div
-      className={
-        props.emphasis ? `${styles.cardSlot} ${EMPHASIS[props.emphasis]}` : styles.cardSlot
-      }
+      className={slotClass}
+      onPointerDown={onDragStart ? (event) => onDragStart(item, event) : undefined}
       data-testid={revealed ? undefined : 'hidden-card'}
       aria-hidden={revealed ? undefined : true}
       style={{

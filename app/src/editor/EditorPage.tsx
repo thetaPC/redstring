@@ -13,24 +13,31 @@
  *
  * Tag mode adds cues while the episode plays: P pins a card at that moment, C joins two cards
  * (selected on the board) with a string, Del removes the selected cue, Space plays or pauses.
+ * The pin picker can also make a new card. Cards can be dragged into place (Alt+drag tilts).
  * The arrow keys and undo work as in review mode.
  *
- * The session is kept in the browser as it goes. "Export" downloads the cues as cues.json,
- * to put in episodes/<slug>/; the episode's files themselves are never changed here.
+ * The session is kept in the browser as it goes. "Export" downloads the cues as cues.json
+ * (and, once cards are added or moved, evidence.json), to put in episodes/<slug>/; the
+ * episode's files themselves are never changed here.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import prettierConfig from '../../../.prettierrc.json';
 import config from '../../../redstring.config.json';
+import evidenceSchema from '../../../schema/evidence.schema.json';
+import { cardSize } from '../board/geometry.ts';
+import type { CardDrag } from '../board/Board.tsx';
 import { Board } from '../board/Board.tsx';
 import { episodes, type EpisodeBundle } from '../data/episodes.ts';
 import { formatClock } from '../data/formatClock.ts';
+import { formatEvidenceFile } from '../data/formatJson.ts';
 import { boardStateAt, createTimeline } from '../player/cueEngine.ts';
 import { CueTicks } from '../routes/CueTicks.tsx';
 import { NotFound } from '../routes/NotFound.tsx';
 import { PlayerDock } from '../routes/PlayerDock.tsx';
 import { usePlayback } from '../routes/usePlayback.ts';
 import routeStyles from '../routes/routes.module.css';
-import type { Cue } from '../data/types.generated.ts';
+import type { BoardPlacement, Cue, Evidence } from '../data/types.generated.ts';
 import { useSettings } from '../routes/settings.ts';
 import { CueList } from './CueList.tsx';
 import { RejectPinDialog } from './RejectPinDialog.tsx';
@@ -48,6 +55,7 @@ import {
   type ReviewState,
 } from './review.ts';
 import { EditorHelp, type EditorMode } from './EditorHelp.tsx';
+import { newCardPlacement, placeCard } from './evidenceFile.ts';
 import { PinPicker } from './PinPicker.tsx';
 import { StringDialog } from './StringDialog.tsx';
 import { TagPanel } from './TagPanel.tsx';
@@ -95,15 +103,37 @@ function keyBelongsElsewhere(event: KeyboardEvent): boolean {
   return event.defaultPrevented || typing || arrowOnSlider || inDialog || event.altKey;
 }
 
-/** Starts a review: the one saved in the browser for these cues, or a new one. */
+/** The most a card may be tilted either way, in degrees (from the schema). */
+const MAX_TILT = evidenceSchema.$defs.BoardPlacement.properties.rotate.maximum;
+
+/** How big a card is: its own size, or its type's default. */
+const sizeOf = (item: Evidence) => cardSize(item, config.board.cardSizes);
+
+/**
+ * Downloads a file made here.
+ *
+ * @param name The file's name.
+ * @param text What's in it.
+ */
+function download(name: string, text: string) {
+  const blob = new Blob([text], { type: 'application/json' });
+  const link = document.createElement('a');
+
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+/** Starts a review: the one saved in the browser for these files, or a new one. */
 function initialReview(bundle: EpisodeBundle): ReviewState {
-  const saved = loadReview(bundle.episode.slug, bundle.cues);
+  const saved = loadReview(bundle.episode.slug, bundle.cues, bundle.evidence);
 
   if (saved) {
     return { session: saved, history: [] };
   }
 
-  return startReview(bundle.cues);
+  return startReview(bundle.cues, bundle.evidence);
 }
 
 /** One episode's editor. */
@@ -120,6 +150,10 @@ function EditorView({ bundle }: EditorViewProps) {
     others: Cue[];
   } | null>(null);
   const [mode, setMode] = useState<EditorMode>('review');
+  /** Where the card being dragged is now, before it's let go (that's one undo step). */
+  const [dragPreview, setDragPreview] = useState<{ id: string; board: BoardPlacement } | null>(
+    null,
+  );
   /** The latest review, for handlers that run between renders. */
   const reviewRef = useRef(review);
   /** The latest key handler, for the key listener (which is set up once). */
@@ -130,7 +164,25 @@ function EditorView({ bundle }: EditorViewProps) {
   const timeline = useMemo(() => createTimeline(kept), [kept]);
   const state = useMemo(() => boardStateAt(timeline, time), [timeline, time]);
   const allPinned = useMemo(() => boardStateAt(timeline, Infinity).pinned, [timeline]);
-  const titles = useMemo(() => new Map(evidence.map((item) => [item.id, item.title])), [evidence]);
+  /** The cards as they stand in the session (with any added or moved). */
+  const cards = session.evidence;
+  /** The cards as the board shows them: the one being dragged where it is now. */
+  const boardCards = useMemo(() => {
+    if (!dragPreview) {
+      return cards;
+    }
+
+    return cards.map((item) =>
+      item.id === dragPreview.id ? { ...item, board: dragPreview.board } : item,
+    );
+  }, [cards, dragPreview]);
+  const titles = useMemo(() => new Map(cards.map((item) => [item.id, item.title])), [cards]);
+  const takenIds = useMemo(() => new Set(cards.map((item) => item.id)), [cards]);
+  const printWidth = prettierConfig.printWidth;
+  const evidenceChanged = useMemo(
+    () => formatEvidenceFile(cards, printWidth) !== formatEvidenceFile(evidence, printWidth),
+    [cards, evidence, printWidth],
+  );
   const problems = useMemo(
     () =>
       new Map(
@@ -194,8 +246,9 @@ function EditorView({ bundle }: EditorViewProps) {
 
   const tagging = useTagging({
     clock,
-    evidence,
+    evidence: cards,
     kept,
+    placeNewCard: () => newCardPlacement(cards, sizeOf, config.editor.newCardGap),
     change: (action) => act(action, false),
   });
 
@@ -253,25 +306,43 @@ function EditorView({ bundle }: EditorViewProps) {
   };
 
   /** Downloads the cues kept as cues.json. */
-  const exportCues = () => {
-    const blob = new Blob([formatCueFile(kept)], { type: 'application/json' });
-    const link = document.createElement('a');
+  const exportCues = () => download('cues.json', formatCueFile(kept));
 
-    link.href = URL.createObjectURL(blob);
-    link.download = 'cues.json';
-    link.click();
-    URL.revokeObjectURL(link.href);
+  /** Downloads the cards as evidence.json. */
+  const exportEvidence = () => download('evidence.json', formatEvidenceFile(cards, printWidth));
+
+  /**
+   * A card is being dragged (tag mode): move it with the pointer, or with Alt tilt it (right
+   * tilts clockwise), up to the schema's limit. Letting go is one step to undo.
+   */
+  const dragCard = (item: Evidence, drag: CardDrag, done: boolean) => {
+    const { x, y } = item.board;
+    const tiltBy = drag.tilt ? drag.dx * config.editor.tiltDegreesPerPx : 0;
+    const rotate = Math.min(MAX_TILT, Math.max(-MAX_TILT, (item.board.rotate ?? 0) + tiltBy));
+    const moveBy = drag.tilt ? { dx: 0, dy: 0 } : drag;
+    const board = placeCard(item.board, { x: x + moveBy.dx, y: y + moveBy.dy, rotate });
+
+    if (!done) {
+      setDragPreview({ id: item.id, board });
+
+      return;
+    }
+
+    setDragPreview(null);
+    act({ type: 'moveCard', id: item.id, board }, false);
   };
 
   /** Throws the session away and starts again from the episode's cues.json. */
   const discard = () => {
-    const sure = window.confirm('Throw away this review and start again from cues.json?');
+    const sure = window.confirm(
+      "Throw away this review, with any cards added or moved, and start again from the episode's files?",
+    );
 
     if (!sure) {
       return;
     }
 
-    const fresh = startReview(cues);
+    const fresh = startReview(cues, evidence);
 
     clearReview(episode.slug);
     reviewRef.current = fresh;
@@ -280,8 +351,8 @@ function EditorView({ bundle }: EditorViewProps) {
 
   /* Keep the session in the browser as it goes. */
   useEffect(() => {
-    saveReview(episode.slug, cues, session);
-  }, [episode.slug, cues, session]);
+    saveReview(episode.slug, cues, evidence, session);
+  }, [episode.slug, cues, evidence, session]);
 
   /** True while a new string's cards are being chosen on the board. */
   const choosingCards = tagging.string !== null && tagging.string.to === null;
@@ -405,7 +476,9 @@ function EditorView({ bundle }: EditorViewProps) {
         <Link className={routeStyles.back} to={`/episodes/${episode.slug}`}>
           ← Episode
         </Link>
-        <h1 className={styles.title}>Editing: {episode.title}</h1>
+        <h1 className={styles.title} title={episode.title}>
+          Editing: {episode.title}
+        </h1>
         <span className={styles.status}>{episode.status}</span>
         <div className={styles.modes} role="group" aria-label="Mode">
           <button
@@ -442,18 +515,24 @@ function EditorView({ bundle }: EditorViewProps) {
         <button type="button" className={styles.button} onClick={exportCues}>
           Export cues.json
         </button>
+        {evidenceChanged && (
+          <button type="button" className={styles.button} onClick={exportEvidence}>
+            Export evidence.json
+          </button>
+        )}
       </header>
 
       <main className={styles.boardArea}>
         <Board
           episode={episode}
-          evidence={evidence}
+          evidence={boardCards}
           imageUrl={imageUrl}
           state={state}
           allPinned={allPinned}
           pinTimes={pinTimes}
           onJump={(t) => playFrom(t)}
           onChooseCard={choosingCards ? tagging.chooseCard : undefined}
+          onDragCard={mode === 'tag' && !choosingCards ? dragCard : undefined}
         />
         {choosingCards && (
           <p className={styles.toast} role="status">
@@ -520,6 +599,9 @@ function EditorView({ bundle }: EditorViewProps) {
           t={tagging.pinAt.t}
           choices={tagging.pinChoices}
           onChoose={tagging.choosePin}
+          onCreate={tagging.createCard}
+          takenIds={takenIds}
+          slug={episode.slug}
           onCancel={tagging.cancelPin}
         />
       )}

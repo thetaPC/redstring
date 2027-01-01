@@ -4,14 +4,8 @@
     "type": "person",
     "title": "Maria and Derek Broaddus",
     "caption": "Bought 657 Boulevard in June 2014 as their dream home, with their three children. Maria grew up three blocks away.",
-    "board": {
-      "x": 80,
-      "y": 90,
-      "rotate": -3
-    },
-    "tags": [
-      "people"
-    ]
+    "board": { "x": 80, "y": 90, "rotate": -3 },
+    "tags": ["people"]
   },
   {
     "id": "house-657-boulevard",
@@ -23,57 +17,32 @@
     "credit": "© OpenStreetMap contributors",
     "license": "ODbL-1.0",
     "sourceUrl": "https://www.openstreetmap.org/?mlat=40.6589&mlon=-74.3474#map=13/40.6589/-74.3474",
-    "board": {
-      "x": 700,
-      "y": 70,
-      "rotate": 2
-    },
-    "tags": [
-      "places"
-    ]
+    "board": { "x": 700, "y": 70, "rotate": 2 },
+    "tags": ["places"]
   },
   {
     "id": "woods-family",
     "type": "person",
     "title": "John and Andrea Woods",
     "caption": "The owners before them, for 23 years with no trouble. Their one letter from the Watcher came days before they moved out, and they didn't mention it.",
-    "board": {
-      "x": 1320,
-      "y": 90,
-      "rotate": -2
-    },
-    "tags": [
-      "people"
-    ]
+    "board": { "x": 1320, "y": 90, "rotate": -2 },
+    "tags": ["people"]
   },
   {
     "id": "william-davies",
     "type": "person",
     "title": "William H. Davies",
     "caption": "Bought the house for $1 in 1913 and later became Westfield's mayor. In 1947 he sold it to his son and daughter-in-law.",
-    "board": {
-      "x": 1940,
-      "y": 80,
-      "rotate": 3
-    },
-    "tags": [
-      "people",
-      "history"
-    ]
+    "board": { "x": 1940, "y": 80, "rotate": 3 },
+    "tags": ["people", "history"]
   },
   {
     "id": "westfield",
     "type": "note",
     "title": "Westfield, New Jersey",
     "caption": "Rated the 30th safest town in the US at the time. Many residents didn't even lock their doors.",
-    "board": {
-      "x": 2560,
-      "y": 100,
-      "rotate": -2
-    },
-    "tags": [
-      "places"
-    ]
+    "board": { "x": 2560, "y": 100, "rotate": -2 },
+    "tags": ["places"]
   },
   {
     "id": "first-letter",
@@ -85,14 +54,8 @@
     "credit": "redstring contributors (retyped from the episode)",
     "license": "CC-BY-4.0",
     "sourceUrl": "https://github.com/thetaPC/redstring/blob/main/episodes/the-watcher-house/typed-cards.json",
-    "board": {
-      "x": 80,
-      "y": 520,
-      "rotate": 2
-    },
-    "tags": [
-      "letters"
-    ]
+    "board": { "x": 80, "y": 520, "rotate": 2 },
+    "tags": ["letters"]
   },
   {
     "id": "second-letter",
@@ -104,14 +67,8 @@
     "credit": "redstring contributors (retyped from the episode)",
     "license": "CC-BY-4.0",
     "sourceUrl": "https://github.com/thetaPC/redstring/blob/main/episodes/the-watcher-house/typed-cards.json",
-    "board": {
-      "x": 440,
-      "y": 540,
-      "rotate": -2
-    },
-    "tags": [
-      "letters"
-    ]
+    "board": { "x": 440, "y": 540, "rotate": -2 },
+    "tags": ["letters"]
   },
   {
     "id": "third-letter",
@@ -123,14 +80,8 @@
     "credit": "redstring contributors (retyped from the episode)",
     "license": "CC-BY-4.0",
     "sourceUrl": "https://github.com/thetaPC/redstring/blob/main/episodes/the-watcher-house/typed-cards.json",
-    "board": {
-      "x": 800,
-      "y": 520,
-      "rotate": 3
-    },
-    "tags": [
-      "letters"
-    ]
+    "board": { "x": 800, "y": 520, "rotate": 3 },
+    "tags": ["letters"]
   },
   {
     "id": "kearny-postmark",
@@ -142,15 +93,8 @@
     "credit": "© OpenStreetMap contributors",
     "license": "ODbL-1.0",
     "sourceUrl": "https://www.openstreetmap.org/?mlat=40.7684&mlon=-74.1454#map=13/40.7684/-74.1454",
-    "board": {
-      "x": 1160,
-      "y": 510,
-      "rotate": -2
-    },
-    "tags": [
-      "places",
-      "letters"
-    ]
+    "board": { "x": 1160, "y": 510, "rotate": -2 },
+    "tags": ["places", "letters"]
   },
   {
     "id": "last-letter",
@@ -162,14 +106,8 @@
     "credit": "redstring contributors (retyped from the episode)",
     "license": "CC-BY-4.0",
     "sourceUrl": "https://github.com/thetaPC/redstring/blob/main/episodes/the-watcher-house/typed-cards.json",
-    "board": {
-      "x": 1540,
-      "y": 530,
-      "rotate": 2
-    },
-    "tags": [
-      "letters"
-    ]
+    "board": { "x": 1540, "y": 530, "rotate": 2 },
+    "tags": ["letters"]
   },
   {
     "id": "house-crying",
@@ -181,28 +119,16 @@
     "credit": "redstring contributors (retyped from the episode)",
     "license": "CC-BY-4.0",
     "sourceUrl": "https://github.com/thetaPC/redstring/blob/main/episodes/the-watcher-house/typed-cards.json",
-    "board": {
-      "x": 1900,
-      "y": 520,
-      "rotate": -3
-    },
-    "tags": [
-      "letters"
-    ]
+    "board": { "x": 1900, "y": 520, "rotate": -3 },
+    "tags": ["letters"]
   },
   {
     "id": "other-boulevard-letter",
     "type": "note",
     "title": "Another house on Boulevard",
     "caption": "About a year later, an older couple elsewhere on Boulevard got a letter from the Watcher too. They thought it was a prank.",
-    "board": {
-      "x": 2240,
-      "y": 540,
-      "rotate": 2
-    },
-    "tags": [
-      "letters"
-    ]
+    "board": { "x": 2240, "y": 540, "rotate": 2 },
+    "tags": ["letters"]
   },
   {
     "id": "friends-letters",
@@ -214,157 +140,87 @@
     "credit": "redstring contributors (retyped from the episode)",
     "license": "CC-BY-4.0",
     "sourceUrl": "https://github.com/thetaPC/redstring/blob/main/episodes/the-watcher-house/typed-cards.json",
-    "board": {
-      "x": 2560,
-      "y": 520,
-      "rotate": -2
-    },
-    "tags": [
-      "letters",
-      "theory"
-    ]
+    "board": { "x": 2560, "y": 520, "rotate": -2 },
+    "tags": ["letters", "theory"]
   },
   {
     "id": "own-investigation",
     "type": "note",
     "title": "Their own investigation",
     "caption": "The Broadduses hired a private investigator and a handwriting analyst, and put cameras in the house. Maria was later diagnosed with PTSD.",
-    "board": {
-      "x": 80,
-      "y": 980,
-      "rotate": -2
-    },
-    "tags": [
-      "investigation"
-    ]
+    "board": { "x": 80, "y": 980, "rotate": -2 },
+    "tags": ["investigation"]
   },
   {
     "id": "lawsuit",
     "type": "note",
     "title": "The lawsuit",
     "caption": "Unable to sell, the Broadduses sued the Woods for not telling them. They dropped it, but the case made the story famous online.",
-    "board": {
-      "x": 493,
-      "y": 990,
-      "rotate": 2
-    },
-    "tags": [
-      "investigation"
-    ]
+    "board": { "x": 493, "y": 990, "rotate": 2 },
+    "tags": ["investigation"]
   },
   {
     "id": "planning-board",
     "type": "note",
     "title": "Planning board, January 2017",
     "caption": "Unanimously rejected tearing the house down for two smaller homes that would be slightly too small. Neighbors turned out against it.",
-    "board": {
-      "x": 907,
-      "y": 980,
-      "rotate": -3
-    },
-    "tags": [
-      "neighbors"
-    ]
+    "board": { "x": 907, "y": 980, "rotate": -3 },
+    "tags": ["neighbors"]
   },
   {
     "id": "renters",
     "type": "note",
     "title": "Renters, with a way out",
     "caption": "The house was finally rented, with a clause letting the renters leave if the Watcher wrote again.",
-    "board": {
-      "x": 1320,
-      "y": 990,
-      "rotate": 2
-    },
-    "tags": [
-      "house"
-    ]
+    "board": { "x": 1320, "y": 990, "rotate": 2 },
+    "tags": ["house"]
   },
   {
     "id": "sold-2019",
     "type": "note",
     "title": "Sold, August 2019",
     "caption": "For about $400,000 less than the Broadduses paid. The new owners haven't spoken to reporters.",
-    "board": {
-      "x": 1733,
-      "y": 980,
-      "rotate": -2
-    },
-    "tags": [
-      "house"
-    ]
+    "board": { "x": 1733, "y": 980, "rotate": -2 },
+    "tags": ["house"]
   },
   {
     "id": "langford-family",
     "type": "person",
     "title": "The Langfords",
     "caption": "The neighbors next door, there since the 1960s. Police looked at the family, then ruled them out.",
-    "board": {
-      "x": 2147,
-      "y": 990,
-      "rotate": 3
-    },
-    "tags": [
-      "people",
-      "suspects"
-    ]
+    "board": { "x": 2147, "y": 990, "rotate": 3 },
+    "tags": ["people", "suspects"]
   },
   {
     "id": "envelope-dna",
     "type": "note",
     "title": "DNA on an envelope",
     "caption": "Saliva on a sealed envelope pointed to a woman. It didn't match the Langfords tested.",
-    "board": {
-      "x": 2560,
-      "y": 980,
-      "rotate": -2
-    },
-    "tags": [
-      "investigation",
-      "suspects"
-    ]
+    "board": { "x": 2560, "y": 980, "rotate": -2 },
+    "tags": ["investigation", "suspects"]
   },
   {
     "id": "theory-broaddus",
     "type": "note",
     "title": "Did the Broadduses make it up?",
     "caption": "One theory: to get out of a house they couldn't afford, or for a book or film deal. Derek denies writing the Watcher's letters.",
-    "board": {
-      "x": 493,
-      "y": 1440,
-      "rotate": 2
-    },
-    "tags": [
-      "theory"
-    ]
+    "board": { "x": 493, "y": 1440, "rotate": 2 },
+    "tags": ["theory"]
   },
   {
     "id": "theory-neighborhood",
     "type": "note",
     "title": "The whole neighborhood?",
     "caption": "\"My soldiers of the boulevard\": neighbors who wanted the family out. Other houses on Boulevard were too small by the same rule.",
-    "board": {
-      "x": 1320,
-      "y": 1450,
-      "rotate": -2
-    },
-    "tags": [
-      "theory",
-      "neighbors"
-    ]
+    "board": { "x": 1320, "y": 1450, "rotate": -2 },
+    "tags": ["theory", "neighbors"]
   },
   {
     "id": "theory-walls",
     "type": "note",
     "title": "Someone in the walls?",
     "caption": "\"Do you know what lies within the walls of 657 Boulevard?\" A smaller theory: someone lived inside the old house for a time.",
-    "board": {
-      "x": 1733,
-      "y": 1440,
-      "rotate": 3
-    },
-    "tags": [
-      "theory"
-    ]
+    "board": { "x": 1733, "y": 1440, "rotate": 3 },
+    "tags": ["theory"]
   }
 ]

@@ -2,13 +2,15 @@
  * Tag mode's "Pin at 41:07.3": choose the card the hosts just brought up. It lists the cards
  * not on the board yet at that moment: ones no cue pins, and ones pinned later (choosing one
  * of those moves its pin here). Type to narrow the list; Enter pins the first card left, or
- * ↓ moves into the list.
+ * ↓ moves into the list. "+ New card…" (or Enter when nothing matches) makes a card the draft
+ * doesn't have, titled with what was typed.
  *
  * A native modal `<dialog>`: it keeps focus inside, Esc cancels, and the editor's keys are
  * left alone while it's open.
  */
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { Evidence } from '../data/types.generated.ts';
+import { NewCardForm, type NewCardFields } from './NewCardForm.tsx';
 import { formatCueTime } from './review.ts';
 import styles from './editor.module.css';
 
@@ -28,6 +30,12 @@ export interface PinPickerProps {
   choices: readonly PinChoice[];
   /** Pins a card. */
   onChoose: (choice: PinChoice) => void;
+  /** Makes a new card and pins it. */
+  onCreate: (fields: NewCardFields) => void;
+  /** The IDs already used in the episode, for the new card's ID. */
+  takenIds: ReadonlySet<string>;
+  /** The episode's slug, for the new card's picture command. */
+  slug: string;
   /** Pins nothing. */
   onCancel: () => void;
 }
@@ -46,11 +54,14 @@ function matches(item: Evidence, query: string): boolean {
 }
 
 /** The card picker for a new pin. */
-export function PinPicker({ t, choices, onChoose, onCancel }: PinPickerProps) {
+export function PinPicker(props: PinPickerProps) {
+  const { t, choices, onChoose, onCreate, takenIds, slug, onCancel } = props;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const [query, setQuery] = useState('');
+  /** True while the new card form shows instead of the list. */
+  const [creating, setCreating] = useState(false);
   const headingId = useId();
   const shown = useMemo(
     () => choices.filter((choice) => matches(choice.item, query)),
@@ -73,9 +84,16 @@ export function PinPicker({ t, choices, onChoose, onCancel }: PinPickerProps) {
   const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
     const first = shown[0];
 
+    const noMatch = event.key === 'Enter' && !first && query.trim() !== '';
+
     if (event.key === 'Enter' && first) {
       event.preventDefault();
       onChoose(first);
+    }
+
+    if (noMatch) {
+      event.preventDefault();
+      setCreating(true);
     }
 
     if (event.key === 'ArrowDown') {
@@ -116,43 +134,58 @@ export function PinPicker({ t, choices, onChoose, onCancel }: PinPickerProps) {
       }}
     >
       <h2 id={headingId} className={styles.dialogHeading}>
-        Pin at {formatCueTime(t)}
+        {creating ? 'New card, pinned' : 'Pin'} at {formatCueTime(t)}
       </h2>
-      <input
-        ref={inputRef}
-        className={styles.search}
-        type="search"
-        placeholder="Find a card…"
-        aria-label="Find a card"
-        value={query}
-        onChange={(event) => setQuery(event.currentTarget.value)}
-        onKeyDown={onSearchKey}
-      />
-      {shown.length === 0 ? (
-        <p className={styles.dialogText}>
-          {choices.length === 0 ? 'Every card is on the board by now.' : 'No card matches.'}
-        </p>
+      {creating ? (
+        <NewCardForm
+          initialTitle={query.trim()}
+          takenIds={takenIds}
+          slug={slug}
+          onCreate={onCreate}
+          onBack={() => setCreating(false)}
+        />
       ) : (
-        <ul ref={listRef} className={styles.choices} aria-label="Cards" onKeyDown={onListKey}>
-          {shown.map((choice) => (
-            <li key={choice.item.id}>
-              <button type="button" className={styles.choice} onClick={() => onChoose(choice)}>
-                {choice.item.title}
-                <span className={styles.choiceNote}>
-                  {choice.pinnedAt === undefined
-                    ? 'not pinned yet'
-                    : `pinned at ${formatCueTime(choice.pinnedAt)}: moves here`}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <input
+            ref={inputRef}
+            className={styles.search}
+            type="search"
+            placeholder="Find a card…"
+            aria-label="Find a card"
+            value={query}
+            onChange={(event) => setQuery(event.currentTarget.value)}
+            onKeyDown={onSearchKey}
+          />
+          {shown.length === 0 ? (
+            <p className={styles.dialogText}>
+              {choices.length === 0 ? 'Every card is on the board by now.' : 'No card matches.'}
+            </p>
+          ) : (
+            <ul ref={listRef} className={styles.choices} aria-label="Cards" onKeyDown={onListKey}>
+              {shown.map((choice) => (
+                <li key={choice.item.id}>
+                  <button type="button" className={styles.choice} onClick={() => onChoose(choice)}>
+                    {choice.item.title}
+                    <span className={styles.choiceNote}>
+                      {choice.pinnedAt === undefined
+                        ? 'not pinned yet'
+                        : `pinned at ${formatCueTime(choice.pinnedAt)}: moves here`}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button type="button" className={styles.newCard} onClick={() => setCreating(true)}>
+            + New card…
+          </button>
+          <div className={styles.dialogButtons}>
+            <button type="button" className={styles.ghostButton} onClick={onCancel}>
+              Cancel
+            </button>
+          </div>
+        </>
       )}
-      <div className={styles.dialogButtons}>
-        <button type="button" className={styles.ghostButton} onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
     </dialog>
   );
 }
