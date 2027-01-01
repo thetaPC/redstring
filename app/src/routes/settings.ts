@@ -1,6 +1,7 @@
 /**
  * The viewer's settings (whether to show keyboard hints, which version of an episode to play,
- * where the home page's monitor knobs are turned, and which tours and tips they've seen), kept in the browser's
+ * where the home page's monitor knobs are turned, which tours and tips they've seen, and the
+ * editor's "Don't ask me again"), kept in the browser's
  * localStorage so they last between visits. Nothing is sent anywhere: the site has no
  * backend. Every part of the page that reads them updates when they change, including in
  * other tabs.
@@ -60,13 +61,19 @@ export interface Settings {
    * Taking the episode tour again brings them all back.
    */
   hintsSeen: HintName[];
+  /**
+   * In the editor (dev server only): ask before rejecting a pin also rejects the strings and
+   * focus cues on its card. Turned off by "Don't ask me again", back on in "How it works".
+   */
+  askBeforeRejectingPin: boolean;
 }
 
 /**
  * Settings for someone who hasn't changed anything. Keyboard hints start off, so a first
  * visit isn't crowded with key caps; viewers who want them turn them on. Episodes play on
  * Spotify, where every episode is (early ones aren't on YouTube). The knobs start
- * halfway (rounded down if the steps are odd). No tour or tip has been seen yet.
+ * halfway (rounded down if the steps are odd). No tour or tip has been seen yet. The editor
+ * asks before a rejected pin takes its strings with it.
  */
 export const DEFAULT_SETTINGS: Settings = {
   showKeyHints: false,
@@ -75,6 +82,7 @@ export const DEFAULT_SETTINGS: Settings = {
   screenBrightness: Math.floor(KNOB_STEPS / 2),
   toursSeen: [],
   hintsSeen: [],
+  askBeforeRejectingPin: true,
 };
 
 /** Every kind of player an episode can play on, to check a saved `playOn` against. */
@@ -128,6 +136,10 @@ export function readSettings(): Settings {
     screenBrightness: knobStep(saved.screenBrightness, DEFAULT_SETTINGS.screenBrightness),
     toursSeen: namesSeen(saved.toursSeen, TOUR_NAMES),
     hintsSeen: namesSeen(saved.hintsSeen, HINT_NAMES),
+    askBeforeRejectingPin:
+      typeof saved.askBeforeRejectingPin === 'boolean'
+        ? saved.askBeforeRejectingPin
+        : DEFAULT_SETTINGS.askBeforeRejectingPin,
   };
 
   cache = { raw, settings };
