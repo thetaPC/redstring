@@ -277,6 +277,15 @@ export interface RedstringConfig {
      */
     startDelayMs: number;
   };
+  /** Settings for the editor (`/edit/<slug>`, on the dev server only). */
+  editor: {
+    /** Reviewing a cue starts the episode this long before it, in seconds. */
+    reviewLeadSec: number;
+    /** How far the arrow keys move a cue's time, in seconds. */
+    nudgeSec: number;
+    /** How far Shift with the arrow keys moves it, in seconds. */
+    bigNudgeSec: number;
+  };
   /** Settings for the `draft` tool, which checks an AI's draft of a board and writes it out. */
   draft: {
     /**

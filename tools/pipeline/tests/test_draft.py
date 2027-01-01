@@ -318,7 +318,14 @@ class TestWrite:
     def test_cues_one_per_line(self):
         """cues.json has one cue per line."""
         text = format_cues([{"id": "c01", "t": 1.5}, {"id": "c02", "t": 3}])
-        assert text == '[\n  {"id": "c01", "t": 1.5},\n  {"id": "c02", "t": 3}\n]\n'
+        assert text == '[\n  { "id": "c01", "t": 1.5 },\n  { "id": "c02", "t": 3.0 }\n]\n'
+
+    @pytest.mark.parametrize("slug", ["sample-case", "the-watcher-house", "lake-city-quiet-pills"])
+    def test_cues_json_keeps_its_format(self, slug):
+        """cues.json comes out exactly as the repo (and the editor's export) formats it."""
+        path: Path = EPISODES_DIR / slug / "cues.json"
+        text = path.read_text(encoding="utf-8")
+        assert format_cues(json.loads(text)) == text
 
     @pytest.mark.parametrize("slug", ["the-watcher-house", "lake-city-quiet-pills"])
     def test_episode_json_keeps_its_format(self, slug):

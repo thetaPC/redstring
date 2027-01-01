@@ -140,6 +140,12 @@
     "$comment": "The first-visit tours. A tour waits startDelayMs after the page appears, so it starts once the page has settled (the home screen's warm-up takes 700 ms).",
     "startDelayMs": 900
   },
+  "editor": {
+    "$comment": "The editor (/edit/<slug>, dev server only). Reviewing a cue starts the episode reviewLeadSec before it. The arrow keys move a cue's time by nudgeSec, with Shift by bigNudgeSec.",
+    "reviewLeadSec": 3,
+    "nudgeSec": 0.5,
+    "bigNudgeSec": 5
+  },
   "draft": {
     "$comment": "The draft tool (redstring-draft): an AI drafts a board from the transcript, and the tool checks the draft and writes it out. Quotes say when each item comes up; they must be at least minQuoteWords long so they're found in one place. A string goes up connectAfterPinSec after the later of its two cards. A caption may not copy more than maxCopiedCaptionWords words in a row from the transcript (captions are our own words). New cards are laid out in rows, in the order they're pinned, layoutGap apart, tilted up to maxTiltDegrees either way. redstring-draft eval matches a drafted card with a hand-tagged one (different IDs) only if they are pinned at most evalWindowSec apart.",
     "minQuoteWords": 3,

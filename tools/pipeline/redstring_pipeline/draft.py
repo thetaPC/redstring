@@ -570,7 +570,10 @@ def merge_pictures(existing: list[dict[str, Any]], new: list[dict[str, Any]]) ->
 
 
 def format_cues(cues: list[dict[str, Any]]) -> str:
-    """Formats cues.json the way the repo keeps it: one cue per line.
+    """Formats cues.json the way the repo keeps it, as the editor's export does too.
+
+    One cue per line, spaced like the repo's other JSON (``{ "id": "c01", "t": 45.0, … }``),
+    with times always written with a decimal.
 
     Args:
         cues: The cues.
@@ -578,8 +581,17 @@ def format_cues(cues: list[dict[str, Any]]) -> str:
     Returns:
         The file's text.
     """
-    lines = [json.dumps(cue, ensure_ascii=False) for cue in cues]
+    lines = [_cue_line(cue) for cue in cues]
     return "[\n" + ",\n".join(f"  {line}" for line in lines) + "\n]\n"
+
+
+def _cue_line(cue: dict[str, Any]) -> str:
+    """One cue on one line: ``{ "id": "c01", "t": 45.0, … }``."""
+    fields = []
+    for key, value in cue.items():
+        written = float(value) if key == "t" else value
+        fields.append(f"{json.dumps(key)}: {json.dumps(written, ensure_ascii=False)}")
+    return "{ " + ", ".join(fields) + " }"
 
 
 def format_json(value: Any, indent: int = 0, column: int | None = None) -> str:

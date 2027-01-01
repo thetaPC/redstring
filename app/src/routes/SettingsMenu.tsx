@@ -10,11 +10,14 @@
  * - Help: "Take the tour again", which also brings back the one-time tips, and "Report a
  *   problem", a new GitHub issue about the site with the episode, version and time filled
  *   in. Not settings, so they're in a group of their own.
+ * - Dev server: "Edit this episode", a link to the episode's editor. Only on the dev server,
+ *   as the editor is left out of the built site.
  *
  * In the phone layout the panel starts with the episode's full title and date (the header
  * has room for one line of the title only), and leaves out "Show keyboard hints".
  */
 import { useId, useRef } from 'react';
+import { Link, useParams } from 'react-router';
 import { showHintsAgain } from '../guide/hints.ts';
 import { takeTourAgain } from '../guide/toursSeen.ts';
 import { useSettings } from './settings.ts';
@@ -41,8 +44,11 @@ export function SettingsMenu(props: SettingsMenuProps) {
   const { showWholeBoard, onShowWholeBoard, reportUrl, episodeTitle, episodeDate, phoneLayout } =
     props;
   const [settings, update] = useSettings();
+  /* The episode in the address, for the dev server's "Edit this episode" link. */
+  const { slug } = useParams();
   const panelId = useId();
   const helpId = useId();
+  const devId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
 
   return (
@@ -113,6 +119,16 @@ export function SettingsMenu(props: SettingsMenuProps) {
             Report a problem
           </a>
         </div>
+        {import.meta.env.DEV && (
+          <div className={styles.settingsGroup} role="group" aria-labelledby={devId}>
+            <h2 id={devId} className={styles.settingsHeading}>
+              Dev server
+            </h2>
+            <Link className={styles.settingsAction} to={`/edit/${slug ?? ''}`}>
+              Edit this episode
+            </Link>
+          </div>
+        )}
       </div>
     </>
   );
