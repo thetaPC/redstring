@@ -8,17 +8,9 @@
  * (or whose player failed to load), where the timeline is the only way to play at all.
  * "Show whole board" is in Settings.
  *
- * Time comes from a {@link PlaybackClock}:
- *
- *   - the Spotify or YouTube player's clock, for the version being played. Until the player
- *     has loaded, the board waits at the start with the controls turned off.
- *   - the mock clock, when the episode has nothing playable (like the sample episode).
- *
- * An episode plays the version on the player last chosen in "Playing on" (Spotify at
- * first), or its main version (the first source) if it isn't on that player. An episode with more
- * than one version has a "Playing on" menu in the player's corner; switching keeps the
- * place and saves the choice for every episode. Either way the clock speaks main-version
- * time (the time cues use), converting through the version's anchors.
+ * Which version plays, and the clock the board follows, come from `usePlayback`; the docked
+ * player is `PlayerDock`. An episode with more than one version has a "Playing on" menu in
+ * the player's corner.
  *
  * The first time any episode opens, a short tour shows how the page works; after that,
  * one-time tips explain things as they first happen (see `guide/hints.ts`). This page asks
@@ -31,21 +23,14 @@ import { Board } from '../board/Board.tsx';
 import { Hints } from '../guide/Hints.tsx';
 import { showHint } from '../guide/hints.ts';
 import { episodes, type EpisodeBundle } from '../data/episodes.ts';
-import type { Source } from '../data/types.generated.ts';
 import { formatClock } from '../data/formatClock.ts';
 import { formatDate } from '../data/formatDate.ts';
 import { siteIssueUrl } from '../data/issueLink.ts';
-import type { PlaybackClock } from '../player/clock.ts';
 import { boardStateAt, createTimeline } from '../player/cueEngine.ts';
-import { createMockClock } from '../player/mockClock.ts';
-import { lengthWarning, type LengthWarning } from '../player/lengthWarning.ts';
-import { withAnchors } from '../player/sourceClock.ts';
-import { PlayerLoading } from '../player/PlayerLoading.tsx';
-import { SpotifyPlayer } from '../player/SpotifyPlayer.tsx';
-import { useClockTime } from '../player/useClockTime.ts';
-import { versionIndex } from '../player/versionIndex.ts';
-import { YouTubePlayer } from '../player/YouTubePlayer.tsx';
+import { PlayerDock } from './PlayerDock.tsx';
+import { SOURCE_NAME } from './sources.ts';
 import { useSettings } from './settings.ts';
+import { usePlayback } from './usePlayback.ts';
 import { usePhoneLandscape, usePhoneLayout } from './usePhoneLayout.ts';
 import { NotFound } from './NotFound.tsx';
 import { CueTicks } from './CueTicks.tsx';
@@ -66,26 +51,6 @@ export function EpisodePage() {
   return <EpisodeView key={bundle.episode.slug} bundle={bundle} />;
 }
 
-/** Each kind of version's name, as shown to the listener. */
-const SOURCE_NAME: Record<Source['kind'], string> = { spotify: 'Spotify', youtube: 'YouTube' };
-
-/** What each kind of version is called in a sentence: "this video's length". */
-const SOURCE_THING: Record<Source['kind'], string> = { spotify: 'episode', youtube: 'video' };
-
-/** A version's own page, for when its player can't load: listen or watch there instead. */
-function sourceUrl(source: Source): string {
-  return source.kind === 'spotify'
-    ? `https://open.spotify.com/episode/${source.id}`
-    : `https://www.youtube.com/watch?v=${source.id}`;
-}
-
-/** The words for going to a version's own page: "listen on Spotify", "watch on YouTube". */
-function listenOn(source: Source): string {
-  const verb = source.kind === 'spotify' ? 'listen' : 'watch';
-
-  return `${verb} on ${SOURCE_NAME[source.kind]}`;
-}
-
 /** Props for {@link EpisodeView}. */
 interface EpisodeViewProps {
   /** The episode to show. */
@@ -95,23 +60,12 @@ interface EpisodeViewProps {
 /** One episode's board, player and timeline. */
 function EpisodeView({ bundle }: EpisodeViewProps) {
   const { episode, evidence, cues, imageUrl } = bundle;
-  const [settings, updateSettings] = useSettings();
+  const [settings] = useSettings();
   /** True on a phone-sized screen: the phone layout. */
   const phoneLayout = usePhoneLayout();
   const phoneLandscape = usePhoneLandscape();
-  /** Which version plays: the one on the viewer's chosen player, or else the main one. */
-  const [sourceIndex, setSourceIndex] = useState(() =>
-    versionIndex(episode.sources, settings.playOn),
-  );
-  const source: Source | undefined = episode.sources[sourceIndex];
-
-  /** Drives the board when there's nothing to play, and holds it at 0 while a player loads. */
-  const mockClock = useMemo(() => createMockClock({ durationSec: episode.durationSec }), [episode]);
-  /** The player's clock, already speaking main-version time (through its version's anchors). */
-  const [playerClock, setPlayerClock] = useState<PlaybackClock | null>(null);
-  /** Where to send the next player once it's ready: the place the viewer switched versions at. */
-  const resumeAt = useRef<number | null>(null);
-  const [playerError, setPlayerError] = useState<Error | null>(null);
+  const playback = usePlayback(episode);
+  const { source, clock, playerError, loading, time, playing } = playback;
   /** True to show every cue applied (free-explore mode) instead of following the clock. */
   const [explore, setExplore] = useState(false);
   /** True for a moment after the dev server's "copy t" button copied the time. */
@@ -119,14 +73,6 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
   /** The docked player and our timeline, for tips to point at. */
   const dockRef = useRef<HTMLElement>(null);
   const timelineRef = useRef<HTMLElement>(null);
-
-  const clock = playerClock ?? mockClock;
-  const { time, playing, duration } = useClockTime(clock, config.player.clockSampleHz);
-  /**
-   * Waiting for the player: the controls stay off until it can be driven. If it fails to
-   * load, the mock clock takes over, so the board can still follow along by hand.
-   */
-  const loading = source !== undefined && !playerClock && !playerError;
 
   const timeline = useMemo(() => createTimeline(cues), [cues]);
   const state = useMemo(
@@ -159,42 +105,6 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
   /** The face-up count and mode at the last render, to tell when the viewer went back. */
   const before = useRef({ pinnedCount, explore });
 
-  /**
-   * Plays the episode on another kind of player (from the "Playing on" menu), keeping the
-   * place: the board holds where it was while the new player loads, and the new player
-   * starts there. The choice is saved for every episode.
-   */
-  const playOn = (kind: Source['kind']) => {
-    updateSettings({ playOn: kind });
-    const next = versionIndex(episode.sources, kind);
-
-    if (next === sourceIndex) {
-      return;
-    }
-
-    const place = clock.now().time;
-
-    resumeAt.current = place;
-    mockClock.seek(place);
-    setPlayerClock(null);
-    setPlayerError(null);
-    setSourceIndex(next);
-  };
-
-  /**
-   * Gives a player's clock to the page in main-version time, through the anchors of the
-   * version it plays, or `null` when the player goes.
-   */
-  const receiveClock = (version: Source) => (next: PlaybackClock | null) => {
-    if (!next) {
-      setPlayerClock(null);
-
-      return;
-    }
-
-    setPlayerClock(withAnchors(next, version.anchors));
-  };
-
   /** Turns free-explore mode on or off. Playback pauses, since the board stops following it. */
   const showWholeBoard = (on: boolean) => {
     clock.pause();
@@ -219,11 +129,6 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
     clock.seek(Math.max(0, t - config.player.jumpLeadSec));
   };
 
-  /** Why cards may turn over at the wrong moments on this version, if they may. */
-  let warning: LengthWarning = null;
-
-  /** The main version's name: the cue times were taken from it. */
-  const mainName = episode.sources[0] ? SOURCE_NAME[episode.sources[0].kind] : '';
   /** When the episode came out, as shown: "July 12, 2021". */
   const published = formatDate(episode.publishedAt, config.display.dateLocale);
   /** Key caps show only where there's a keyboard to press them on, and only if asked for. */
@@ -255,30 +160,6 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
 
     showHint('went-back', dockRef.current ?? timelineRef.current);
   }, [pinnedCount, explore]);
-
-  /* Once the new player is ready after a switch, send it to where the viewer was. */
-  useEffect(() => {
-    const place = resumeAt.current;
-    const nothingToResume = !playerClock || place === null;
-
-    if (nothingToResume) {
-      return;
-    }
-
-    playerClock.seek(place);
-    resumeAt.current = null;
-  }, [playerClock]);
-
-  /* Only once a real player is up: the mock clock always has the expected length. */
-  if (source && playerClock) {
-    warning = lengthWarning({
-      source,
-      isMain: sourceIndex === 0,
-      mainDurationSec: episode.durationSec,
-      reportedDurationSec: duration,
-      toleranceSec: config.player.durationToleranceSec,
-    });
-  }
 
   return (
     /*
@@ -320,83 +201,8 @@ function EpisodeView({ bundle }: EpisodeViewProps) {
           phoneLayout={phoneLayout}
         />
 
-        {/* Marked as covering the board, so the board centers picked cards clear of it. */}
         {source && (
-          <aside
-            ref={dockRef}
-            className={styles.dock}
-            aria-label="Episode player"
-            data-covers-board
-            data-tour="player"
-          >
-            <div className={styles.dockHeader}>
-              {episode.sources.length > 1 ? (
-                <label className={styles.sourceSwitch}>
-                  Playing on{' '}
-                  <select
-                    value={source.kind}
-                    onChange={(event) => playOn(event.target.value as Source['kind'])}
-                  >
-                    {episode.sources.map((item) => (
-                      <option key={`${item.kind}:${item.id}`} value={item.kind}>
-                        {SOURCE_NAME[item.kind]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : (
-                <span>Playing on {SOURCE_NAME[source.kind]}</span>
-              )}
-            </div>
-            {warning && (
-              <p className={styles.warning} role="status">
-                Cards may turn over early or late:{' '}
-                {warning === 'not-lined-up'
-                  ? `this board was timed on ${mainName}.`
-                  : `ads have changed this ${SOURCE_THING[source.kind]}'s length since the board was timed.`}
-              </p>
-            )}
-            {playerError ? (
-              <p className={styles.warning} role="alert">
-                The {SOURCE_NAME[source.kind]} player couldn't load. Check your connection or any
-                content blocker, then reload. You can still{' '}
-                <a href={sourceUrl(source)}>{listenOn(source)}</a> and use "Show whole board" in
-                Settings.
-              </p>
-            ) : (
-              /*
-               * Always in view: YouTube's terms need its player visible while it plays, so
-               * there's no way to hide either player. Until the player is ready, a stand-in
-               * covers its space so it doesn't look missing.
-               */
-              <div className={styles.dockBody}>
-                {!playerClock && (
-                  <PlayerLoading
-                    key={`loading:${source.id}`}
-                    kind={source.kind}
-                    name={SOURCE_NAME[source.kind]}
-                    url={sourceUrl(source)}
-                    linkText={listenOn(source)}
-                  />
-                )}
-                {source.kind === 'spotify' ? (
-                  <SpotifyPlayer
-                    key={source.id}
-                    episodeId={source.id}
-                    onClock={receiveClock(source)}
-                    onError={setPlayerError}
-                  />
-                ) : (
-                  <YouTubePlayer
-                    key={source.id}
-                    videoId={source.id}
-                    onClock={receiveClock(source)}
-                    onError={setPlayerError}
-                  />
-                )}
-              </div>
-            )}
-          </aside>
+          <PlayerDock episode={episode} source={source} playback={playback} dockRef={dockRef} />
         )}
       </main>
 
