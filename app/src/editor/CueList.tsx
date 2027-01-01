@@ -1,6 +1,7 @@
 /**
  * Every cue in time order, with how each stands: ✓ accepted, ✗ rejected, ○ not checked yet,
- * ↷ skipped. The current cue is marked and kept in view. Select a cue to check it.
+ * ↷ skipped, + added in tag mode. The current cue is marked and kept in view. Select a cue to
+ * check it.
  * A cue that would break the board says why under it.
  */
 import { useEffect, useRef } from 'react';
@@ -22,6 +23,9 @@ const MARK: Record<CueStatus, { symbol: string; name: string }> = {
   skipped: { symbol: '↷', name: 'skipped' },
   unchecked: { symbol: '○', name: 'not checked' },
 };
+
+/** The mark for a cue added in tag mode (unless it was rejected since). */
+const ADDED_MARK = { symbol: '+', name: 'added' };
 
 /** Props for {@link CueList}. */
 export interface CueListProps {
@@ -50,6 +54,8 @@ export function CueList({ session, problems, titles, onSelect }: CueListProps) {
         const status = statusOf(session, cue);
         const current = cue.id === session.currentId;
         const problem = problems.get(cue.id);
+        const added = status !== 'rejected' && session.added.includes(cue.id);
+        const mark = added ? ADDED_MARK : MARK[status];
 
         return (
           <li key={cue.id}>
@@ -59,11 +65,12 @@ export function CueList({ session, problems, titles, onSelect }: CueListProps) {
               className={styles.row}
               data-status={status}
               data-problem={problem ? 'yes' : undefined}
+              data-added={added ? 'yes' : undefined}
               aria-current={current ? 'true' : undefined}
               onClick={() => onSelect(cue)}
             >
-              <span className={styles.mark} aria-label={MARK[status].name}>
-                {MARK[status].symbol}
+              <span className={styles.mark} aria-label={mark.name}>
+                {mark.symbol}
               </span>
               <span className={styles.rowTime}>{formatCueTime(cue.t)}</span>
               <span className={styles.rowText}>{describeCue(cue, titles)}</span>

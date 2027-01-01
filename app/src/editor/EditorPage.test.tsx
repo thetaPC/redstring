@@ -5,7 +5,7 @@
  * unchecked, as a draft leaves them, and for keeping a review in the browser (savedReview.ts).
  */
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -162,6 +162,79 @@ describe('Editor review mode', () => {
 
     expect(text).toMatch(/^\[\n {2}\{ "id": "c01", "t": 45\.0, .*"reviewed": true \},\n/);
     expect(text.match(/"reviewed": false/g)).toHaveLength(13);
+  });
+});
+
+describe('Editor tag mode', () => {
+  /** Opens the editor in tag mode at a moment of the episode. */
+  async function openTagMode(atSec: number) {
+    const user = userEvent.setup();
+
+    openEditor();
+    await screen.findByText('Now checking · 1 of 14');
+    await user.click(screen.getByRole('button', { name: 'Tag' }));
+    fireEvent.change(screen.getByRole('slider', { name: 'Episode position' }), {
+      target: { value: String(atSec) },
+    });
+
+    return user;
+  }
+
+  it('pins a card at this moment with P, moving its later pin here', async () => {
+    const user = await openTagMode(200);
+
+    /* Right after using the timeline, as when finding the moment by hand. */
+    screen.getByRole('slider', { name: 'Episode position' }).focus();
+    await user.keyboard('p');
+
+    const picker = screen.getByRole('dialog', { name: 'Pin at 3:20.0' });
+
+    await user.keyboard('boathouse door{Enter}');
+
+    expect(picker).not.toBeInTheDocument();
+
+    const moved = rows().find((row) => row.textContent?.includes('Pin: The boathouse'));
+
+    expect(moved).toHaveTextContent('3:20.0');
+    expect(moved).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('joins two cards on the board with C, then a label', async () => {
+    const user = await openTagMode(200);
+
+    await user.keyboard('c');
+
+    expect(screen.getByRole('status')).toHaveTextContent('select the card it starts from');
+
+    await user.click(screen.getByRole('button', { name: /^Larkspur Point Light/ }));
+    await user.click(screen.getByRole('button', { name: /^Head keeper Elias Varn/ }));
+
+    const labelStep = screen.getByRole('dialog', { name: 'String at 3:20.0' });
+
+    await user.type(
+      within(labelStep).getByRole('textbox', { name: /Label/ }),
+      'seen from the light',
+    );
+    await user.click(within(labelStep).getByRole('button', { name: 'Add string' }));
+
+    const added = rows().find((row) => row.textContent?.includes('String: seen from the light'));
+
+    expect(added).toHaveAttribute('data-added', 'yes');
+    expect(added).toHaveTextContent('3:20.0');
+  });
+
+  it('removes the selected cue with Del, keeping it selected to bring back', async () => {
+    const user = await openTagMode(0);
+
+    await user.click(rows()[2]!);
+    await user.keyboard('{Delete}');
+
+    expect(rows()[2]).toHaveAttribute('data-status', 'rejected');
+    expect(rows()[2]).toHaveAttribute('aria-current', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Keep it after all' }));
+
+    expect(rows()[2]).toHaveAttribute('data-status', 'unchecked');
   });
 });
 

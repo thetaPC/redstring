@@ -113,6 +113,11 @@ export interface BoardProps {
    * follows it, and the board starts filling its area rather than fitting in it.
    */
   phoneLayout?: boolean;
+  /**
+   * While given, selecting a card (click, or Enter on it) hands it here instead of picking or
+   * opening it: the editor uses it to choose the ends of a new string.
+   */
+  onChooseCard?: (item: Evidence) => void;
 }
 
 /** Layout settings from redstring.config.json. */
@@ -131,6 +136,7 @@ const sizeOf = (item: Evidence) => cardSize(item, BOARD.cardSizes);
 /** The interactive corkboard for one episode. */
 export function Board(props: BoardProps) {
   const { episode, evidence, imageUrl, state, allPinned, pinTimes, onJump, phoneLayout } = props;
+  const { onChooseCard } = props;
   const reducedMotion = usePrefersReducedMotion();
   const animationTime = reducedMotion ? 0 : BOARD.cameraAnimationMs;
   const transformRef = useRef<ReactZoomPanPinchRef>(null);
@@ -388,9 +394,15 @@ export function Board(props: BoardProps) {
 
   /**
    * A card was clicked: pick it (moving over to it if it's partly out of view), or open it
-   * if it's already picked.
+   * if it's already picked. While the editor is choosing cards, it gets the card instead.
    */
   const pickCard = (item: Evidence) => {
+    if (onChooseCard) {
+      onChooseCard(item);
+
+      return;
+    }
+
     if (item.id === card) {
       setOpenItem(item);
     } else {

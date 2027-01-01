@@ -1,6 +1,7 @@
 /**
  * The editor (`/edit/:slug`, on the dev server only): the episode's board and player, with a
- * panel for checking the cues a draft left unchecked.
+ * panel for checking the cues a draft left unchecked (review mode) and adding the ones it
+ * missed (tag mode).
  *
  * Review mode steps through the cues with `reviewed: false` in time order. Each one starts
  * the episode `editor.reviewLeadSec` before its moment, so its card can be seen turning over.
@@ -9,6 +10,10 @@
  * keys move its time (Shift for bigger steps), Space plays the moment again, S skips it for
  * now, and Ctrl+Z or Cmd+Z undoes. Selecting a cue in the list checks that one. "How it works"
  * in the header explains all this, whenever it's wanted.
+ *
+ * Tag mode adds cues while the episode plays: P pins a card at that moment, C joins two cards
+ * (selected on the board) with a string, Del removes the selected cue, Space plays or pauses.
+ * The arrow keys and undo work as in review mode.
  *
  * The session is kept in the browser as it goes. "Export" downloads the cues as cues.json,
  * to put in episodes/<slug>/; the episode's files themselves are never changed here.
@@ -31,6 +36,7 @@ import { CueList } from './CueList.tsx';
 import { RejectPinDialog } from './RejectPinDialog.tsx';
 import {
   findProblems,
+  formatCueTime,
   formatCueFile,
   keptCues,
   needingCard,
@@ -41,7 +47,11 @@ import {
   type ReviewAction,
   type ReviewState,
 } from './review.ts';
-import { ReviewHelp } from './ReviewHelp.tsx';
+import { EditorHelp, type EditorMode } from './EditorHelp.tsx';
+import { PinPicker } from './PinPicker.tsx';
+import { StringDialog } from './StringDialog.tsx';
+import { TagPanel } from './TagPanel.tsx';
+import { useTagging } from './useTagging.ts';
 import { ReviewPanel } from './ReviewPanel.tsx';
 import { clearReview, loadReview, saveReview } from './savedReview.ts';
 import styles from './editor.module.css';
@@ -64,17 +74,25 @@ interface EditorViewProps {
   bundle: EpisodeBundle;
 }
 
+/** Fields that take typing, so the editor's letter keys must leave them alone. */
+const TYPING_FIELDS =
+  'textarea, select, [contenteditable="true"], input:not([type="range"], [type="checkbox"], [type="radio"])';
+
 /**
- * Keys the editor leaves alone: inside a form field, or while a dialog (the lightbox, or the
- * question before rejecting a pin) is open.
+ * Keys the editor leaves alone: typing in a field, the arrow keys on a slider (the timeline
+ * uses them), or anything while a dialog (the lightbox, a question, the card picker) is open.
+ * A slider or checkbox doesn't keep the letter keys, so P still pins right after using the
+ * timeline.
  */
 function keyBelongsElsewhere(event: KeyboardEvent): boolean {
   const dialogs = '[role="dialog"], dialog[open]';
   const target = event.target as HTMLElement | null;
-  const inField = target?.closest('input, select, textarea, [contenteditable="true"]') != null;
+  const typing = target?.closest(TYPING_FIELDS) != null;
+  const onSlider = target?.closest('input[type="range"]') != null;
+  const arrowOnSlider = onSlider && event.key.startsWith('Arrow');
   const inDialog = target?.closest(dialogs) != null || document.querySelector(dialogs) != null;
 
-  return event.defaultPrevented || inField || inDialog || event.altKey;
+  return event.defaultPrevented || typing || arrowOnSlider || inDialog || event.altKey;
 }
 
 /** Starts a review: the one saved in the browser for these cues, or a new one. */
@@ -95,12 +113,17 @@ function EditorView({ bundle }: EditorViewProps) {
   const { source, clock, loading, time, playing } = playback;
   const [settings, updateSettings] = useSettings();
   const [review, setReview] = useState<ReviewState>(() => initialReview(bundle));
-  /** A pin waiting on "Reject them all", with the other cues that would go with it. */
-  const [askingAbout, setAskingAbout] = useState<{ pin: Cue; others: Cue[] } | null>(null);
+  /** A pin waiting on "Reject them all": the action, and the other cues that would go with it. */
+  const [askingAbout, setAskingAbout] = useState<{
+    action: ReviewAction;
+    pin: Cue;
+    others: Cue[];
+  } | null>(null);
+  const [mode, setMode] = useState<EditorMode>('review');
   /** The latest review, for handlers that run between renders. */
   const reviewRef = useRef(review);
-  /** The latest action handlers, for the key listener (which is set up once). */
-  const handlers = useRef<{ act: (action: ReviewAction) => void; replay: () => void } | null>(null);
+  /** The latest key handler, for the key listener (which is set up once). */
+  const handlers = useRef<((event: KeyboardEvent) => void) | null>(null);
 
   const { session } = review;
   const kept = useMemo(() => keptCues(session), [session]);
@@ -109,7 +132,12 @@ function EditorView({ bundle }: EditorViewProps) {
   const allPinned = useMemo(() => boardStateAt(timeline, Infinity).pinned, [timeline]);
   const titles = useMemo(() => new Map(evidence.map((item) => [item.id, item.title])), [evidence]);
   const problems = useMemo(
-    () => new Map(findProblems(kept, titles).map((problem) => [problem.id, problem])),
+    () =>
+      new Map(
+        findProblems(kept, { titles, labelMaxLength: config.cues.connectLabelMaxLength }).map(
+          (problem) => [problem.id, problem],
+        ),
+      ),
     [kept, titles],
   );
   const pinTimes = useMemo(() => {
@@ -145,9 +173,10 @@ function EditorView({ bundle }: EditorViewProps) {
 
   /**
    * Does something to the review, then plays the current cue's moment if it's a new cue or
-   * its time moved. Called from a key press or a click, so the player may start playing.
+   * its time moved (unless `follow` is false: tag mode's new cues leave the episode playing
+   * where it is). Called from a key press or a click, so the player may start playing.
    */
-  const act = (action: ReviewAction) => {
+  const act = (action: ReviewAction, follow = true) => {
     const before = reviewRef.current;
     const next = reviewReducer(before, action);
     const nextCue = next.session.cues.find((cue) => cue.id === next.session.currentId);
@@ -158,8 +187,31 @@ function EditorView({ bundle }: EditorViewProps) {
     reviewRef.current = next;
     setReview(next);
 
-    if (moved) {
+    if (moved && follow) {
       playFrom(nextCue.t);
+    }
+  };
+
+  const tagging = useTagging({
+    clock,
+    evidence,
+    kept,
+    change: (action) => act(action, false),
+  });
+
+  /** Switches between review and tag mode, dropping a half-made cue. */
+  const switchMode = (next: EditorMode) => {
+    tagging.cancelPin();
+    tagging.cancelString();
+    setMode(next);
+  };
+
+  /** Plays or pauses the episode. */
+  const playPause = () => {
+    if (clock.now().playing) {
+      clock.pause();
+    } else {
+      clock.play();
     }
   };
 
@@ -181,7 +233,7 @@ function EditorView({ bundle }: EditorViewProps) {
       settings.askBeforeRejectingPin;
 
     if (ask) {
-      setAskingAbout({ pin: cue, others });
+      setAskingAbout({ action, pin: cue, others });
 
       return;
     }
@@ -231,63 +283,120 @@ function EditorView({ bundle }: EditorViewProps) {
     saveReview(episode.slug, cues, session);
   }, [episode.slug, cues, session]);
 
-  /* The key listener calls the handlers from the latest render. */
+  /** True while a new string's cards are being chosen on the board. */
+  const choosingCards = tagging.string !== null && tagging.string.to === null;
+  /** What the toast asks for while a string's cards are being chosen. */
+  const connectStep =
+    tagging.string?.from == null
+      ? 'select the card it starts from'
+      : `now select the card it goes to (from ${titles.get(tagging.string.from) ?? tagging.string.from})`;
+  /** A string whose cards are both chosen, for the label step. */
+  const stringEnds =
+    tagging.string?.from && tagging.string.to
+      ? { t: tagging.string.t, from: tagging.string.from, to: tagging.string.to }
+      : null;
+
+  /** The editor's keys, for the whole page; which ones work depends on the mode. */
+  const onKey = (event: KeyboardEvent) => {
+    const key = event.key.toLowerCase();
+    const command = event.metaKey || event.ctrlKey;
+    /* Space presses a focused button or link and ticks a checkbox, so it's theirs there. */
+    const onButton =
+      (event.target as HTMLElement | null)?.closest('button, a, input[type="checkbox"]') != null;
+    const nudge = config.editor[event.shiftKey ? 'bigNudgeSec' : 'nudgeSec'];
+    const arrow = key === 'arrowleft' || key === 'arrowright';
+
+    if (keyBelongsElsewhere(event)) {
+      return;
+    }
+
+    if (command && key === 'z') {
+      event.preventDefault();
+      decide({ type: 'undo' });
+
+      return;
+    }
+
+    if (command) {
+      return;
+    }
+
+    if (arrow) {
+      event.preventDefault();
+      decide({ type: 'nudge', bySec: key === 'arrowleft' ? -nudge : nudge });
+
+      return;
+    }
+
+    if (mode === 'review') {
+      onReviewKey(key, event, onButton);
+
+      return;
+    }
+
+    if (key === 'escape' && choosingCards) {
+      tagging.cancelString();
+    }
+
+    if (key === 'p') {
+      event.preventDefault();
+      tagging.startPin();
+    }
+
+    if (key === 'c') {
+      tagging.startString();
+    }
+
+    if (key === 'delete' || key === 'backspace') {
+      event.preventDefault();
+      decide({ type: 'reject', stay: true });
+    }
+
+    /* Space on a focused button presses the button, so it only plays or pauses elsewhere. */
+    if (key === ' ' && !onButton) {
+      event.preventDefault();
+      playPause();
+    }
+  };
+
+  /**
+   * Review mode's own keys: A accepts, R rejects, S skips, Space plays the moment again.
+   *
+   * @param key The key, in lower case.
+   * @param event The key press.
+   * @param onButton True if a button or link has focus (Space presses it).
+   */
+  const onReviewKey = (key: string, event: KeyboardEvent, onButton: boolean) => {
+    if (key === 'a') {
+      decide({ type: 'accept' });
+    }
+
+    if (key === 'r') {
+      decide({ type: 'reject' });
+    }
+
+    if (key === 's') {
+      decide({ type: 'skip' });
+    }
+
+    if (key === ' ' && !onButton) {
+      event.preventDefault();
+      replay();
+    }
+  };
+
+  /* The key listener calls the handler from the latest render. */
   useEffect(() => {
-    handlers.current = { act: decide, replay };
+    handlers.current = onKey;
   });
 
-  /* The review's keys, for the whole page. */
+  /* Listen for the editor's keys on the whole page. */
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const key = event.key.toLowerCase();
-      const command = event.metaKey || event.ctrlKey;
-      const onButton = (event.target as HTMLElement | null)?.closest('button, a') != null;
-      const nudge = config.editor[event.shiftKey ? 'bigNudgeSec' : 'nudgeSec'];
+    const listener = (event: KeyboardEvent) => handlers.current?.(event);
 
-      const { act: send, replay: playAgain } = handlers.current ?? {};
+    document.addEventListener('keydown', listener);
 
-      if (keyBelongsElsewhere(event) || !send || !playAgain) {
-        return;
-      }
-
-      if (command && key === 'z') {
-        event.preventDefault();
-        send({ type: 'undo' });
-
-        return;
-      }
-
-      if (command) {
-        return;
-      }
-
-      if (key === 'a') {
-        send({ type: 'accept' });
-      }
-
-      if (key === 'r') {
-        send({ type: 'reject' });
-      }
-
-      if (key === 's') {
-        send({ type: 'skip' });
-      }
-
-      if (key === 'arrowleft' || key === 'arrowright') {
-        event.preventDefault();
-        send({ type: 'nudge', bySec: key === 'arrowleft' ? -nudge : nudge });
-      }
-
-      /* Space on a focused button presses the button, so it only replays elsewhere. */
-      if (key === ' ' && !onButton) {
-        event.preventDefault();
-        playAgain();
-      }
-    };
-
-    document.addEventListener('keydown', onKey);
-
-    return () => document.removeEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', listener);
   }, []);
 
   return (
@@ -298,9 +407,20 @@ function EditorView({ bundle }: EditorViewProps) {
         </Link>
         <h1 className={styles.title}>Editing: {episode.title}</h1>
         <span className={styles.status}>{episode.status}</span>
-        <span className={styles.mode}>Review</span>
+        <div className={styles.modes} role="group" aria-label="Mode">
+          <button
+            type="button"
+            aria-pressed={mode === 'review'}
+            onClick={() => switchMode('review')}
+          >
+            Review
+          </button>
+          <button type="button" aria-pressed={mode === 'tag'} onClick={() => switchMode('tag')}>
+            Tag
+          </button>
+        </div>
         <span className={styles.spacer} />
-        <ReviewHelp />
+        <EditorHelp mode={mode} />
         {problems.size > 0 ? (
           <span className={styles.bad}>
             {problems.size} {problems.size === 1 ? 'problem' : 'problems'}
@@ -333,21 +453,42 @@ function EditorView({ bundle }: EditorViewProps) {
           allPinned={allPinned}
           pinTimes={pinTimes}
           onJump={(t) => playFrom(t)}
+          onChooseCard={choosingCards ? tagging.chooseCard : undefined}
         />
+        {choosingCards && (
+          <p className={styles.toast} role="status">
+            String at {formatCueTime(tagging.string?.t ?? 0)}: {connectStep} · Esc to cancel
+          </p>
+        )}
         {source && <PlayerDock episode={episode} source={source} playback={playback} />}
       </main>
 
       <aside className={styles.side}>
-        <ReviewPanel
-          cue={current}
-          status={current ? statusOf(session, current) : undefined}
-          position={position}
-          total={session.cues.length}
-          counts={counts}
-          titles={titles}
-          onAction={decide}
-          onReplay={replay}
-        />
+        {mode === 'review' ? (
+          <ReviewPanel
+            cue={current}
+            status={current ? statusOf(session, current) : undefined}
+            position={position}
+            total={session.cues.length}
+            counts={counts}
+            titles={titles}
+            onAction={decide}
+            onReplay={replay}
+          />
+        ) : (
+          <TagPanel
+            cue={current}
+            status={current ? statusOf(session, current) : undefined}
+            connecting={tagging.string !== null}
+            titles={titles}
+            onPin={tagging.startPin}
+            onConnect={tagging.startString}
+            onPlayPause={playPause}
+            onAction={(action) =>
+              decide(action.type === 'reject' ? { ...action, stay: true } : action)
+            }
+          />
+        )}
         <CueList
           session={session}
           problems={problems}
@@ -369,8 +510,27 @@ function EditorView({ bundle }: EditorViewProps) {
               updateSettings({ askBeforeRejectingPin: false });
             }
 
-            act({ type: 'reject' });
+            act(askingAbout.action);
           }}
+        />
+      )}
+
+      {tagging.pinAt && (
+        <PinPicker
+          t={tagging.pinAt.t}
+          choices={tagging.pinChoices}
+          onChoose={tagging.choosePin}
+          onCancel={tagging.cancelPin}
+        />
+      )}
+
+      {stringEnds && (
+        <StringDialog
+          t={stringEnds.t}
+          fromTitle={titles.get(stringEnds.from) ?? stringEnds.from}
+          toTitle={titles.get(stringEnds.to) ?? stringEnds.to}
+          onAdd={tagging.addString}
+          onCancel={tagging.cancelString}
         />
       )}
 

@@ -5,11 +5,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Cue } from '../data/types.generated.ts';
 import {
+  cueTime,
   describeCue,
   findProblems,
   formatCueFile,
   formatCueTime,
   keptCues,
+  nextCueId,
   reviewReducer,
   startReview,
   statusOf,
@@ -139,13 +141,92 @@ describe('reviewReducer', () => {
   });
 });
 
+describe('tag mode', () => {
+  it('adds a cue as checked, in time order, with the next ID, and makes it current', () => {
+    const { session } = run(startReview(DRAFT), {
+      type: 'add',
+      cue: { t: 22.04, action: 'connect', from: 'letter', to: 'house', label: 'left at' },
+    });
+
+    expect(session.cues.map((cue) => cue.id)).toEqual(['c01', 'c02', 'c05', 'c03', 'c04']);
+    expect(session.cues[2]).toEqual({
+      id: 'c05',
+      t: 22,
+      action: 'connect',
+      from: 'letter',
+      to: 'house',
+      label: 'left at',
+      reviewed: true,
+    });
+    expect(session.added).toEqual(['c05']);
+    expect(session.currentId).toBe('c05');
+  });
+
+  it('moves a pin to a new time and marks it checked', () => {
+    const { session } = run(startReview(DRAFT), { type: 'retime', id: 'c04', t: 5 });
+
+    expect(session.cues[0]).toMatchObject({ id: 'c04', t: 5, reviewed: true });
+    expect(session.currentId).toBe('c04');
+  });
+
+  it('removes a cue without moving on', () => {
+    const { session } = run(
+      startReview(DRAFT),
+      { type: 'select', id: 'c03' },
+      { type: 'reject', stay: true },
+    );
+
+    expect(session.rejected).toEqual(['c03']);
+    expect(session.currentId).toBe('c03');
+  });
+
+  it('numbers new cues after the highest one, keeping the digits', () => {
+    expect(nextCueId(DRAFT)).toBe('c05');
+    expect(nextCueId([{ ...DRAFT[0]!, id: 'c099' }])).toBe('c100');
+    expect(nextCueId([{ ...DRAFT[0]!, id: 'intro' }])).toBe('c01');
+  });
+
+  it('rounds times to a tenth, never below 0', () => {
+    expect(cueTime(12.345)).toBe(12.3);
+    expect(cueTime(-2)).toBe(0);
+  });
+});
+
 describe('findProblems', () => {
   it('finds strings and focus before their card is pinned', () => {
     const cues = keptCues(run(startReview(DRAFT), { type: 'nudge', bySec: 30 }).session);
 
-    expect(findProblems(cues, TITLES)).toEqual([
+    expect(findProblems(cues, { titles: TITLES, labelMaxLength: 20 })).toEqual([
       { id: 'c03', message: 'Comes before 657 Boulevard is pinned.' },
       { id: 'c04', message: 'Comes before 657 Boulevard is pinned.' },
+    ]);
+  });
+
+  it('finds what npm run validate would: pinned twice, self-joined, joined twice, long labels', () => {
+    const cues: Cue[] = [
+      { id: 'c01', t: 1, action: 'pin', evidence: 'letter', reviewed: true },
+      { id: 'c02', t: 2, action: 'pin', evidence: 'house', reviewed: true },
+      { id: 'c03', t: 3, action: 'pin', evidence: 'letter', reviewed: true },
+      { id: 'c04', t: 4, action: 'connect', from: 'letter', to: 'letter', reviewed: true },
+      { id: 'c05', t: 5, action: 'connect', from: 'letter', to: 'house', reviewed: true },
+      {
+        id: 'c06',
+        t: 6,
+        action: 'connect',
+        from: 'house',
+        to: 'letter',
+        label: 'x'.repeat(21),
+        reviewed: true,
+      },
+    ];
+
+    expect(findProblems(cues, { titles: TITLES, labelMaxLength: 20 })).toEqual([
+      { id: 'c03', message: 'First letter is already pinned at 0:01.0.' },
+      { id: 'c04', message: 'Joins a card to itself.' },
+      {
+        id: 'c06',
+        message: 'These two cards are already joined. The label is over 20 characters.',
+      },
     ]);
   });
 });
