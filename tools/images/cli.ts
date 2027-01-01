@@ -28,6 +28,7 @@ import { parseArgs } from 'node:util';
 import { withImage } from '../cards/evidenceImage.ts';
 import { loadConfig } from '../validate/config.ts';
 import { EPISODES_DIR, REPO_ROOT } from '../validate/paths.ts';
+import { writeEvidence } from '../validate/writeEvidence.ts';
 import { creditLine, fileUrl, readCandidates, searchUrl, type QueryAnswer } from './commons.ts';
 import { candidatesPage, needingPictures, toWebp, type CardSearch, type Item } from './pictures.ts';
 
@@ -177,7 +178,7 @@ async function add(itemId: string | undefined, file: string | undefined): Promis
     license: candidate.license,
     sourceUrl: candidate.pageUrl,
   });
-  await writeFile(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`);
+  await writeEvidence(evidencePath, evidence);
 
   console.log(`✓ ${itemId}: ${src} (${Math.round(webp.byteLength / 1024)} KB, quality ${quality})`);
   console.log(`  license: ${candidate.license}`);

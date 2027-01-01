@@ -80,6 +80,8 @@ export interface RedstringConfig {
     labelMaxWidth: number;
     /** Space kept between a label and any card. */
     labelClearance: number;
+    /** Space between a card being dragged in the editor and its position readout, under it. */
+    dragReadoutGap: number;
     /**
      * Space to keep around a picked card or string label when the board centers it, in screen
      * pixels.
@@ -285,6 +287,14 @@ export interface RedstringConfig {
     nudgeSec: number;
     /** How far Shift with the arrow keys moves it, in seconds. */
     bigNudgeSec: number;
+    /** How far the pointer must go before a card starts to drag, in screen pixels. */
+    dragThresholdPx: number;
+    /** How much Alt+drag tilts a card, in degrees per pixel moved across. */
+    tiltDegreesPerPx: number;
+    /** How far below the lowest card a new card goes, in board units. */
+    newCardGap: number;
+    /** The longest ID made from a new card's title, before a number is added to make it unique. */
+    evidenceIdMaxLength: number;
   };
   /** Settings for the `draft` tool, which checks an AI's draft of a board and writes it out. */
   draft: {

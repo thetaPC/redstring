@@ -9,3 +9,10 @@
 export function cardElementId(evidenceId: string): string {
   return `card-${evidenceId}`;
 }
+
+/**
+ * The class a draggable card carries (in the editor's tag mode), so the board's pan-and-zoom
+ * leaves a drag on it alone. A plain class name, not a CSS module one: the library matches it
+ * by name.
+ */
+export const DRAGGABLE_CARD_CLASS = 'board-draggable-card';

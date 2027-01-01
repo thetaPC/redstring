@@ -57,7 +57,7 @@ function run(state: ReviewState, ...actions: ReviewAction[]): ReviewState {
 
 describe('startReview', () => {
   it('sorts the cues and starts at the first unchecked one', () => {
-    const { session } = startReview(DRAFT);
+    const { session } = startReview(DRAFT, []);
 
     expect(session.cues.map((cue) => cue.id)).toEqual(['c01', 'c02', 'c03', 'c04']);
     expect(session.currentId).toBe('c02');
@@ -66,14 +66,14 @@ describe('startReview', () => {
 
 describe('reviewReducer', () => {
   it('accepts a cue and moves to the next unchecked one', () => {
-    const { session } = run(startReview(DRAFT), { type: 'accept' });
+    const { session } = run(startReview(DRAFT, []), { type: 'accept' });
 
     expect(session.cues.find((cue) => cue.id === 'c02')?.reviewed).toBe(true);
     expect(session.currentId).toBe('c03');
   });
 
   it('rejecting a pin also rejects the strings and focus that need its card', () => {
-    const { session } = run(startReview(DRAFT), { type: 'reject' });
+    const { session } = run(startReview(DRAFT, []), { type: 'reject' });
 
     expect(session.rejected).toEqual(['c02', 'c03', 'c04']);
     expect(keptCues(session).map((cue) => cue.id)).toEqual(['c01']);
@@ -85,14 +85,14 @@ describe('reviewReducer', () => {
       ...DRAFT,
       { id: 'c05', t: 30, action: 'pin', evidence: 'house', reviewed: false },
     ];
-    const { session } = run(startReview(cues), { type: 'reject' });
+    const { session } = run(startReview(cues, []), { type: 'reject' });
 
     expect(session.rejected).toEqual(['c02']);
   });
 
   it('moves a cue by a tenth-rounded step, never below 0, keeping time order', () => {
-    const later = run(startReview(DRAFT), { type: 'nudge', bySec: 5.55 });
-    const earlier = run(startReview(DRAFT), { type: 'nudge', bySec: -100 });
+    const later = run(startReview(DRAFT, []), { type: 'nudge', bySec: 5.55 });
+    const earlier = run(startReview(DRAFT, []), { type: 'nudge', bySec: -100 });
 
     expect(later.session.cues.map((cue) => [cue.id, cue.t])).toEqual([
       ['c01', 10],
@@ -106,7 +106,7 @@ describe('reviewReducer', () => {
 
   it('brings skipped cues back once the others are checked', () => {
     const { session } = run(
-      startReview(DRAFT),
+      startReview(DRAFT, []),
       { type: 'skip' },
       { type: 'accept' },
       { type: 'accept' },
@@ -117,7 +117,7 @@ describe('reviewReducer', () => {
   });
 
   it('checks a selected cue, and restores a rejected one', () => {
-    const rejected = run(startReview(DRAFT), { type: 'select', id: 'c04' }, { type: 'reject' });
+    const rejected = run(startReview(DRAFT, []), { type: 'select', id: 'c04' }, { type: 'reject' });
     const restored = run(rejected, { type: 'restore', id: 'c04' });
 
     expect(rejected.session.rejected).toEqual(['c04']);
@@ -125,7 +125,7 @@ describe('reviewReducer', () => {
   });
 
   it('undoes one step at a time', () => {
-    const start = startReview(DRAFT);
+    const start = startReview(DRAFT, []);
     const twice = run(start, { type: 'accept' }, { type: 'reject' });
     const once = run(twice, { type: 'undo' });
 
@@ -135,7 +135,7 @@ describe('reviewReducer', () => {
   });
 
   it('does nothing when no cue is left to check', () => {
-    const done = run(startReview(DRAFT), { type: 'reject' });
+    const done = run(startReview(DRAFT, []), { type: 'reject' });
 
     expect(run(done, { type: 'accept' })).toBe(done);
   });
@@ -143,7 +143,7 @@ describe('reviewReducer', () => {
 
 describe('tag mode', () => {
   it('adds a cue as checked, in time order, with the next ID, and makes it current', () => {
-    const { session } = run(startReview(DRAFT), {
+    const { session } = run(startReview(DRAFT, []), {
       type: 'add',
       cue: { t: 22.04, action: 'connect', from: 'letter', to: 'house', label: 'left at' },
     });
@@ -163,7 +163,7 @@ describe('tag mode', () => {
   });
 
   it('moves a pin to a new time and marks it checked', () => {
-    const { session } = run(startReview(DRAFT), { type: 'retime', id: 'c04', t: 5 });
+    const { session } = run(startReview(DRAFT, []), { type: 'retime', id: 'c04', t: 5 });
 
     expect(session.cues[0]).toMatchObject({ id: 'c04', t: 5, reviewed: true });
     expect(session.currentId).toBe('c04');
@@ -171,13 +171,43 @@ describe('tag mode', () => {
 
   it('removes a cue without moving on', () => {
     const { session } = run(
-      startReview(DRAFT),
+      startReview(DRAFT, []),
       { type: 'select', id: 'c03' },
       { type: 'reject', stay: true },
     );
 
     expect(session.rejected).toEqual(['c03']);
     expect(session.currentId).toBe('c03');
+  });
+
+  it('adds a new card and its pin as one step', () => {
+    const item = { id: 'van', type: 'note', title: 'The van', board: { x: 0, y: 0 } } as const;
+    const start = startReview(DRAFT, []);
+    const { session } = run(start, { type: 'addCard', item, t: 12 });
+
+    expect(session.evidence).toEqual([item]);
+    expect(session.cues[1]).toEqual({
+      id: 'c05',
+      t: 12,
+      action: 'pin',
+      evidence: 'van',
+      reviewed: true,
+    });
+    expect(session.currentId).toBe('c05');
+    expect(run(run(start, { type: 'addCard', item, t: 12 }), { type: 'undo' }).session).toEqual(
+      start.session,
+    );
+  });
+
+  it('moves a card', () => {
+    const item = { id: 'van', type: 'note', title: 'The van', board: { x: 0, y: 0 } } as const;
+    const { session } = run(startReview(DRAFT, [item]), {
+      type: 'moveCard',
+      id: 'van',
+      board: { x: 40, y: 50, rotate: 2 },
+    });
+
+    expect(session.evidence[0]?.board).toEqual({ x: 40, y: 50, rotate: 2 });
   });
 
   it('numbers new cues after the highest one, keeping the digits', () => {
@@ -194,7 +224,7 @@ describe('tag mode', () => {
 
 describe('findProblems', () => {
   it('finds strings and focus before their card is pinned', () => {
-    const cues = keptCues(run(startReview(DRAFT), { type: 'nudge', bySec: 30 }).session);
+    const cues = keptCues(run(startReview(DRAFT, []), { type: 'nudge', bySec: 30 }).session);
 
     expect(findProblems(cues, { titles: TITLES, labelMaxLength: 20 })).toEqual([
       { id: 'c03', message: 'Comes before 657 Boulevard is pinned.' },

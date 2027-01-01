@@ -223,6 +223,65 @@ describe('Editor tag mode', () => {
     expect(added).toHaveTextContent('3:20.0');
   });
 
+  it('makes a new card from the picker and pins it now', async () => {
+    const user = await openTagMode(200);
+    const blobs: Blob[] = [];
+
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      blobs.push(blob as Blob);
+
+      return 'blob:evidence';
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+
+    expect(screen.queryByRole('button', { name: 'Export evidence.json' })).not.toBeInTheDocument();
+
+    await user.keyboard('p');
+    await user.keyboard('The rowboat{Enter}');
+
+    const form = screen.getByRole('dialog', { name: 'New card, pinned at 3:20.0' });
+
+    expect(within(form).getByRole('textbox', { name: 'Title' })).toHaveValue('The rowboat');
+    expect(within(form).getByRole('textbox', { name: 'ID' })).toHaveValue('the-rowboat');
+
+    await user.click(within(form).getByRole('button', { name: 'Pin new card' }));
+
+    const added = rows().find((row) => row.textContent?.includes('Pin: The rowboat'));
+
+    expect(added).toHaveAttribute('data-added', 'yes');
+    expect(added).toHaveTextContent('3:20.0');
+
+    await user.click(screen.getByRole('button', { name: 'Export evidence.json' }));
+
+    const text = await blobs[0]!.text();
+
+    expect(text).toContain(
+      '{ "id": "the-rowboat", "type": "note", "title": "The rowboat", "board":',
+    );
+  });
+
+  it('drags a card into place, as one step to undo', async () => {
+    const user = await openTagMode(200);
+    const face = await screen.findByRole('button', { name: /^Head keeper Elias Varn/ });
+    const card = face.closest<HTMLElement>('[class*="cardSlot"]')!;
+
+    fireEvent.pointerDown(card, { button: 0, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(window, { clientX: 130, clientY: 90 });
+    fireEvent.pointerMove(window, { clientX: 140, clientY: 80 });
+
+    expect(screen.getByText(/x 600 · y 70 · tilt 2°/)).toBeInTheDocument();
+
+    fireEvent.pointerUp(window);
+
+    expect(card.style.left).toBe('600px');
+    expect(card.style.top).toBe('70px');
+    expect(screen.getByRole('button', { name: 'Export evidence.json' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+
+    expect(card.style.left).toBe('560px');
+  });
+
   it('removes the selected cue with Del, keeping it selected to bring back', async () => {
     const user = await openTagMode(0);
 
@@ -244,22 +303,27 @@ describe('savedReview', () => {
       { id: 'c01', t: 1, action: 'pin', evidence: 'letter', reviewed: false },
       { id: 'c02', t: 2, action: 'pin', evidence: 'house', reviewed: false },
     ];
-    const { session } = reviewReducer(startReview(cues), { type: 'accept' });
+    const { session } = reviewReducer(startReview(cues, []), { type: 'accept' });
 
-    saveReview('case', cues, session);
+    saveReview('case', cues, [], session);
 
-    expect(loadReview('case', cues)).toEqual(session);
-    expect(loadReview('case', cues.slice(1))).toBeNull();
-    expect(loadReview('other', cues)).toBeNull();
+    expect(loadReview('case', cues, [])).toEqual(session);
+    expect(loadReview('case', cues.slice(1), [])).toBeNull();
+    expect(loadReview('other', cues, [])).toBeNull();
 
     clearReview('case');
 
-    expect(loadReview('case', cues)).toBeNull();
+    expect(loadReview('case', cues, [])).toBeNull();
   });
 });
 
 describe('Settings on the dev server', () => {
   it("links to the episode's editor", async () => {
+    /* No first-visit tour: it loads its library late, after the test is over. */
+    window.localStorage.setItem(
+      'redstring:settings',
+      JSON.stringify({ toursSeen: ['home', 'episode'] }),
+    );
     render(
       <MemoryRouter initialEntries={['/episodes/sample-case']}>
         <App />

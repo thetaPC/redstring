@@ -1,13 +1,14 @@
 /**
  * The editor's state, as pure functions, with undo. Review mode steps through the cues a
  * draft left unchecked (`reviewed: false`), accepting, rejecting or moving each one. Tag mode
- * adds cues while the episode plays (a pin, or a string between two cards) and moves a pin to
- * the moment it's said. Both work on the same session.
+ * adds cues while the episode plays (a pin, or a string between two cards), moves a pin to
+ * the moment it's said, adds new cards and moves cards around the board. Both work on the
+ * same session.
  *
  * Nothing here changes the episode's files. The editor exports the result as a new
  * cues.json, in the same format the repo keeps (see {@link formatCueFile}).
  */
-import type { Cue } from '../data/types.generated.ts';
+import type { BoardPlacement, Cue, Evidence } from '../data/types.generated.ts';
 
 /** One review session: the cues as they stand, and what's been decided. */
 export interface ReviewSession {
@@ -19,6 +20,8 @@ export interface ReviewSession {
   skipped: string[];
   /** IDs of the cues added in tag mode (they're `reviewed: true`: a person made them). */
   added: string[];
+  /** Every evidence item, with the cards added and moved so far, in file order. */
+  evidence: Evidence[];
   /** The cue being checked, or `null` when there's nothing left to check. */
   currentId: string | null;
 }
@@ -87,6 +90,22 @@ export type ReviewAction =
       t: number;
     }
   | {
+      /** Adds a new card (at the end of evidence.json) and pins it, as one step. */
+      type: 'addCard';
+      /** The card. */
+      item: Evidence;
+      /** When it's pinned, in seconds. */
+      t: number;
+    }
+  | {
+      /** Moves or tilts a card on the board. */
+      type: 'moveCard';
+      /** The card's evidence ID. */
+      id: string;
+      /** Where it sits now. */
+      board: BoardPlacement;
+    }
+  | {
       /** Goes back one step. */
       type: 'undo';
     };
@@ -151,13 +170,15 @@ export function nextCueId(cues: readonly Cue[]): string {
  * Starts a review: the first unchecked cue is current.
  *
  * @param cues The episode's cues.
+ * @param evidence The episode's evidence items.
  */
-export function startReview(cues: readonly Cue[]): ReviewState {
+export function startReview(cues: readonly Cue[], evidence: readonly Evidence[]): ReviewState {
   const session: ReviewSession = {
     cues: byTime(cues),
     rejected: [],
     skipped: [],
     added: [],
+    evidence: [...evidence],
     currentId: null,
   };
 
@@ -265,6 +286,23 @@ function apply(session: ReviewSession, action: Exclude<ReviewAction, { type: 'un
       added: [...session.added, id],
       currentId: id,
     };
+  }
+
+  if (action.type === 'addCard') {
+    const withCard = { ...session, evidence: [...session.evidence, action.item] };
+
+    return apply(withCard, {
+      type: 'add',
+      cue: { t: action.t, action: 'pin', evidence: action.item.id },
+    });
+  }
+
+  if (action.type === 'moveCard') {
+    const evidence = session.evidence.map((item) =>
+      item.id === action.id ? { ...item, board: action.board } : item,
+    );
+
+    return { ...session, evidence };
   }
 
   if (action.type === 'retime') {

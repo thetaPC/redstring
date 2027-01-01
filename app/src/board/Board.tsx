@@ -49,7 +49,14 @@
  * card turning over (or every card, with "Show whole board"), the first card picked (if it
  * has strings) and the first card opened. Doing what a tip says puts it away.
  */
-import { useMemo, useRef, useState, useEffect } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { MotionConfig } from 'motion/react';
 import {
   TransformComponent,
@@ -79,7 +86,8 @@ import {
   type Rect,
 } from './geometry.ts';
 import { cardStringsInOrder } from './cardStrings.ts';
-import { cardElementId } from './ids.ts';
+import { followDrag, type PointerTravel } from './followDrag.ts';
+import { cardElementId, DRAGGABLE_CARD_CLASS } from './ids.ts';
 import { Lightbox, type LightboxString } from './Lightbox.tsx';
 import type { RevealTiming } from './reveal.ts';
 import { StringLayer } from './StringLayer.tsx';
@@ -118,6 +126,21 @@ export interface BoardProps {
    * opening it: the editor uses it to choose the ends of a new string.
    */
   onChooseCard?: (item: Evidence) => void;
+  /**
+   * While given, cards can be dragged (the editor's tag mode): called as a card is dragged,
+   * and once more with `done` when it's let go. A click without moving isn't a drag.
+   */
+  onDragCard?: (item: Evidence, drag: CardDrag, done: boolean) => void;
+}
+
+/** How far a card has been dragged since the pointer went down on it. */
+export interface CardDrag {
+  /** Across, in board units (right is positive). */
+  dx: number;
+  /** Down, in board units. */
+  dy: number;
+  /** True if Alt (Option) was held when the drag began: the drag tilts the card instead. */
+  tilt: boolean;
 }
 
 /** Layout settings from redstring.config.json. */
@@ -136,7 +159,11 @@ const sizeOf = (item: Evidence) => cardSize(item, BOARD.cardSizes);
 /** The interactive corkboard for one episode. */
 export function Board(props: BoardProps) {
   const { episode, evidence, imageUrl, state, allPinned, pinTimes, onJump, phoneLayout } = props;
-  const { onChooseCard } = props;
+  const { onChooseCard, onDragCard } = props;
+  /** The card being dragged, for its position readout. */
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  /** True just after a drag, so the click that ends it doesn't pick the card. */
+  const justDragged = useRef(false);
   const reducedMotion = usePrefersReducedMotion();
   const animationTime = reducedMotion ? 0 : BOARD.cameraAnimationMs;
   const transformRef = useRef<ReactZoomPanPinchRef>(null);
@@ -171,6 +198,8 @@ export function Board(props: BoardProps) {
     return readingOrder(boxes, BOARD.readingRowTolerance).map((i) => items[i]!);
   }, [allPinned, byId]);
   const pinned = new Set(state.pinned);
+  /** The card being dragged, as it stands now. */
+  const dragged = draggingId === null ? undefined : byId.get(draggingId);
   /** Every card's box on the board, for sizing the cork and placing string labels clear of them. */
   const cardRects = useMemo(
     () => cardItems.map((item) => ({ x: item.board.x, y: item.board.y, ...sizeOf(item) })),
@@ -191,6 +220,22 @@ export function Board(props: BoardProps) {
       },
     [cardRects, episode.board],
   );
+  /** The cork's top left the last time it was drawn, in evidence.json units. */
+  const corkOrigin = useRef({ x: bounds.x, y: bounds.y });
+
+  /*
+   * The cork grows and shrinks with the cards, which shifts everything on it when its top
+   * left moves (a card dragged past the edge in the editor). Move the camera by the same
+   * amount, so nothing jumps on screen and a dragged card stays under the pointer.
+   */
+  useLayoutEffect(() => {
+    const shiftX = bounds.x - corkOrigin.current.x;
+    const shiftY = bounds.y - corkOrigin.current.y;
+
+    corkOrigin.current = { x: bounds.x, y: bounds.y };
+    moveCameraWithCork(transformRef.current, shiftX, shiftY);
+  }, [bounds.x, bounds.y]);
+
   /** A pushpin for every card on the board, face up or face down. */
   const pins = useMemo(
     () =>
@@ -345,10 +390,48 @@ export function Board(props: BoardProps) {
     }
   };
 
+  /**
+   * A pointer went down on a card while cards can be dragged: follow it until it's let go,
+   * in board units (so a drag moves the card with the pointer at any zoom). It only counts
+   * as a drag once it's gone `editor.dragThresholdPx`, so a click still selects.
+   */
+  const startDrag = (item: Evidence, event: ReactPointerEvent<HTMLDivElement>) => {
+    const isMainButton = event.button === 0;
+
+    if (!onDragCard || !isMainButton) {
+      return;
+    }
+
+    const scale = transformRef.current?.state.scale ?? 1;
+    const tilt = event.altKey;
+    const toBoard = ({ across, down }: PointerTravel): CardDrag => ({
+      dx: across / scale,
+      dy: down / scale,
+      tilt,
+    });
+
+    followDrag({
+      start: { x: event.clientX, y: event.clientY },
+      thresholdPx: config.editor.dragThresholdPx,
+      onMove: (travel) => {
+        setDraggingId(item.id);
+        onDragCard(item, toBoard(travel), false);
+      },
+      onRelease: () => setDraggingId(null),
+      onDone: (travel) => {
+        justDragged.current = true;
+        onDragCard(item, toBoard(travel), true);
+        /* A drag that ends off the card fires no click, so don't wait for one. */
+        window.setTimeout(() => {
+          justDragged.current = false;
+        }, 0);
+      },
+    });
+  };
+
   /** Records that the user moved the camera themselves. */
   const noteUserMove = () => {
     /* Only ever runs in event handlers, never while rendering. */
-    /* eslint-disable-next-line react-hooks/purity */
     lastUserMove.current = performance.now();
   };
 
@@ -397,6 +480,12 @@ export function Board(props: BoardProps) {
    * if it's already picked. While the editor is choosing cards, it gets the card instead.
    */
   const pickCard = (item: Evidence) => {
+    if (justDragged.current) {
+      justDragged.current = false;
+
+      return;
+    }
+
     if (onChooseCard) {
       onChooseCard(item);
 
@@ -758,11 +847,17 @@ export function Board(props: BoardProps) {
           /* On a phone, start at the top left, where the first card in reading order is. */
           initialPositionX={phoneLayout ? 'left' : undefined}
           initialPositionY={phoneLayout ? 'top' : undefined}
-          centerZoomedOut
+          /*
+           * Zoomed out, the cork sits in the middle. Not while cards can be dragged: dragging
+           * one past the edge resizes the cork, and re-centering would pull it off the pointer.
+           */
+          centerZoomedOut={!onDragCard}
           limitToBounds={false}
           autoAlignment={{ disabled: true }}
           doubleClick={{ disabled: true }}
           wheel={{ disabled: true }}
+          /* A drag on a draggable card moves the card, not the board. */
+          panning={{ excluded: [DRAGGABLE_CARD_CLASS] }}
           onPanningStart={noteUserMove}
           onPinchStart={noteUserMove}
           onPanningStop={keepInReach}
@@ -807,8 +902,22 @@ export function Board(props: BoardProps) {
                     onPick={pickCard}
                     onOpen={setOpenItem}
                     onKeyboardFocus={showCard}
+                    onDragStart={onDragCard ? startDrag : undefined}
                   />
                 ))}
+                {dragged && (
+                  <span
+                    className={styles.dragReadout}
+                    style={{
+                      left: dragged.board.x,
+                      top: dragged.board.y + sizeOf(dragged).height + BOARD.dragReadoutGap,
+                    }}
+                    aria-hidden="true"
+                  >
+                    x {Math.round(dragged.board.x)} · y {Math.round(dragged.board.y)} · tilt{' '}
+                    {dragged.board.rotate ?? 0}°
+                  </span>
+                )}
                 {/* Where Tab carries on from after a click past the last card (see startTabFrom). */}
                 <div className={styles.cardsEnd} />
                 <StringLayer
@@ -917,6 +1026,29 @@ export function Board(props: BoardProps) {
       </div>
     </MotionConfig>
   );
+}
+
+/**
+ * Moves the camera by as much as the cork's top left moved, so nothing shifts on screen.
+ *
+ * @param transform The pan-and-zoom, if it's ready.
+ * @param shiftX How far the cork's left edge moved, in evidence.json units.
+ * @param shiftY How far its top edge moved.
+ */
+function moveCameraWithCork(
+  transform: ReactZoomPanPinchRef | null,
+  shiftX: number,
+  shiftY: number,
+): void {
+  const shifted = shiftX !== 0 || shiftY !== 0;
+
+  if (!transform || !shifted) {
+    return;
+  }
+
+  const { positionX, positionY, scale } = transform.state;
+
+  transform.setTransform(positionX + shiftX * scale, positionY + shiftY * scale, scale, 0);
 }
 
 /**

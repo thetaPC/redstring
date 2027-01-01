@@ -110,7 +110,8 @@ function TagSteps() {
         </dt>
         <dd>
           Pin a card now. Choose from the cards not on the board yet: type to narrow the list, Enter
-          pins the first one. A card pinned later moves its pin to now.
+          pins the first one. A card pinned later moves its pin to now. For something the draft has
+          no card for, choose "+ New card…" (or press Enter when nothing matches).
         </dd>
         <dt>
           <kbd>C</kbd>
@@ -131,8 +132,10 @@ function TagSteps() {
         <UndoKey />
       </dl>
       <p>
-        Select a cue in the list to go to it. Added cues are marked + and count as checked. Anything
-        npm run validate would complain about shows under the cue, as you go.
+        Drag a card to move it, and hold Alt (Option on a Mac) while you start dragging to tilt it
+        instead. New cards go in under the others: drag them into place. Select a cue in the list to
+        go to it. Added cues are marked + and count as checked. Anything npm run validate would
+        complain about shows under the cue, as you go.
       </p>
     </>
   );
@@ -161,8 +164,9 @@ export function EditorHelp({ mode }: EditorHelpProps) {
         {mode === 'review' ? <ReviewSteps /> : <TagSteps />}
         <p>
           Your place is saved in this browser, so you can close the page and carry on later. When
-          you're done, choose "Export cues.json", move the file into episodes/&lt;slug&gt;/, and set
-          the episode's status to "reviewed" in episode.json.
+          you're done, choose "Export cues.json" (and "Export evidence.json", there once cards are
+          added or moved), move the files into episodes/&lt;slug&gt;/, and set the episode's status
+          to "reviewed" in episode.json.
         </p>
         <label className={routeStyles.settingsOption}>
           <input
