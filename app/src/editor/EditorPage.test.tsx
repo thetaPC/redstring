@@ -262,7 +262,9 @@ describe('Editor tag mode', () => {
 
   it('drags a card into place, as one step to undo', async () => {
     const user = await openTagMode(200);
-    const face = await screen.findByRole('button', { name: /^Head keeper Elias Varn/ });
+    const face = await screen.findByRole('button', {
+      name: 'Head keeper Elias Varn (fictional)',
+    });
     const card = face.closest<HTMLElement>('[class*="cardSlot"]')!;
 
     fireEvent.pointerDown(card, { button: 0, clientX: 100, clientY: 100 });
@@ -280,6 +282,53 @@ describe('Editor tag mode', () => {
     await user.click(screen.getByRole('button', { name: 'Undo' }));
 
     expect(card.style.left).toBe('560px');
+  });
+
+  it('moves the picked card with the keys, and puts it back with Esc', async () => {
+    const user = await openTagMode(200);
+    const face = await screen.findByRole('button', {
+      name: 'Head keeper Elias Varn (fictional)',
+    });
+    const card = face.closest<HTMLElement>('[class*="cardSlot"]')!;
+
+    /* A bare click picks it (user.click's focus would pick it first, then open it). */
+    fireEvent.click(face);
+    await user.keyboard('m{ArrowRight}{Shift>}{ArrowDown}{/Shift}]');
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Moving: Head keeper Elias Varn (fictional), x 570 · y 140 · tilt 3°',
+    );
+    expect(card.style.left).toBe('570px');
+
+    await user.keyboard('{Enter}');
+
+    expect(card.style.left).toBe('570px');
+    expect(card.style.top).toBe('140px');
+    expect(card.style.transform).toBe('rotate(3deg)');
+
+    await user.keyboard('m{ArrowLeft}{Escape}');
+
+    expect(card.style.left).toBe('570px');
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+
+    expect(card.style.left).toBe('560px');
+    expect(card.style.transform).toBe('rotate(2deg)');
+  });
+
+  it('picks and moves a card that is still face down', async () => {
+    const user = await openTagMode(0);
+    const back = await screen.findByRole('button', {
+      name: 'Head keeper Elias Varn (fictional) (face down: not pinned yet)',
+    });
+    const card = back.closest<HTMLElement>('[class*="cardSlot"]')!;
+
+    fireEvent.click(back);
+    await user.keyboard('m{ArrowRight}{Enter}');
+
+    expect(card.style.left).toBe('570px');
+    /* Still face down: picking it doesn't turn it over. */
+    expect(card).toHaveAttribute('data-testid', 'hidden-card');
   });
 
   it('removes the selected cue with Del, keeping it selected to bring back', async () => {

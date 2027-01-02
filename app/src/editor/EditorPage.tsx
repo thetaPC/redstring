@@ -13,7 +13,9 @@
  *
  * Tag mode adds cues while the episode plays: P pins a card at that moment, C joins two cards
  * (selected on the board) with a string, Del removes the selected cue, Space plays or pauses.
- * The pin picker can also make a new card. Cards can be dragged into place (Alt+drag tilts).
+ * The pin picker can also make a new card. Cards can be dragged into place (Alt+drag tilts),
+ * or moved with the keys: pick a card, press M, then the arrows move it, [ and ] tilt it,
+ * Enter places it and Esc puts it back.
  * The arrow keys and undo work as in review mode.
  *
  * The session is kept in the browser as it goes. "Export" downloads the cues as cues.json
@@ -26,6 +28,7 @@ import prettierConfig from '../../../.prettierrc.json';
 import config from '../../../redstring.config.json';
 import evidenceSchema from '../../../schema/evidence.schema.json';
 import { cardSize } from '../board/geometry.ts';
+import { cardElementId } from '../board/ids.ts';
 import type { CardDrag } from '../board/Board.tsx';
 import { Board } from '../board/Board.tsx';
 import { episodes, type EpisodeBundle } from '../data/episodes.ts';
@@ -59,6 +62,7 @@ import { newCardPlacement, placeCard } from './evidenceFile.ts';
 import { PinPicker } from './PinPicker.tsx';
 import { StringDialog } from './StringDialog.tsx';
 import { TagPanel } from './TagPanel.tsx';
+import { useCardMove } from './useCardMove.ts';
 import { useTagging } from './useTagging.ts';
 import { ReviewPanel } from './ReviewPanel.tsx';
 import { clearReview, loadReview, saveReview } from './savedReview.ts';
@@ -154,6 +158,8 @@ function EditorView({ bundle }: EditorViewProps) {
   const [dragPreview, setDragPreview] = useState<{ id: string; board: BoardPlacement } | null>(
     null,
   );
+  /** The card picked on the board, which M moves with the keys. */
+  const [pickedCardId, setPickedCardId] = useState<string | null>(null);
   /** The latest review, for handlers that run between renders. */
   const reviewRef = useRef(review);
   /** The latest key handler, for the key listener (which is set up once). */
@@ -166,16 +172,22 @@ function EditorView({ bundle }: EditorViewProps) {
   const allPinned = useMemo(() => boardStateAt(timeline, Infinity).pinned, [timeline]);
   /** The cards as they stand in the session (with any added or moved). */
   const cards = session.evidence;
-  /** The cards as the board shows them: the one being dragged where it is now. */
+  const cardMoving = useCardMove({
+    cards,
+    maxTilt: MAX_TILT,
+    commit: (id, board) => act({ type: 'moveCard', id, board }, false),
+  });
+  /** The card being dragged or moved with the keys, where it is now. */
+  const preview = cardMoving.move ?? dragPreview;
+  /** The cards as the board shows them: the one being moved where it is now. */
   const boardCards = useMemo(() => {
-    if (!dragPreview) {
+    if (!preview) {
       return cards;
     }
 
-    return cards.map((item) =>
-      item.id === dragPreview.id ? { ...item, board: dragPreview.board } : item,
-    );
-  }, [cards, dragPreview]);
+    return cards.map((item) => (item.id === preview.id ? { ...item, board: preview.board } : item));
+  }, [cards, preview]);
+  const pickedCard = cards.find((item) => item.id === pickedCardId);
   const titles = useMemo(() => new Map(cards.map((item) => [item.id, item.title])), [cards]);
   const takenIds = useMemo(() => new Set(cards.map((item) => item.id)), [cards]);
   const printWidth = prettierConfig.printWidth;
@@ -254,6 +266,7 @@ function EditorView({ bundle }: EditorViewProps) {
 
   /** Switches between review and tag mode, dropping a half-made cue. */
   const switchMode = (next: EditorMode) => {
+    cardMoving.putBack();
     tagging.cancelPin();
     tagging.cancelString();
     setMode(next);
@@ -381,6 +394,13 @@ function EditorView({ bundle }: EditorViewProps) {
       return;
     }
 
+    /* While a card is being moved with the keys, they're all for that. */
+    if (cardMoving.move) {
+      onMoveKey(event);
+
+      return;
+    }
+
     if (command && key === 'z') {
       event.preventDefault();
       decide({ type: 'undo' });
@@ -418,6 +438,11 @@ function EditorView({ bundle }: EditorViewProps) {
       tagging.startString();
     }
 
+    if (key === 'm' && pickedCardId !== null && !choosingCards) {
+      event.preventDefault();
+      cardMoving.begin(pickedCardId);
+    }
+
     if (key === 'delete' || key === 'backspace') {
       event.preventDefault();
       decide({ type: 'reject', stay: true });
@@ -428,6 +453,59 @@ function EditorView({ bundle }: EditorViewProps) {
       event.preventDefault();
       playPause();
     }
+  };
+
+  /**
+   * The keys while a card is being moved: the arrows move it (Shift: further), [ and ] tilt
+   * it (Shift: more), Enter or M places it and Esc puts it back. Other keys do nothing then.
+   *
+   * @param event The key press.
+   */
+  const onMoveKey = (event: KeyboardEvent) => {
+    const { moveStep, bigMoveStep, tiltStep, bigTiltStep } = config.editor;
+    const step = event.shiftKey ? bigMoveStep : moveStep;
+    const tiltBy = event.shiftKey ? bigTiltStep : tiltStep;
+    /* Shift turns [ and ] into { and }. */
+    const moves: Record<string, () => void> = {
+      ArrowLeft: () => cardMoving.shift(-step, 0),
+      ArrowRight: () => cardMoving.shift(step, 0),
+      ArrowUp: () => cardMoving.shift(0, -step),
+      ArrowDown: () => cardMoving.shift(0, step),
+      '[': () => cardMoving.tilt(-tiltBy),
+      '{': () => cardMoving.tilt(-tiltBy),
+      ']': () => cardMoving.tilt(tiltBy),
+      '}': () => cardMoving.tilt(tiltBy),
+      Enter: () => finishMove('place'),
+      m: () => finishMove('place'),
+      M: () => finishMove('place'),
+      Escape: () => finishMove('put back'),
+    };
+    const handle = moves[event.key];
+
+    event.preventDefault();
+    handle?.();
+  };
+
+  /**
+   * Ends a move with the keys, then puts focus back on the card (reordering the board as it
+   * moved can take it away).
+   *
+   * @param how Leave the card where it is, or put it back.
+   */
+  const finishMove = (how: 'place' | 'put back') => {
+    const id = cardMoving.move?.id;
+
+    if (how === 'place') {
+      cardMoving.place();
+    } else {
+      cardMoving.putBack();
+    }
+
+    requestAnimationFrame(() => {
+      const face = id === undefined ? null : document.getElementById(cardElementId(id));
+
+      face?.focus({ preventScroll: true });
+    });
   };
 
   /**
@@ -532,7 +610,11 @@ function EditorView({ bundle }: EditorViewProps) {
           pinTimes={pinTimes}
           onJump={(t) => playFrom(t)}
           onChooseCard={choosingCards ? tagging.chooseCard : undefined}
-          onDragCard={mode === 'tag' && !choosingCards ? dragCard : undefined}
+          onDragCard={mode === 'tag' && !choosingCards && !cardMoving.move ? dragCard : undefined}
+          onCardPicked={setPickedCardId}
+          movingId={cardMoving.move?.id ?? null}
+          outlinePicked
+          pickFaceDown
         />
         {choosingCards && (
           <p className={styles.toast} role="status">
@@ -563,6 +645,15 @@ function EditorView({ bundle }: EditorViewProps) {
             onPin={tagging.startPin}
             onConnect={tagging.startString}
             onPlayPause={playPause}
+            pickedCard={pickedCard}
+            move={cardMoving.move}
+            onBeginMove={() => {
+              if (pickedCardId !== null) {
+                cardMoving.begin(pickedCardId);
+              }
+            }}
+            onPlace={() => finishMove('place')}
+            onPutBack={() => finishMove('put back')}
             onAction={(action) =>
               decide(action.type === 'reject' ? { ...action, stay: true } : action)
             }

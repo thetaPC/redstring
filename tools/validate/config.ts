@@ -295,6 +295,14 @@ export interface RedstringConfig {
     newCardGap: number;
     /** The longest ID made from a new card's title, before a number is added to make it unique. */
     evidenceIdMaxLength: number;
+    /** How far an arrow key moves a card being moved with the keys, in board units. */
+    moveStep: number;
+    /** How far Shift with an arrow key moves it. */
+    bigMoveStep: number;
+    /** How far [ or ] tilts it, in degrees. */
+    tiltStep: number;
+    /** How far Shift with [ or ] tilts it. */
+    bigTiltStep: number;
   };
   /** Settings for the `draft` tool, which checks an AI's draft of a board and writes it out. */
   draft: {
