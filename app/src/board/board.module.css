@@ -354,6 +354,18 @@
   inset: 0;
 }
 
+/* A back that can be picked (in the editor) is a button, without a button's own look. */
+.pickableBack {
+  padding: 0;
+  border: none;
+  cursor: pointer;
+}
+
+/* Its flag and outline show focus, as a face-up card's do. */
+.pickableBack:focus-visible {
+  outline: none;
+}
+
 /* The back of a card: plain white with a large black question mark, so it stands out on the cork. */
 .cardBack {
   display: flex;
@@ -539,6 +551,17 @@
   width: 50px;
   background: rgb(255 255 255 / 0.2);
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+
+/*
+ * In the editor the picked card also gets a thick outline in the flag's purple, just off a
+ * white edge so it shows on dark papers and on the cork. It's this thick so it still shows
+ * zoomed out to the whole board. It tilts with the card.
+ */
+.board[data-outline-picked] .cardSlot.selectedCard {
+  outline: 8px solid #5a1fa8;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 4px #fff;
 }
 
 /* High-contrast modes can drop the flag's colors, so the card gets a plain outline there. */

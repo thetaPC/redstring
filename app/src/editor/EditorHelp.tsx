@@ -24,6 +24,9 @@ export interface EditorHelpProps {
 /** How far the arrow keys move a cue, and how early a cue starts playing. */
 const { nudgeSec, bigNudgeSec, reviewLeadSec } = config.editor;
 
+/** How far the keys move and tilt a card. */
+const { moveStep, bigMoveStep, tiltStep, bigTiltStep } = config.editor;
+
 /** The longest a string's label may be. */
 const LABEL_MAX = config.cues.connectLabelMaxLength;
 
@@ -128,6 +131,14 @@ function TagSteps() {
           <kbd>Del</kbd>
         </dt>
         <dd>Remove the selected cue. It stays in the list, struck out, until you export.</dd>
+        <dt>
+          <kbd>M</kbd>
+        </dt>
+        <dd>
+          Move the picked card with the keys (Tab or select a card to pick it). The arrow keys move
+          it {moveStep} (with <kbd>⇧</kbd>: {bigMoveStep}), <kbd>[</kbd> and <kbd>]</kbd> tilt it{' '}
+          {tiltStep}° (with <kbd>⇧</kbd>: {bigTiltStep}°), Enter places it and Esc puts it back.
+        </dd>
         <ArrowKeys />
         <UndoKey />
       </dl>

@@ -131,6 +131,24 @@ export interface BoardProps {
    * and once more with `done` when it's let go. A click without moving isn't a drag.
    */
   onDragCard?: (item: Evidence, drag: CardDrag, done: boolean) => void;
+  /** Called when the picked card changes (its evidence ID, or `null` when none is). */
+  onCardPicked?: (id: string | null) => void;
+  /**
+   * A card being moved with the keys in the editor: it gets the position readout, as a
+   * dragged card does. While it's set the board leaves its own keys (Esc, O, F, numbers)
+   * alone, as they're the editor's then.
+   */
+  movingId?: string | null;
+  /**
+   * True in the editor: the picked card also gets a thick outline, as a selection does in a
+   * drawing app. The flag alone is easy to miss there, zoomed out to see the whole board.
+   */
+  outlinePicked?: boolean;
+  /**
+   * True in the editor: face-down cards can be picked too (selected, or reached with Tab), so
+   * they can be moved before the episode pins them. Picking one doesn't turn it over.
+   */
+  pickFaceDown?: boolean;
 }
 
 /** How far a card has been dragged since the pointer went down on it. */
@@ -159,7 +177,7 @@ const sizeOf = (item: Evidence) => cardSize(item, BOARD.cardSizes);
 /** The interactive corkboard for one episode. */
 export function Board(props: BoardProps) {
   const { episode, evidence, imageUrl, state, allPinned, pinTimes, onJump, phoneLayout } = props;
-  const { onChooseCard, onDragCard } = props;
+  const { onChooseCard, onDragCard, onCardPicked, movingId, outlinePicked, pickFaceDown } = props;
   /** The card being dragged, for its position readout. */
   const [draggingId, setDraggingId] = useState<string | null>(null);
   /** True just after a drag, so the click that ends it doesn't pick the card. */
@@ -198,8 +216,11 @@ export function Board(props: BoardProps) {
     return readingOrder(boxes, BOARD.readingRowTolerance).map((i) => items[i]!);
   }, [allPinned, byId]);
   const pinned = new Set(state.pinned);
-  /** The card being dragged, as it stands now. */
-  const dragged = draggingId === null ? undefined : byId.get(draggingId);
+  /** True if a card can be picked: it's face up, or face down where the editor allows it. */
+  const canPick = (id: string) => pinned.has(id) || (pickFaceDown === true && byId.has(id));
+  /** The card being dragged or moved with the keys, as it stands now, for its readout. */
+  const readoutId = draggingId ?? movingId ?? null;
+  const dragged = readoutId === null ? undefined : byId.get(readoutId);
   /** Every card's box on the board, for sizing the cork and placing string labels clear of them. */
   const cardRects = useMemo(
     () => cardItems.map((item) => ({ x: item.board.x, y: item.board.y, ...sizeOf(item) })),
@@ -252,7 +273,7 @@ export function Board(props: BoardProps) {
    * The picked card and string, if they're still on the board: seeking back before a cue
    * turns its card over or removes its string, and the selection with it.
    */
-  const card = selectedCard !== null && pinned.has(selectedCard) ? selectedCard : null;
+  const card = selectedCard !== null && canPick(selectedCard) ? selectedCard : null;
   const selected = state.connections.find((c) => c.cueId === selectedString) ?? null;
   /** The picked card's strings, in number order. */
   const numberedStrings = card ? cardStringsInOrder(card, state.connections, pins) : [];
@@ -645,8 +666,15 @@ export function Board(props: BoardProps) {
     return () => wrapper.removeEventListener('scroll', onScroll);
   }, []);
 
+  /* Tell the editor which card is picked, so it can be moved with the keys. */
   useEffect(() => {
-    if (!picking || openItem) {
+    onCardPicked?.(card);
+  }, [card, onCardPicked]);
+
+  useEffect(() => {
+    const keysPaused = movingId != null;
+
+    if (!picking || openItem || keysPaused) {
       return;
     }
 
@@ -837,7 +865,12 @@ export function Board(props: BoardProps) {
   return (
     /* Motion's spring animations follow the viewer's reduced-motion setting. */
     <MotionConfig reducedMotion="user">
-      <div ref={boardRef} className={styles.board} data-layout={phoneLayout ? 'phone' : undefined}>
+      <div
+        ref={boardRef}
+        className={styles.board}
+        data-layout={phoneLayout ? 'phone' : undefined}
+        data-outline-picked={outlinePicked ? '' : undefined}
+      >
         <TransformWrapper
           ref={transformRef}
           disabled={openItem !== null}
@@ -903,6 +936,7 @@ export function Board(props: BoardProps) {
                     onOpen={setOpenItem}
                     onKeyboardFocus={showCard}
                     onDragStart={onDragCard ? startDrag : undefined}
+                    pickableFaceDown={pickFaceDown}
                   />
                 ))}
                 {dragged && (
